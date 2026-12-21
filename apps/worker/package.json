@@ -4,12 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "tsx watch src/worker.ts",
     "build": "tsc -p tsconfig.json --noEmit",
-    "start": "node --import tsx src/index.ts",
+    "start": "node --import tsx src/worker.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "tsc -p tsconfig.json --noEmit"
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "@daljir/automation": "workspace:*",
@@ -26,6 +27,8 @@
     "@types/node": "^24.5.2",
     "tsx": "^4.20.5",
     "typescript": "^5.9.2",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "@daljir/eslint-config": "workspace:*",
+    "eslint": "^9"
   }
 }

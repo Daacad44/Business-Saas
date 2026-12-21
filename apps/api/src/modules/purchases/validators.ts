@@ -14,11 +14,7 @@ import { notFound } from "../../lib/errors.js";
  * both raise `notFound()` (404), never `forbidden()` (403), so an attacker
  * cannot use the response to enumerate other tenants' ids.
  */
-export async function assertSupplierInBusiness(
-  tx: Prisma.TransactionClient,
-  businessId: string,
-  supplierId: string,
-) {
+export async function assertSupplierInBusiness(tx: Prisma.TransactionClient, businessId: string, supplierId: string) {
   const supplier = await tx.supplier.findFirst({ where: { id: supplierId, businessId } });
   if (!supplier) {
     throw notFound("Supplier not found");
@@ -26,11 +22,7 @@ export async function assertSupplierInBusiness(
   return supplier;
 }
 
-export async function assertWarehouseInBusiness(
-  tx: Prisma.TransactionClient,
-  businessId: string,
-  warehouseId: string,
-) {
+export async function assertWarehouseInBusiness(tx: Prisma.TransactionClient, businessId: string, warehouseId: string) {
   const warehouse = await tx.warehouse.findFirst({ where: { id: warehouseId, businessId } });
   if (!warehouse) {
     throw notFound("Warehouse not found");
@@ -75,11 +67,7 @@ export async function assertPurchaseOrderInBusiness(
   return order;
 }
 
-export async function assertBranchInBusiness(
-  tx: Prisma.TransactionClient,
-  businessId: string,
-  branchId: string,
-) {
+export async function assertBranchInBusiness(tx: Prisma.TransactionClient, businessId: string, branchId: string) {
   const branch = await tx.branch.findFirst({ where: { id: branchId, businessId } });
   if (!branch) {
     throw notFound("Branch not found");

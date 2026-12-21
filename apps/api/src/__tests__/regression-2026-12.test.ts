@@ -53,7 +53,9 @@ async function creditSale(owner: Owner, customerId: string, productId: string, q
 }
 
 async function makeCustomer(owner: Owner, extra: Record<string, unknown> = {}) {
-  const res = await owner.agent.post("/api/v1/customers").send({ fullName: "Reg Customer", creditLimit: 100000, ...extra });
+  const res = await owner.agent
+    .post("/api/v1/customers")
+    .send({ fullName: "Reg Customer", creditLimit: 100000, ...extra });
   expect(res.status).toBe(201);
   return res.body.data.id as string;
 }
@@ -77,7 +79,9 @@ describe("staff roles can actually do their job", () => {
     expect(products.body.data[0].costPrice).toBeNull();
     expect((await cashier.agent.get(`/api/v1/products/${product.id}/variants`)).status).toBe(200);
 
-    const sale = await cashier.agent.post("/api/v1/sales").send(saleBody(owner, [{ productId: product.id, quantity: 1 }]));
+    const sale = await cashier.agent
+      .post("/api/v1/sales")
+      .send(saleBody(owner, [{ productId: product.id, quantity: 1 }]));
     expect(sale.status).toBe(201);
 
     // Still cannot administer locations or edit the catalogue.
@@ -109,7 +113,9 @@ describe("sales", () => {
     const owner = await registerAndOnboard(app, "RegUntracked");
     const product = await createProduct({ businessId: owner.businessId, sellingPrice: "15.00" });
     await prisma.product.update({ where: { id: product.id }, data: { trackStock: false } });
-    const sale = await owner.agent.post("/api/v1/sales").send(saleBody(owner, [{ productId: product.id, quantity: 2 }]));
+    const sale = await owner.agent
+      .post("/api/v1/sales")
+      .send(saleBody(owner, [{ productId: product.id, quantity: 2 }]));
     expect(sale.status).toBe(201);
     expect(await level(owner, product.id)).toBeNull();
     const ret = await owner.agent
@@ -123,7 +129,9 @@ describe("sales", () => {
     const owner = await registerAndOnboard(app, "RegArchived");
     const product = await stocked(owner);
     await prisma.product.update({ where: { id: product.id }, data: { status: "ARCHIVED" } });
-    const sale = await owner.agent.post("/api/v1/sales").send(saleBody(owner, [{ productId: product.id, quantity: 1 }]));
+    const sale = await owner.agent
+      .post("/api/v1/sales")
+      .send(saleBody(owner, [{ productId: product.id, quantity: 1 }]));
     expect(sale.status).toBe(409);
   });
 
@@ -132,9 +140,12 @@ describe("sales", () => {
     const product = await stocked(owner, { price: "0.35", tax: "5" });
     const other = await stocked(owner, { price: "0.35", tax: "5" });
     const third = await stocked(owner, { price: "0.35", tax: "5" });
-    const sale = await owner.agent
-      .post("/api/v1/sales")
-      .send(saleBody(owner, [product, other, third].map((p) => ({ productId: p.id, quantity: 1 }))));
+    const sale = await owner.agent.post("/api/v1/sales").send(
+      saleBody(
+        owner,
+        [product, other, third].map((p) => ({ productId: p.id, quantity: 1 })),
+      ),
+    );
     const lineSum = (sale.body.data.items as Array<{ totalAmount: string }>).reduce(
       (sum, item) => sum + Math.round(Number(item.totalAmount) * 100),
       0,
@@ -181,11 +192,16 @@ describe("sales returns refund what was actually paid", () => {
   it("rejects the same line listed twice to exceed the sold quantity", async () => {
     const owner = await registerAndOnboard(app, "RegDupReturn");
     const product = await stocked(owner, { qty: "10" });
-    const sale = await owner.agent.post("/api/v1/sales").send(saleBody(owner, [{ productId: product.id, quantity: 2 }]));
+    const sale = await owner.agent
+      .post("/api/v1/sales")
+      .send(saleBody(owner, [{ productId: product.id, quantity: 2 }]));
     const saleItemId = sale.body.data.items[0].id;
-    const res = await owner.agent
-      .post(`/api/v1/sales/${sale.body.data.id}/return`)
-      .send({ items: [{ saleItemId, quantity: 2 }, { saleItemId, quantity: 2 }] });
+    const res = await owner.agent.post(`/api/v1/sales/${sale.body.data.id}/return`).send({
+      items: [
+        { saleItemId, quantity: 2 },
+        { saleItemId, quantity: 2 },
+      ],
+    });
     expect(res.status).toBe(409);
     expect(await level(owner, product.id)).toBe("8");
   });
@@ -193,7 +209,9 @@ describe("sales returns refund what was actually paid", () => {
   it("accepts only one of several simultaneous full returns", async () => {
     const owner = await registerAndOnboard(app, "RegConcReturn");
     const product = await stocked(owner, { qty: "10" });
-    const sale = await owner.agent.post("/api/v1/sales").send(saleBody(owner, [{ productId: product.id, quantity: 5 }]));
+    const sale = await owner.agent
+      .post("/api/v1/sales")
+      .send(saleBody(owner, [{ productId: product.id, quantity: 5 }]));
     const saleItemId = sale.body.data.items[0].id;
     const results = await Promise.all(
       Array.from({ length: 5 }, () =>
@@ -231,7 +249,9 @@ describe("payments under concurrency", () => {
     const sales = [];
     for (let i = 0; i < 6; i += 1) sales.push(await creditSale(owner, customerId, product.id, 1));
     const results = await Promise.all(
-      sales.map((sale) => owner.agent.post(`/api/v1/debts/${sale.debt.id}/payments`).send({ amount: 10, method: "CASH" })),
+      sales.map((sale) =>
+        owner.agent.post(`/api/v1/debts/${sale.debt.id}/payments`).send({ amount: 10, method: "CASH" }),
+      ),
     );
     expect(results.every((r) => r.status === 201)).toBe(true);
     const customer = await prisma.customer.findUniqueOrThrow({ where: { id: customerId } });
@@ -323,9 +343,14 @@ describe("reports", () => {
   it("uses the business calendar day, not the UTC day", async () => {
     const owner = await registerAndOnboard(app, "RegTimezone");
     const product = await stocked(owner);
-    const sale = await owner.agent.post("/api/v1/sales").send(saleBody(owner, [{ productId: product.id, quantity: 1 }]));
+    const sale = await owner.agent
+      .post("/api/v1/sales")
+      .send(saleBody(owner, [{ productId: product.id, quantity: 1 }]));
     // 00:30 on 10 March in Mogadishu (UTC+3) is still 9 March in UTC.
-    await prisma.sale.update({ where: { id: sale.body.data.id }, data: { soldAt: new Date("2026-03-09T21:30:00.000Z") } });
+    await prisma.sale.update({
+      where: { id: sale.body.data.id },
+      data: { soldAt: new Date("2026-03-09T21:30:00.000Z") },
+    });
     const dashboard = await owner.agent.get("/api/v1/reports/dashboard").query({ asOf: "2026-03-10T09:00:00.000Z" });
     expect(dashboard.body.data.today.revenue).toBe("10.00");
     const report = await owner.agent

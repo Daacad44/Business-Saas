@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { asyncHandler } from "../../lib/async.js";
 import { requireAuth } from "../../middleware/auth.js";
+import { idempotent } from "../../middleware/idempotency.js";
 import { requirePermission, requireTenant } from "../../middleware/tenant.js";
 import * as stockTransfersService from "./stock-transfers.service.js";
 
@@ -25,6 +26,7 @@ stockTransfersRouter.post(
   requireAuth,
   requireTenant,
   requirePermission("inventory.transfer"),
+  idempotent,
   asyncHandler(stockTransfersService.createTransfer),
 );
 stockTransfersRouter.post(
@@ -32,5 +34,6 @@ stockTransfersRouter.post(
   requireAuth,
   requireTenant,
   requirePermission("inventory.transfer"),
+  idempotent,
   asyncHandler(stockTransfersService.receiveTransfer),
 );

@@ -44,7 +44,11 @@ export function StockAdjustmentsPage() {
       header: t("warehouse"),
       accessor: (row) => warehouseNameById.get(row.warehouseId) ?? row.warehouseId,
     },
-    { id: "reason", header: t("reasonLabel"), accessor: (row) => <Badge variant="info">{t(`reason.${row.reason}`)}</Badge> },
+    {
+      id: "reason",
+      header: t("reasonLabel"),
+      accessor: (row) => <Badge variant="info">{t(`reason.${row.reason}`)}</Badge>,
+    },
     { id: "items", header: t("itemCount"), align: "end", accessor: (row) => row.items.length },
     { id: "reference", header: t("reference"), accessor: (row) => row.reference ?? "—" },
   ];

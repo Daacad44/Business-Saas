@@ -5,10 +5,12 @@ import helmet from "helmet";
 import { env } from "./lib/env.js";
 import { forbidden, notFound } from "./lib/errors.js";
 import { sendData } from "./lib/response.js";
+import { correlation } from "./lib/request-context.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { automationRouter } from "./modules/automation/automation.routes.js";
 import { branchesRouter } from "./modules/branches/branches.routes.js";
+import { businessTemplatesRouter } from "./modules/business-templates/index.js";
 import { businessesRouter } from "./modules/businesses/businesses.routes.js";
 import { customersRouter, debtsRouter } from "./modules/customers/customers.routes.js";
 import { notificationsRouter } from "./modules/notifications/notifications.routes.js";
@@ -33,11 +35,13 @@ import { expensesRouter } from "./modules/expenses/expenses.routes.js";
 import { payablesRouter } from "./modules/purchases/payables.routes.js";
 import { purchaseOrdersRouter } from "./modules/purchases/purchase-orders.routes.js";
 import { purchasesRouter } from "./modules/purchases/purchases.routes.js";
+import { adminSubscriptionsRouter, subscriptionsRouter } from "./modules/subscriptions/index.js";
 import { suppliersRouter } from "./modules/purchases/suppliers.routes.js";
 
 export function createApp() {
   const app = express();
   app.set("trust proxy", env.TRUST_PROXY_HOPS);
+  app.use(correlation);
   app.use(helmet());
   const allowedOrigins = new Set([env.WEB_ORIGIN, env.ADMIN_ORIGIN]);
   app.use(
@@ -50,6 +54,7 @@ export function createApp() {
         }
       },
       credentials: true,
+      exposedHeaders: ["X-Correlation-Id", "Idempotency-Replayed"],
     }),
   );
   app.use(express.json({ limit: "1mb" }));
@@ -61,6 +66,8 @@ export function createApp() {
 
   app.use("/api/v1/auth", authRouter);
   app.use("/api/v1/businesses", businessesRouter);
+  app.use("/api/v1/business-templates", businessTemplatesRouter);
+  app.use("/api/v1/subscriptions", subscriptionsRouter);
   app.use("/api/v1/users", usersRouter);
   app.use("/api/v1/invitations", invitationsRouter);
   app.use("/api/v1/roles", rolesRouter);
@@ -87,6 +94,7 @@ export function createApp() {
   app.use("/api/v1/expenses", expensesRouter);
   app.use("/api/v1/reports", reportsRouter);
   app.use("/api/v1/admin", adminRouter);
+  app.use("/api/v1/admin", adminSubscriptionsRouter);
   app.use("/api/v1/automation", automationRouter);
   app.use("/api/v1/notifications", notificationsRouter);
 

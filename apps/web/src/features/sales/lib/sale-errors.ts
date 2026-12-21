@@ -39,8 +39,7 @@ export function saleConflictReason(error: unknown): SaleConflictReason | null {
   return match?.reason ?? "GENERIC";
 }
 
-const RETURNED_PATTERN =
-  /sale item ([0-9a-f-]+) \(sold (\d+(?:\.\d+)?), already returned (\d+(?:\.\d+)?)\)/i;
+const RETURNED_PATTERN = /sale item ([0-9a-f-]+) \(sold (\d+(?:\.\d+)?), already returned (\d+(?:\.\d+)?)\)/i;
 
 export function parseOverReturn(error: unknown): {
   sold: string;

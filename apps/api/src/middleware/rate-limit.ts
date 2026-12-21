@@ -10,7 +10,19 @@ export const authRateLimit = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: {
-    data: null,
+    success: false,
+    error: { code: "RATE_LIMITED", message: "Too many attempts. Try again later." },
+  },
+});
+
+/** Every request counts here: each one may send an email. */
+export const passwordResetRateLimit = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: env.NODE_ENV === "test" ? 1000 : 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
     error: { code: "RATE_LIMITED", message: "Too many attempts. Try again later." },
   },
 });

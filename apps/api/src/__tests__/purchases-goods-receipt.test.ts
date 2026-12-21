@@ -171,7 +171,9 @@ describe("Goods receipt (Purchases)", () => {
       const attemptSupplier = await tenantA.agent.post("/api/v1/purchases").send({
         supplierId: supplierBId,
         warehouseId: tenantA.warehouseId,
-        items: [{ productId: (await createProductFixture({ businessId: tenantA.businessId })).id, quantity: 1, unitCost: 1 }],
+        items: [
+          { productId: (await createProductFixture({ businessId: tenantA.businessId })).id, quantity: 1, unitCost: 1 },
+        ],
       });
       expect(attemptSupplier.status).toBe(404);
 
@@ -182,7 +184,9 @@ describe("Goods receipt (Purchases)", () => {
       const attemptWarehouse = await tenantA.agent.post("/api/v1/purchases").send({
         supplierId: supplierAId,
         warehouseId: tenantB.warehouseId,
-        items: [{ productId: (await createProductFixture({ businessId: tenantA.businessId })).id, quantity: 1, unitCost: 1 }],
+        items: [
+          { productId: (await createProductFixture({ businessId: tenantA.businessId })).id, quantity: 1, unitCost: 1 },
+        ],
       });
       expect(attemptWarehouse.status).toBe(404);
 

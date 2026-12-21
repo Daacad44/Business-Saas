@@ -37,12 +37,7 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen items-center justify-center p-4">
         <div className="max-w-md rounded-3xl border border-line bg-paper p-8 text-center shadow-sm">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-700">
-            <svg
-              className="h-6 w-6"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
+            <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -53,7 +48,8 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
           </div>
           <h2 className="mt-4 font-display text-2xl text-ink">Access Denied</h2>
           <p className="mt-2 text-sm text-muted">
-            You are logged in as <strong>{data.user.email}</strong>, but your account does not have Platform Super Admin privileges.
+            You are logged in as <strong>{data.user.email}</strong>, but your account does not have Platform Super Admin
+            privileges.
           </p>
           <div className="mt-6 flex justify-center gap-3">
             <Button

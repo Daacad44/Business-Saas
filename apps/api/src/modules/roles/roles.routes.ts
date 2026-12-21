@@ -8,7 +8,19 @@ export const rolesRouter = Router();
 export const permissionsRouter = Router();
 
 rolesRouter.get("/", requireAuth, requireTenant, asyncHandler(rolesService.listRoles));
-rolesRouter.post("/", requireAuth, requireTenant, requirePermission("users.manage"), asyncHandler(rolesService.createRole));
-rolesRouter.patch("/:id", requireAuth, requireTenant, requirePermission("users.manage"), asyncHandler(rolesService.updateRole));
+rolesRouter.post(
+  "/",
+  requireAuth,
+  requireTenant,
+  requirePermission("users.manage"),
+  asyncHandler(rolesService.createRole),
+);
+rolesRouter.patch(
+  "/:id",
+  requireAuth,
+  requireTenant,
+  requirePermission("users.manage"),
+  asyncHandler(rolesService.updateRole),
+);
 
 permissionsRouter.get("/", requireAuth, requireTenant, asyncHandler(rolesService.listPermissions));

@@ -162,8 +162,8 @@ export async function getSalesByCustomer(req: Request, res: Response) {
     res,
     grouped.map((row) => ({
       customerId: row.customerId,
-      customerName: row.customerId ? customerById.get(row.customerId)?.fullName ?? null : "Walk-in",
-      customerPhone: row.customerId ? customerById.get(row.customerId)?.phone ?? null : null,
+      customerName: row.customerId ? (customerById.get(row.customerId)?.fullName ?? null) : "Walk-in",
+      customerPhone: row.customerId ? (customerById.get(row.customerId)?.phone ?? null) : null,
       revenue: moneyStr(row._sum.totalAmount),
       transactionCount: row._count,
     })),

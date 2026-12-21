@@ -201,7 +201,7 @@ describe("Business suspend/reactivate", () => {
     const list = await superAdmin.agent.get("/api/v1/admin/businesses").query({ pageSize: 5, page: 1 });
     expect(list.status).toBe(200);
     expect(list.body.meta).toHaveProperty("total");
-    expect(list.body.meta).toHaveProperty("totalPages");
+    expect(list.body.meta).toHaveProperty("limit");
     expect(list.body.data.length).toBeLessThanOrEqual(5);
 
     const bySearch = await superAdmin.agent.get("/api/v1/admin/businesses").query({ search: owner.businessId });

@@ -44,21 +44,21 @@ export async function salesTimeSeries(params: {
   customerId?: string;
 }) {
   const { businessId, start, end, groupBy, timeZone, branchId, customerId } = params;
-  const branchFilter = branchId ? Prisma.sql`AND s."branchId" = ${branchId}` : Prisma.empty;
-  const customerFilter = customerId ? Prisma.sql`AND s."customerId" = ${customerId}` : Prisma.empty;
+  const branchFilter = branchId ? Prisma.sql`AND s."branch_id" = ${branchId}::uuid` : Prisma.empty;
+  const customerFilter = customerId ? Prisma.sql`AND s."customer_id" = ${customerId}::uuid` : Prisma.empty;
 
   return prisma.$queryRaw<SalesBucketRow[]>`
     SELECT
-      ${localBucket(Prisma.sql`s."soldAt"`, groupBy, timeZone)} AS bucket,
+      ${localBucket(Prisma.sql`s."sold_at"`, groupBy, timeZone)} AS bucket,
       COUNT(*)::bigint AS transaction_count,
-      COALESCE(SUM(s."totalAmount"), 0) AS revenue,
-      COALESCE(SUM(s."discountAmount"), 0) AS discount,
-      COALESCE(SUM(s."taxAmount"), 0) AS tax
-    FROM "Sale" s
-    WHERE s."businessId" = ${businessId}
+      COALESCE(SUM(s."total_amount"), 0) AS revenue,
+      COALESCE(SUM(s."discount_amount"), 0) AS discount,
+      COALESCE(SUM(s."tax_amount"), 0) AS tax
+    FROM "sales" s
+    WHERE s."tenant_id" = ${businessId}::uuid
       AND s."status" = 'COMPLETED'
-      AND s."soldAt" >= ${start}
-      AND s."soldAt" < ${end}
+      AND s."sold_at" >= ${start}
+      AND s."sold_at" < ${end}
       ${branchFilter}
       ${customerFilter}
     GROUP BY bucket
@@ -83,50 +83,50 @@ function profitEvents(params: { businessId: string; start: Date; end: Date }) {
     lines AS (
       SELECT
         si."id",
-        si."productId",
-        s."soldAt",
+        si."product_id",
+        s."sold_at",
         si."quantity",
-        si."taxAmount" AS tax,
-        COALESCE(si."costPriceSnapshot", 0) AS unit_cost,
-        (si."totalAmount" - si."taxAmount")
-          - GREATEST(s."discountAmount" - SUM(si."discountAmount") OVER sale, 0)
-            * (si."totalAmount" - si."taxAmount")
-            / COALESCE(NULLIF(SUM(si."totalAmount" - si."taxAmount") OVER sale, 0), 1) AS net
-      FROM "SaleItem" si
-      JOIN "Sale" s ON s."id" = si."saleId" AND s."businessId" = si."businessId"
-      WHERE si."businessId" = ${businessId}
+        si."tax_amount" AS tax,
+        COALESCE(si."cost_price_snapshot", 0) AS unit_cost,
+        (si."total_amount" - si."tax_amount")
+          - GREATEST(s."discount_amount" - SUM(si."discount_amount") OVER sale, 0)
+            * (si."total_amount" - si."tax_amount")
+            / COALESCE(NULLIF(SUM(si."total_amount" - si."tax_amount") OVER sale, 0), 1) AS net
+      FROM "sale_items" si
+      JOIN "sales" s ON s."id" = si."sale_id" AND s."tenant_id" = si."tenant_id"
+      WHERE si."tenant_id" = ${businessId}::uuid
         AND s."status" = 'COMPLETED'
-        AND s."soldAt" < ${end}
+        AND s."sold_at" < ${end}
         AND (
-          s."soldAt" >= ${start}
+          s."sold_at" >= ${start}
           OR EXISTS (
-            SELECT 1 FROM "SalesReturn" r
-            WHERE r."businessId" = ${businessId}
-              AND r."saleId" = s."id"
-              AND r."returnedAt" >= ${start}
-              AND r."returnedAt" < ${end}
+            SELECT 1 FROM "sales_returns" r
+            WHERE r."tenant_id" = ${businessId}::uuid
+              AND r."sale_id" = s."id"
+              AND r."returned_at" >= ${start}
+              AND r."returned_at" < ${end}
           )
         )
       WINDOW sale AS (PARTITION BY s."id")
     ),
     events AS (
-      SELECT "productId", "soldAt" AS at, "quantity", net AS revenue, unit_cost * "quantity" AS cost
+      SELECT "product_id", "sold_at" AS at, "quantity", net AS revenue, unit_cost * "quantity" AS cost
       FROM lines
-      WHERE "soldAt" >= ${start}
+      WHERE "sold_at" >= ${start}
       UNION ALL
       SELECT
-        l."productId",
-        r."returnedAt",
+        l."product_id",
+        r."returned_at",
         -ri."quantity",
-        -(ri."totalAmount" * l.net / COALESCE(NULLIF(l.net + l.tax, 0), 1)),
+        -(ri."total_amount" * l.net / COALESCE(NULLIF(l.net + l.tax, 0), 1)),
         -(l.unit_cost * ri."quantity")
-      FROM "SalesReturnItem" ri
-      JOIN "SalesReturn" r ON r."id" = ri."returnId" AND r."businessId" = ri."businessId"
-      JOIN lines l ON l."id" = ri."saleItemId"
-      WHERE ri."businessId" = ${businessId}
+      FROM "sales_return_items" ri
+      JOIN "sales_returns" r ON r."id" = ri."return_id" AND r."tenant_id" = ri."tenant_id"
+      JOIN lines l ON l."id" = ri."sale_item_id"
+      WHERE ri."tenant_id" = ${businessId}::uuid
         AND r."status" = 'COMPLETED'
-        AND r."returnedAt" >= ${start}
-        AND r."returnedAt" < ${end}
+        AND r."returned_at" >= ${start}
+        AND r."returned_at" < ${end}
     )
   `;
 }
@@ -170,26 +170,26 @@ export async function periodTotals(params: { businessId: string; start: Date; en
     WITH ${profitEvents(params)}
     SELECT
       COALESCE((
-        SELECT SUM(s."totalAmount") FROM "Sale" s
-        WHERE s."businessId" = ${businessId}
+        SELECT SUM(s."total_amount") FROM "sales" s
+        WHERE s."tenant_id" = ${businessId}::uuid
           AND s."status" = 'COMPLETED'
-          AND s."soldAt" >= ${start}
-          AND s."soldAt" < ${end}
+          AND s."sold_at" >= ${start}
+          AND s."sold_at" < ${end}
       ), 0) AS sales_total,
       COALESCE((
-        SELECT SUM(r."totalAmount") FROM "SalesReturn" r
-        WHERE r."businessId" = ${businessId}
+        SELECT SUM(r."total_amount") FROM "sales_returns" r
+        WHERE r."tenant_id" = ${businessId}::uuid
           AND r."status" = 'COMPLETED'
-          AND r."returnedAt" >= ${start}
-          AND r."returnedAt" < ${end}
+          AND r."returned_at" >= ${start}
+          AND r."returned_at" < ${end}
       ), 0) AS returns_total,
       COALESCE((SELECT SUM(revenue - cost) FROM events), 0) AS gross_profit,
       (
-        SELECT COUNT(*) FROM "Sale" s
-        WHERE s."businessId" = ${businessId}
+        SELECT COUNT(*) FROM "sales" s
+        WHERE s."tenant_id" = ${businessId}::uuid
           AND s."status" = 'COMPLETED'
-          AND s."soldAt" >= ${start}
-          AND s."soldAt" < ${end}
+          AND s."sold_at" >= ${start}
+          AND s."sold_at" < ${end}
       )::bigint AS transaction_count
   `;
   return rows[0]!;
@@ -214,14 +214,14 @@ export async function profitByProductRows(params: {
   return prisma.$queryRaw<ProfitByProductRow[]>`
     WITH ${profitEvents(params)}
     SELECT
-      e."productId" AS product_id,
+      e."product_id" AS product_id,
       p."name" AS product_name,
       COALESCE(SUM(e."quantity"), 0) AS quantity,
       COALESCE(SUM(e.revenue), 0) AS revenue,
       COALESCE(SUM(e.cost), 0) AS cost
     FROM events e
-    JOIN "Product" p ON p."id" = e."productId" AND p."businessId" = ${businessId}
-    GROUP BY e."productId", p."name"
+    JOIN "products" p ON p."id" = e."product_id" AND p."tenant_id" = ${businessId}::uuid
+    GROUP BY e."product_id", p."name"
     ORDER BY revenue DESC, product_id ASC
     LIMIT ${take}
     OFFSET ${skip}
@@ -231,7 +231,7 @@ export async function profitByProductRows(params: {
 export async function profitByProductCount(params: { businessId: string; start: Date; end: Date }) {
   const rows = await prisma.$queryRaw<Array<{ count: bigint }>>`
     WITH ${profitEvents(params)}
-    SELECT COUNT(DISTINCT "productId")::bigint AS count FROM events
+    SELECT COUNT(DISTINCT "product_id")::bigint AS count FROM events
   `;
   return Number(rows[0]?.count ?? 0n);
 }
@@ -259,40 +259,35 @@ type LowStockRow = {
 };
 
 function lowStockWhere(businessId: string, warehouseId?: string) {
-  const warehouseFilter = warehouseId ? Prisma.sql`AND sl."warehouseId" = ${warehouseId}` : Prisma.empty;
+  const warehouseFilter = warehouseId ? Prisma.sql`AND sl."warehouse_id" = ${warehouseId}::uuid` : Prisma.empty;
   return Prisma.sql`
-    sl."businessId" = ${businessId}
-    AND p."trackStock" = true
-    AND COALESCE(sl."reorderLevel", p."lowStockThreshold") IS NOT NULL
-    AND sl."quantity" <= COALESCE(sl."reorderLevel", p."lowStockThreshold")
+    sl."tenant_id" = ${businessId}::uuid
+    AND p."track_stock" = true
+    AND COALESCE(sl."reorder_level", p."low_stock_threshold") IS NOT NULL
+    AND sl."quantity" <= COALESCE(sl."reorder_level", p."low_stock_threshold")
     ${warehouseFilter}
   `;
 }
 
-export async function lowStockRows(params: {
-  businessId: string;
-  warehouseId?: string;
-  skip: number;
-  take: number;
-}) {
+export async function lowStockRows(params: { businessId: string; warehouseId?: string; skip: number; take: number }) {
   const { businessId, warehouseId, skip, take } = params;
   return prisma.$queryRaw<LowStockRow[]>`
     SELECT
       sl."id" AS stock_level_id,
-      sl."warehouseId" AS warehouse_id,
+      sl."warehouse_id" AS warehouse_id,
       w."name" AS warehouse_name,
-      sl."productId" AS product_id,
+      sl."product_id" AS product_id,
       p."name" AS product_name,
-      sl."variantId" AS variant_id,
+      sl."variant_id" AS variant_id,
       pv."name" AS variant_name,
       sl."quantity" AS quantity,
-      COALESCE(sl."reorderLevel", p."lowStockThreshold") AS threshold
-    FROM "StockLevel" sl
-    JOIN "Product" p ON p.id = sl."productId" AND p."businessId" = sl."businessId"
-    JOIN "Warehouse" w ON w.id = sl."warehouseId" AND w."businessId" = sl."businessId"
-    LEFT JOIN "ProductVariant" pv ON pv.id = sl."variantId" AND pv."businessId" = sl."businessId"
+      COALESCE(sl."reorder_level", p."low_stock_threshold") AS threshold
+    FROM "stock_balances" sl
+    JOIN "products" p ON p.id = sl."product_id" AND p."tenant_id" = sl."tenant_id"
+    JOIN "warehouses" w ON w.id = sl."warehouse_id" AND w."tenant_id" = sl."tenant_id"
+    LEFT JOIN "product_variants" pv ON pv.id = sl."variant_id" AND pv."tenant_id" = sl."tenant_id"
     WHERE ${lowStockWhere(businessId, warehouseId)}
-    ORDER BY (sl."quantity" - COALESCE(sl."reorderLevel", p."lowStockThreshold")) ASC
+    ORDER BY (sl."quantity" - COALESCE(sl."reorder_level", p."low_stock_threshold")) ASC
     LIMIT ${take}
     OFFSET ${skip}
   `;
@@ -302,8 +297,8 @@ export async function lowStockCount(params: { businessId: string; warehouseId?: 
   const { businessId, warehouseId } = params;
   const rows = await prisma.$queryRaw<Array<{ count: bigint }>>`
     SELECT COUNT(*)::bigint AS count
-    FROM "StockLevel" sl
-    JOIN "Product" p ON p.id = sl."productId" AND p."businessId" = sl."businessId"
+    FROM "stock_balances" sl
+    JOIN "products" p ON p.id = sl."product_id" AND p."tenant_id" = sl."tenant_id"
     WHERE ${lowStockWhere(businessId, warehouseId)}
   `;
   return Number(rows[0]?.count ?? 0n);
@@ -324,17 +319,17 @@ export async function purchasesTimeSeries(params: {
   supplierId?: string;
 }) {
   const { businessId, start, end, groupBy, timeZone, supplierId } = params;
-  const supplierFilter = supplierId ? Prisma.sql`AND "supplierId" = ${supplierId}` : Prisma.empty;
+  const supplierFilter = supplierId ? Prisma.sql`AND "supplier_id" = ${supplierId}::uuid` : Prisma.empty;
   return prisma.$queryRaw<PurchaseBucketRow[]>`
     SELECT
-      ${localBucket(Prisma.sql`"receivedAt"`, groupBy, timeZone)} AS bucket,
+      ${localBucket(Prisma.sql`"received_at"`, groupBy, timeZone)} AS bucket,
       COUNT(*)::bigint AS purchase_count,
-      COALESCE(SUM("totalAmount"), 0) AS total
-    FROM "Purchase"
-    WHERE "businessId" = ${businessId}
+      COALESCE(SUM("total_amount"), 0) AS total
+    FROM "goods_receipts"
+    WHERE "tenant_id" = ${businessId}::uuid
       AND "status" = 'COMPLETED'
-      AND "receivedAt" >= ${start}
-      AND "receivedAt" < ${end}
+      AND "received_at" >= ${start}
+      AND "received_at" < ${end}
       ${supplierFilter}
     GROUP BY bucket
     ORDER BY bucket ASC

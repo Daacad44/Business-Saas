@@ -17,17 +17,17 @@ import type { Prisma } from "@prisma/client";
  * purchasing side the supplier is always locked before its purchases.
  */
 export async function lockInvoice(tx: Prisma.TransactionClient, id: string) {
-  await tx.$queryRaw`SELECT "id" FROM "Invoice" WHERE "id" = ${id} FOR NO KEY UPDATE`;
+  await tx.$queryRaw`SELECT "id" FROM "sales_invoices" WHERE "id" = ${id}::uuid FOR NO KEY UPDATE`;
 }
 
 export async function lockCustomer(tx: Prisma.TransactionClient, id: string) {
-  await tx.$queryRaw`SELECT "id" FROM "Customer" WHERE "id" = ${id} FOR NO KEY UPDATE`;
+  await tx.$queryRaw`SELECT "id" FROM "customers" WHERE "id" = ${id}::uuid FOR NO KEY UPDATE`;
 }
 
 export async function lockSupplier(tx: Prisma.TransactionClient, id: string) {
-  await tx.$queryRaw`SELECT "id" FROM "Supplier" WHERE "id" = ${id} FOR NO KEY UPDATE`;
+  await tx.$queryRaw`SELECT "id" FROM "suppliers" WHERE "id" = ${id}::uuid FOR NO KEY UPDATE`;
 }
 
 export async function lockPurchaseOrder(tx: Prisma.TransactionClient, id: string) {
-  await tx.$queryRaw`SELECT "id" FROM "PurchaseOrder" WHERE "id" = ${id} FOR NO KEY UPDATE`;
+  await tx.$queryRaw`SELECT "id" FROM "purchase_orders" WHERE "id" = ${id}::uuid FOR NO KEY UPDATE`;
 }

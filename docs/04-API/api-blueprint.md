@@ -2,6 +2,16 @@
 
 Base: `/api/v1`
 
+
+## Conventions (Daljir One)
+
+- Success: `{ "success": true, "data": ..., "meta"?: { "page", "limit", "total" } }`. Error: `{ "success": false, "error": { "code", "message", "details"? } }`.
+- Lists take `page` and `limit` (the older name `pageSize` still works).
+- Every response carries `X-Correlation-Id`; the same id is in the logs and the audit log.
+- `Idempotency-Key` is accepted by every POST that moves money or stock (ADR-0005).
+- 402 `SUBSCRIPTION_INACTIVE` / `PLAN_LIMIT_REACHED`; 403 `MODULE_DISABLED`.
+- Added: `GET /business-templates`, `GET /subscriptions/current`, `POST /auth/password/forgot|reset`, `GET /auth/sessions`, `DELETE /auth/sessions/:id`, `GET|POST /admin/subscription-plans`, `POST /admin/businesses/:id/subscription`.
+
 ## Conventions
 
 These conventions apply across every domain below and are established by

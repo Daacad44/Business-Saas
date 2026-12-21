@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { asyncHandler } from "../../lib/async.js";
 import { requireAuth } from "../../middleware/auth.js";
+import { idempotent } from "../../middleware/idempotency.js";
 import { requirePermission, requireTenant } from "../../middleware/tenant.js";
 import * as invoicesService from "./invoices.service.js";
 import * as paymentsService from "./payments.service.js";
@@ -14,15 +15,10 @@ salesRouter.post(
   requireAuth,
   requireTenant,
   requirePermission("sales.create"),
+  idempotent,
   asyncHandler(salesService.createSale),
 );
-salesRouter.get(
-  "/",
-  requireAuth,
-  requireTenant,
-  requirePermission("sales.read"),
-  asyncHandler(salesService.listSales),
-);
+salesRouter.get("/", requireAuth, requireTenant, requirePermission("sales.read"), asyncHandler(salesService.listSales));
 salesRouter.get(
   "/:id",
   requireAuth,
@@ -35,6 +31,7 @@ salesRouter.post(
   requireAuth,
   requireTenant,
   requirePermission("sales.update"),
+  idempotent,
   asyncHandler(returnsService.createSalesReturn),
 );
 salesRouter.post(
@@ -42,6 +39,7 @@ salesRouter.post(
   requireAuth,
   requireTenant,
   requirePermission("debts.collect"),
+  idempotent,
   asyncHandler(paymentsService.createSalePayment),
 );
 

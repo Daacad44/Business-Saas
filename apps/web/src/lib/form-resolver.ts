@@ -27,8 +27,7 @@ function stripBlanks(value: unknown): unknown {
 export function withBlankAsUndefined<TFieldValues extends FieldValues>(
   resolver: Resolver<TFieldValues>,
 ): Resolver<TFieldValues> {
-  return (values, context, options) =>
-    resolver(stripBlanks(values) as TFieldValues, context, options);
+  return (values, context, options) => resolver(stripBlanks(values) as TFieldValues, context, options);
 }
 
 export function userFacingError(error: unknown, fallback: string, forbidden: string): string {

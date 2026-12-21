@@ -160,11 +160,7 @@ export async function createPurchaseOrder(req: Request, res: Response) {
     return order;
   });
 
-  return sendData(
-    res,
-    { ...serializePurchaseOrder(result), items: result.items.map(serializePurchaseOrderItem) },
-    201,
-  );
+  return sendData(res, { ...serializePurchaseOrder(result), items: result.items.map(serializePurchaseOrderItem) }, 201);
 }
 
 export async function approvePurchaseOrder(req: Request, res: Response) {

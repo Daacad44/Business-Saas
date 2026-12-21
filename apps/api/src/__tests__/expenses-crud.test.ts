@@ -16,7 +16,9 @@ describe("Expense categories CRUD", () => {
     const get = await owner.agent.get(`/api/v1/expense-categories/${categoryId}`);
     expect(get.status).toBe(200);
 
-    const update = await owner.agent.patch(`/api/v1/expense-categories/${categoryId}`).send({ name: "Fuel & Transport" });
+    const update = await owner.agent
+      .patch(`/api/v1/expense-categories/${categoryId}`)
+      .send({ name: "Fuel & Transport" });
     expect(update.status).toBe(200);
     expect(update.body.data.name).toBe("Fuel & Transport");
 
@@ -117,19 +119,25 @@ describe("Expenses CRUD and filters", () => {
     const categoryA = await owner.agent.post("/api/v1/expense-categories").send({ name: "Totals Category A" });
     const categoryB = await owner.agent.post("/api/v1/expense-categories").send({ name: "Totals Category B" });
 
-    await owner.agent.post("/api/v1/expenses").send({ categoryId: categoryA.body.data.id, amount: 10.1, description: "e1" });
-    await owner.agent.post("/api/v1/expenses").send({ categoryId: categoryA.body.data.id, amount: 20.2, description: "e2" });
-    await owner.agent.post("/api/v1/expenses").send({ categoryId: categoryB.body.data.id, amount: 5.7, description: "e3" });
+    await owner.agent
+      .post("/api/v1/expenses")
+      .send({ categoryId: categoryA.body.data.id, amount: 10.1, description: "e1" });
+    await owner.agent
+      .post("/api/v1/expenses")
+      .send({ categoryId: categoryA.body.data.id, amount: 20.2, description: "e2" });
+    await owner.agent
+      .post("/api/v1/expenses")
+      .send({ categoryId: categoryB.body.data.id, amount: 5.7, description: "e3" });
 
     const totals = await owner.agent.get("/api/v1/expenses/summary/by-category");
     expect(totals.status).toBe(200);
 
-    const rowA = (totals.body.data.categories as Array<{ categoryId: string; totalAmount: string; count: number }>).find(
-      (row) => row.categoryId === categoryA.body.data.id,
-    );
-    const rowB = (totals.body.data.categories as Array<{ categoryId: string; totalAmount: string; count: number }>).find(
-      (row) => row.categoryId === categoryB.body.data.id,
-    );
+    const rowA = (
+      totals.body.data.categories as Array<{ categoryId: string; totalAmount: string; count: number }>
+    ).find((row) => row.categoryId === categoryA.body.data.id);
+    const rowB = (
+      totals.body.data.categories as Array<{ categoryId: string; totalAmount: string; count: number }>
+    ).find((row) => row.categoryId === categoryB.body.data.id);
 
     expect(rowA?.totalAmount).toBe("30.30");
     expect(rowA?.count).toBe(2);

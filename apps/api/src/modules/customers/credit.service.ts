@@ -106,10 +106,7 @@ export async function recalculateCustomerBalance(
     select: { outstandingAmount: true },
   });
 
-  const total = debts.reduce(
-    (sum, debt) => sum.plus(toDecimal(debt.outstandingAmount)),
-    new Prisma.Decimal(0),
-  );
+  const total = debts.reduce((sum, debt) => sum.plus(toDecimal(debt.outstandingAmount)), new Prisma.Decimal(0));
 
   const customer = await tx.customer.update({
     where: { id: args.customerId },

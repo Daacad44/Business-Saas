@@ -21,8 +21,18 @@ describe("reports: inventory valuation", () => {
     const productA = await createProduct(tenant.businessId, { costPrice: 4.5 });
     const productB = await createProduct(tenant.businessId, { costPrice: 2.25 });
 
-    await createStockLevel({ businessId: tenant.businessId, warehouseId: tenant.warehouseId, productId: productA.id, quantity: 10 });
-    await createStockLevel({ businessId: tenant.businessId, warehouseId: tenant.warehouseId, productId: productB.id, quantity: 4 });
+    await createStockLevel({
+      businessId: tenant.businessId,
+      warehouseId: tenant.warehouseId,
+      productId: productA.id,
+      quantity: 10,
+    });
+    await createStockLevel({
+      businessId: tenant.businessId,
+      warehouseId: tenant.warehouseId,
+      productId: productB.id,
+      quantity: 4,
+    });
 
     const res = await tenant.agent.get("/api/v1/reports/inventory/valuation");
     expect(res.status).toBe(200);
@@ -41,9 +51,27 @@ describe("reports: low-stock and out-of-stock detection", () => {
     const outProduct = await createProduct(tenant.businessId);
     const healthyProduct = await createProduct(tenant.businessId);
 
-    await createStockLevel({ businessId: tenant.businessId, warehouseId: tenant.warehouseId, productId: lowProduct.id, quantity: 5, reorderLevel: 10 });
-    await createStockLevel({ businessId: tenant.businessId, warehouseId: tenant.warehouseId, productId: outProduct.id, quantity: 0, reorderLevel: 10 });
-    await createStockLevel({ businessId: tenant.businessId, warehouseId: tenant.warehouseId, productId: healthyProduct.id, quantity: 100, reorderLevel: 10 });
+    await createStockLevel({
+      businessId: tenant.businessId,
+      warehouseId: tenant.warehouseId,
+      productId: lowProduct.id,
+      quantity: 5,
+      reorderLevel: 10,
+    });
+    await createStockLevel({
+      businessId: tenant.businessId,
+      warehouseId: tenant.warehouseId,
+      productId: outProduct.id,
+      quantity: 0,
+      reorderLevel: 10,
+    });
+    await createStockLevel({
+      businessId: tenant.businessId,
+      warehouseId: tenant.warehouseId,
+      productId: healthyProduct.id,
+      quantity: 100,
+      reorderLevel: 10,
+    });
 
     const res = await tenant.agent.get("/api/v1/reports/inventory/low-stock");
     expect(res.status).toBe(200);
@@ -109,9 +137,30 @@ describe("reports: stock movement summary", () => {
     const product = await createProduct(tenant.businessId);
     const now = new Date();
 
-    await createStockMovement({ businessId: tenant.businessId, warehouseId: tenant.warehouseId, productId: product.id, type: "PURCHASE_IN", quantity: 20, createdAt: now });
-    await createStockMovement({ businessId: tenant.businessId, warehouseId: tenant.warehouseId, productId: product.id, type: "SALE_OUT", quantity: 5, createdAt: now });
-    await createStockMovement({ businessId: tenant.businessId, warehouseId: tenant.warehouseId, productId: product.id, type: "SALE_OUT", quantity: 3, createdAt: now });
+    await createStockMovement({
+      businessId: tenant.businessId,
+      warehouseId: tenant.warehouseId,
+      productId: product.id,
+      type: "PURCHASE_IN",
+      quantity: 20,
+      createdAt: now,
+    });
+    await createStockMovement({
+      businessId: tenant.businessId,
+      warehouseId: tenant.warehouseId,
+      productId: product.id,
+      type: "SALE_OUT",
+      quantity: 5,
+      createdAt: now,
+    });
+    await createStockMovement({
+      businessId: tenant.businessId,
+      warehouseId: tenant.warehouseId,
+      productId: product.id,
+      type: "SALE_OUT",
+      quantity: 3,
+      createdAt: now,
+    });
 
     const res = await tenant.agent.get("/api/v1/reports/inventory/movements");
     expect(res.status).toBe(200);

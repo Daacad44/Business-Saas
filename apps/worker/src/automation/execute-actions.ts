@@ -81,7 +81,9 @@ async function executeDebtActions(
       businessName: business?.name ?? "",
     };
 
-    const content = template ? renderTemplate(template.body, variables) : defaultDebtMessage(debt, variables.customerName, dueDate);
+    const content = template
+      ? renderTemplate(template.body, variables)
+      : defaultDebtMessage(debt, variables.customerName, dueDate);
     const subject = template?.subject ? renderTemplate(template.subject, variables) : null;
 
     const result = await dispatchNotification({
@@ -156,7 +158,9 @@ async function executeLowStockActions(
     select: { name: true, email: true, phone: true },
   });
 
-  const productLabel = stockLevel.variant ? `${stockLevel.product.name} (${stockLevel.variant.name})` : stockLevel.product.name;
+  const productLabel = stockLevel.variant
+    ? `${stockLevel.product.name} (${stockLevel.variant.name})`
+    : stockLevel.product.name;
 
   const notificationIds: string[] = [];
   let hadFailure = false;
@@ -250,7 +254,10 @@ export async function executeActions(executionId: string): Promise<ExecuteAction
       executionId,
       status: existing?.status,
     });
-    return { status: existing?.status === "SUCCESS" ? "SUCCESS" : existing?.status === "FAILED" ? "FAILED" : "SKIPPED", notificationIds: [] };
+    return {
+      status: existing?.status === "SUCCESS" ? "SUCCESS" : existing?.status === "FAILED" ? "FAILED" : "SKIPPED",
+      notificationIds: [],
+    };
   }
 
   const execution = await prisma.automationExecution.findUnique({

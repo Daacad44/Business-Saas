@@ -23,18 +23,16 @@ export async function seedDemoData(_client: PrismaClient): Promise<{ demoRowsIns
   return { demoRowsInserted: 0 };
 }
 
-const invokedDirectly =
-  process.argv[1]?.endsWith("seed-demo.ts") || process.argv[1]?.endsWith("seed-demo.js");
+const invokedDirectly = process.argv[1]?.endsWith("seed-demo.ts") || process.argv[1]?.endsWith("seed-demo.js");
 
 if (invokedDirectly) {
   const prisma = new PrismaClient();
-  seedDemoData(prisma)
-    .then(async () => {
-      await prisma.$disconnect();
-    })
-    .catch(async (error: unknown) => {
-      console.error(error);
-      await prisma.$disconnect();
-      process.exit(1);
-    });
+  try {
+    await seedDemoData(prisma);
+  } catch (error) {
+    console.error(error);
+    process.exitCode = 1;
+  } finally {
+    await prisma.$disconnect();
+  }
 }

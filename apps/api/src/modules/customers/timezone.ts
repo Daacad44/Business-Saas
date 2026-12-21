@@ -1,7 +1,4 @@
-import {
-  resolveBusinessTimezone as resolveBusinessTimezoneShared,
-  type TimezoneDbClient,
-} from "@daljir/automation";
+import { resolveBusinessTimezone as resolveBusinessTimezoneShared, type TimezoneDbClient } from "@daljir/automation";
 import { prisma } from "../../lib/prisma.js";
 
 /**
@@ -23,9 +20,6 @@ export {
 
 type DbClient = TimezoneDbClient;
 
-export async function resolveBusinessTimezone(
-  businessId: string,
-  db: DbClient = prisma,
-): Promise<string> {
+export async function resolveBusinessTimezone(businessId: string, db: DbClient = prisma): Promise<string> {
   return resolveBusinessTimezoneShared(businessId, db);
 }

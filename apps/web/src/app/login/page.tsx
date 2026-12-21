@@ -32,7 +32,7 @@ function LoginForm() {
       queryClient.clear();
       queryClient.setQueryData(["session"], session);
       const membership = session.currentMembership;
-      router.push(membership ? homePath(membership.permissions) : "/onboarding");
+      router.push(membership ? homePath(membership) : "/onboarding");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Unable to log in");
     } finally {
@@ -41,31 +41,34 @@ function LoginForm() {
   }
 
   return (
-      <Card>
-        <h1 className="font-display text-3xl">{t("loginTitle")}</h1>
-        <p className="mt-2 text-sm text-muted">{t("loginBody")}</p>
-        {invitationToken ? <p className="mt-3 text-sm text-copper">{t("inviteNote")}</p> : null}
-        <form action={onSubmit} className="mt-6 space-y-4">
-          <div>
-            <Label htmlFor="email">{t("email")}</Label>
-            <Input id="email" name="email" type="email" required />
-          </div>
-          <div>
-            <Label htmlFor="password">{t("password")}</Label>
-            <Input id="password" name="password" type="password" minLength={10} required />
-          </div>
-          <FieldError message={error} />
-          <Button type="submit" className="w-full" disabled={pending}>
-            {t("submitLogin")}
-          </Button>
-        </form>
-        <p className="mt-4 text-sm text-muted">
-          {t("noAccount")}{" "}
-          <Link href="/register" className="font-semibold text-teal">
-            {nav("register")}
-          </Link>
-        </p>
-      </Card>
+    <Card>
+      <h1 className="font-display text-3xl">{t("loginTitle")}</h1>
+      <p className="mt-2 text-sm text-muted">{t("loginBody")}</p>
+      {invitationToken ? <p className="mt-3 text-sm text-copper">{t("inviteNote")}</p> : null}
+      <form action={onSubmit} className="mt-6 space-y-4">
+        <div>
+          <Label htmlFor="email">{t("email")}</Label>
+          <Input id="email" name="email" type="email" required />
+        </div>
+        <div>
+          <Label htmlFor="password">{t("password")}</Label>
+          <Input id="password" name="password" type="password" minLength={10} required />
+        </div>
+        <Link href="/forgot-password" className="inline-block text-sm font-semibold text-teal">
+          {t("forgot")}
+        </Link>
+        <FieldError message={error} />
+        <Button type="submit" className="w-full" disabled={pending}>
+          {t("submitLogin")}
+        </Button>
+      </form>
+      <p className="mt-4 text-sm text-muted">
+        {t("noAccount")}{" "}
+        <Link href="/register" className="font-semibold text-teal">
+          {nav("register")}
+        </Link>
+      </p>
+    </Card>
   );
 }
 
@@ -74,7 +77,7 @@ export default function LoginPage() {
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
       <div className="mb-6 flex items-center justify-between">
         <Link href="/" className="font-display text-2xl text-teal">
-          Daljir
+          Daljir One
         </Link>
         <LanguageSwitcher />
       </div>

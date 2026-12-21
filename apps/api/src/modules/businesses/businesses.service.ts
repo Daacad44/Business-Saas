@@ -1,96 +1,119 @@
 import { createBusinessSchema, updateBusinessSchema, updateBusinessSettingsSchema } from "@daljir/validation";
+import { MODULE_KEYS } from "@daljir/types";
+import type { Prisma } from "@prisma/client";
 import type { Request, Response } from "express";
 import { writeAudit } from "../../lib/audit.js";
 import { provisionBusinessRoles, uniqueSlug, clientIp } from "../../lib/business-setup.js";
 import { setBusinessCookie } from "../../lib/cookies.js";
-import { conflict, forbidden, notFound, unauthorized } from "../../lib/errors.js";
+import { forbidden, notFound, unauthorized } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
+import { applyTemplate } from "../business-templates/index.js";
+import { changePlan } from "../subscriptions/index.js";
 import { toSessionPayload } from "../auth/auth.presenter.js";
+
+/** The previous values of exactly the fields an update touches. */
+function pickChanged(before: object, input: object) {
+  const previous = before as Record<string, unknown>;
+  return Object.fromEntries(Object.keys(input).map((key) => [key, previous[key] ?? null])) as Prisma.InputJsonObject;
+}
 
 export async function createBusiness(req: Request, res: Response) {
   if (!req.auth) {
     throw unauthorized();
   }
 
-  const existing = await prisma.membership.findFirst({
-    where: { userId: req.auth.userId, status: "ACTIVE" },
-  });
-  if (existing) {
-    throw conflict("You already belong to a business. Phase 1 supports one business per user as owner.");
-  }
-
   const input = createBusinessSchema.parse(req.body);
 
-  const result = await prisma.$transaction(async (tx) => {
-    const business = await tx.business.create({
-      data: {
-        name: input.name,
-        slug: uniqueSlug(input.name),
-        type: input.type,
-        phone: input.phone,
-        email: input.email,
-        currency: input.currency,
-        timezone: input.timezone,
-        locale: input.locale,
-      },
-    });
+  const result = await prisma.$transaction(
+    async (tx) => {
+      const business = await tx.business.create({
+        data: {
+          name: input.name,
+          slug: uniqueSlug(input.name),
+          type: input.type,
+          phone: input.phone,
+          email: input.email,
+          currency: input.currency,
+          timezone: input.timezone,
+          locale: input.locale,
+        },
+      });
 
-    await tx.businessSettings.create({
-      data: { businessId: business.id },
-    });
+      await tx.businessSettings.create({
+        data: { businessId: business.id },
+      });
+      await changePlan(tx, { businessId: business.id, startTrial: true, reason: "Business created" });
+      const template = await applyTemplate(tx, business.id, input.type);
+      if (!template) {
+        await tx.businessSettings.update({
+          where: { businessId: business.id },
+          data: { enabledModules: [...MODULE_KEYS] },
+        });
+      }
 
-    await provisionBusinessRoles(business.id, tx);
+      await provisionBusinessRoles(business.id, tx);
 
-    const ownerRole = await tx.role.findUniqueOrThrow({
-      where: { businessId_slug: { businessId: business.id, slug: "owner" } },
-    });
+      const ownerRole = await tx.role.findUniqueOrThrow({
+        where: { businessId_slug: { businessId: business.id, slug: "owner" } },
+      });
 
-    await tx.membership.create({
-      data: {
-        businessId: business.id,
-        userId: req.auth!.userId,
-        roleId: ownerRole.id,
-      },
-    });
+      await tx.membership.create({
+        data: {
+          businessId: business.id,
+          userId: req.auth!.userId,
+          roleId: ownerRole.id,
+        },
+      });
 
-    const branch = await tx.branch.create({
-      data: {
-        businessId: business.id,
-        name: input.branch.name,
-        code: input.branch.code.toUpperCase(),
-        address: input.branch.address,
-        phone: input.branch.phone,
-        isDefault: true,
-      },
-    });
+      const branch = await tx.branch.create({
+        data: {
+          businessId: business.id,
+          name: input.branch.name,
+          code: input.branch.code.toUpperCase(),
+          address: input.branch.address,
+          phone: input.branch.phone,
+          isDefault: true,
+        },
+      });
 
-    const warehouse = await tx.warehouse.create({
-      data: {
-        businessId: business.id,
-        branchId: branch.id,
-        name: input.warehouse.name,
-        code: input.warehouse.code.toUpperCase(),
-        isDefault: true,
-      },
-    });
+      const warehouse = await tx.warehouse.create({
+        data: {
+          businessId: business.id,
+          branchId: branch.id,
+          name: input.warehouse.name,
+          code: input.warehouse.code.toUpperCase(),
+          isDefault: true,
+        },
+      });
 
-    await writeAudit(
-      {
-        businessId: business.id,
-        userId: req.auth!.userId,
-        action: "business.onboard",
-        entityType: "Business",
-        entityId: business.id,
-        metadata: { branchId: branch.id, warehouseId: warehouse.id },
-        ipAddress: clientIp(req.ip),
-      },
-      tx,
-    );
+      await writeAudit(
+        {
+          businessId: business.id,
+          userId: req.auth!.userId,
+          action: "business.onboard",
+          entityType: "Business",
+          entityId: business.id,
+          metadata: {
+            branchId: branch.id,
+            warehouseId: warehouse.id,
+            template: template ? `${template.template.code}@${template.version}` : null,
+          },
+          ipAddress: clientIp(req.ip),
+        },
+        tx,
+      );
 
-    return { business, branch, warehouse };
-  }, { timeout: 20000, maxWait: 10000 });
+      return { business, branch, warehouse };
+    },
+    { timeout: 20000, maxWait: 10000 },
+  );
 
+  await prisma.userPreference.upsert({
+    where: { userId: req.auth.userId },
+    create: { userId: req.auth.userId, lastActiveTenant: result.business.id },
+    update: { lastActiveTenant: result.business.id },
+  });
   setBusinessCookie(res, result.business.id);
   const session = await toSessionPayload(req.auth.userId, result.business.id);
   return sendData(res, { ...result, session }, 201);
@@ -115,6 +138,7 @@ export async function updateCurrent(req: Request, res: Response) {
     throw forbidden();
   }
   const input = updateBusinessSchema.parse(req.body);
+  const before = await prisma.business.findUniqueOrThrow({ where: { id: req.tenant.businessId } });
   const business = await prisma.business.update({
     where: { id: req.tenant.businessId },
     data: input,
@@ -125,6 +149,8 @@ export async function updateCurrent(req: Request, res: Response) {
     action: "business.update",
     entityType: "Business",
     entityId: business.id,
+    before: pickChanged(before, input),
+    after: input,
     ipAddress: clientIp(req.ip),
   });
   return sendData(res, business);
@@ -148,6 +174,7 @@ export async function updateSettings(req: Request, res: Response) {
     throw forbidden();
   }
   const input = updateBusinessSettingsSchema.parse(req.body);
+  const before = await prisma.businessSettings.findUniqueOrThrow({ where: { businessId: req.tenant.businessId } });
   const settings = await prisma.businessSettings.update({
     where: { businessId: req.tenant.businessId },
     data: input,
@@ -158,6 +185,8 @@ export async function updateSettings(req: Request, res: Response) {
     action: "business.settings.update",
     entityType: "BusinessSettings",
     entityId: settings.id,
+    before: pickChanged(before, input),
+    after: input,
     ipAddress: clientIp(req.ip),
   });
   return sendData(res, settings);

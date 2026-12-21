@@ -23,7 +23,16 @@ export function ProfitReportPage() {
   const t = useTranslations("reports");
   const tc = useTranslations("common");
   const err = (error: unknown) => reportUserFacingError(error, tc("error"), tc("forbidden"), t("validationError"));
-  const { range, query, bucketLabel, setRange: setRangeState, groupBy, setGroupBy: setGroupByState, issue, isValid } = useReportDateRange();
+  const {
+    range,
+    query,
+    bucketLabel,
+    setRange: setRangeState,
+    groupBy,
+    setGroupBy: setGroupByState,
+    issue,
+    isValid,
+  } = useReportDateRange();
   const { page, setPage, limit, setLimit } = useReportPaging();
 
   function setRange(next: typeof range) {
@@ -62,7 +71,9 @@ export function ProfitReportPage() {
   ];
 
   const totals = profit.data?.totals;
-  const negativeTotal = Boolean(totals && (isNegativeMargin(totals.marginPercent) || totals.grossProfit.trim().startsWith("-")));
+  const negativeTotal = Boolean(
+    totals && (isNegativeMargin(totals.marginPercent) || totals.grossProfit.trim().startsWith("-")),
+  );
 
   return (
     <div>
@@ -70,9 +81,18 @@ export function ProfitReportPage() {
       <p className="mt-2 max-w-2xl text-muted">{t("profitIntro")}</p>
 
       <div className="mt-6">
-        <DateRangeBar range={range} onRangeChange={setRange} groupBy={groupBy} onGroupByChange={setGroupBy} issue={issue} />
+        <DateRangeBar
+          range={range}
+          onRangeChange={setRange}
+          groupBy={groupBy}
+          onGroupByChange={setGroupBy}
+          issue={issue}
+        />
         {issue ? (
-          <p role="alert" className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p
+            role="alert"
+            className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          >
             {issue === "tooLong" ? t("rangeTooLong") : t("rangeInverted")}
           </p>
         ) : null}

@@ -60,7 +60,8 @@ export function ExpenseDetailPage({ expenseId }: { expenseId: string }) {
   }
 
   const data = expense.data;
-  const categoryName = (categories.data ?? []).find((category) => category.id === data.categoryId)?.name ?? data.categoryId;
+  const categoryName =
+    (categories.data ?? []).find((category) => category.id === data.categoryId)?.name ?? data.categoryId;
   const branchName = data.branchId
     ? ((branches.data ?? []).find((branch) => branch.id === data.branchId)?.name ?? data.branchId)
     : "—";
@@ -87,7 +88,11 @@ export function ExpenseDetailPage({ expenseId }: { expenseId: string }) {
         <StatCard label={t("method")} value={data.method ? td(`method.${data.method}`) : "—"} />
       </div>
 
-      {data.reference ? <p className="mt-4 text-sm text-muted">{t("reference")}: {data.reference}</p> : null}
+      {data.reference ? (
+        <p className="mt-4 text-sm text-muted">
+          {t("reference")}: {data.reference}
+        </p>
+      ) : null}
 
       {canCreate ? (
         <div className="mt-4 flex flex-wrap gap-2">

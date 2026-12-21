@@ -3,16 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  LayoutDashboard,
-  Building2,
-  Users,
-  Activity,
-  FileText,
-  KeySquare,
-  LogOut,
-  ShieldAlert,
-} from "lucide-react";
+import { LayoutDashboard, Building2, Users, Activity, FileText, KeySquare, LogOut, ShieldAlert } from "lucide-react";
 import { getSession, logout } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
@@ -50,7 +41,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <ShieldAlert className="h-5 w-5" />
             </div>
             <div>
-              <p className="font-display font-semibold text-teal leading-tight">Daljir</p>
+              <p className="font-display font-semibold text-teal leading-tight">Daljir One</p>
               <p className="text-xs uppercase tracking-wider text-copper font-medium">Platform Admin</p>
             </div>
           </div>
@@ -65,9 +56,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   href={item.href}
                   className={cn(
                     "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition",
-                    isActive
-                      ? "bg-teal text-paper shadow-sm"
-                      : "text-muted hover:bg-sand/60 hover:text-ink",
+                    isActive ? "bg-teal text-paper shadow-sm" : "text-muted hover:bg-sand/60 hover:text-ink",
                   )}
                 >
                   <Icon className="h-4 w-4" />
@@ -81,9 +70,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <div className="pt-6 border-t border-line space-y-3">
           <div className="px-2">
             <p className="text-xs text-muted">Signed in as</p>
-            <p className="text-sm font-semibold text-ink truncate">
-              {session.data?.user.email ?? "Admin"}
-            </p>
+            <p className="text-sm font-semibold text-ink truncate">{session.data?.user.email ?? "Admin"}</p>
             <span className="mt-1 inline-block rounded-full bg-copper/15 px-2 py-0.5 text-[10px] font-semibold text-copper">
               SUPER_ADMIN
             </span>
@@ -101,9 +88,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         <header className="h-16 border-b border-line bg-paper/60 backdrop-blur px-8 flex items-center justify-between">
-          <p className="text-sm font-medium text-muted">
-            Global SaaS Management Console
-          </p>
+          <p className="text-sm font-medium text-muted">Global SaaS Management Console</p>
           <div className="flex items-center gap-2">
             <span className="flex h-2 w-2 rounded-full bg-emerald-500" />
             <span className="text-xs font-medium text-muted">System Online</span>

@@ -39,7 +39,12 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
   }
 
   if (customer.isError || !customer.data) {
-    return <ErrorState description={userFacingError(customer.error, tc("error"), tc("forbidden"))} onRetry={() => customer.refetch()} />;
+    return (
+      <ErrorState
+        description={userFacingError(customer.error, tc("error"), tc("forbidden"))}
+        onRetry={() => customer.refetch()}
+      />
+    );
   }
 
   const data = customer.data;
@@ -69,7 +74,15 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
         <StatCard label={t("creditLimit")} value={formatMoney(data.creditLimit)} />
         <StatCard
           label={t("availableCredit")}
-          value={credit.isLoading ? <Skeleton className="h-8 w-24" /> : credit.data ? formatMoney(credit.data.availableCredit) : "—"}
+          value={
+            credit.isLoading ? (
+              <Skeleton className="h-8 w-24" />
+            ) : credit.data ? (
+              formatMoney(credit.data.availableCredit)
+            ) : (
+              "—"
+            )
+          }
         />
       </div>
 

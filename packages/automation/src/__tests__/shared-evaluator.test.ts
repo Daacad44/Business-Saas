@@ -61,7 +61,12 @@ describe("static deduplication proof: both apps depend on this package, not on a
   });
 
   it("api, worker, web, and admin Dockerfiles COPY packages/automation/package.json", () => {
-    for (const rel of ["apps/api/Dockerfile", "apps/worker/Dockerfile", "apps/web/Dockerfile", "apps/admin/Dockerfile"]) {
+    for (const rel of [
+      "apps/api/Dockerfile",
+      "apps/worker/Dockerfile",
+      "apps/web/Dockerfile",
+      "apps/admin/Dockerfile",
+    ]) {
       expect(read(rel)).toContain("COPY packages/automation/package.json");
     }
   });

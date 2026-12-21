@@ -26,14 +26,7 @@ export const DEBT_SETTLEMENT_STATUSES = ["PENDING", "PARTIALLY_PAID", "PAID", "C
 export type DebtSettlementStatus = (typeof DEBT_SETTLEMENT_STATUSES)[number];
 
 /** Filter values the list endpoint accepts. DUE_SOON is 422 and is not offered. */
-export const DEBT_STATUS_FILTERS = [
-  "PENDING",
-  "PARTIALLY_PAID",
-  "PAID",
-  "CANCELLED",
-  "DUE_TODAY",
-  "OVERDUE",
-] as const;
+export const DEBT_STATUS_FILTERS = ["PENDING", "PARTIALLY_PAID", "PAID", "CANCELLED", "DUE_TODAY", "OVERDUE"] as const;
 export type DebtStatusFilter = (typeof DEBT_STATUS_FILTERS)[number];
 
 export type DebtCalendarLabel = "OVERDUE" | "DUE_TODAY";
@@ -112,11 +105,7 @@ function isOpenOutstanding(debt: DebtCalendarInput): boolean {
  * Returns `OVERDUE` or `DUE_TODAY` for an open debt, otherwise `null`.
  * Closed rows and future-due open rows have no calendar label.
  */
-export function classifyDebtCalendar(
-  debt: DebtCalendarInput,
-  asOf: Date,
-  timeZone: string,
-): DebtCalendarLabel | null {
+export function classifyDebtCalendar(debt: DebtCalendarInput, asOf: Date, timeZone: string): DebtCalendarLabel | null {
   if (!isOpenOutstanding(debt)) return null;
   const dueDate = debt.dueDate instanceof Date ? debt.dueDate : new Date(debt.dueDate);
   if (Number.isNaN(dueDate.getTime())) return null;

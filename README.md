@@ -1,28 +1,34 @@
-# Daljir Business Platform
+# Daljir One
+
+**One Platform. Every Business.**
 
 Multi-tenant SaaS for inventory, POS, customers, credit/debt, and automated reminders.
 
 **Company:** Daljir Technology  
-**Tagline:** Creating what moves you forward  
 **CEO:** Abdishakur Botan Warsame
 
-## Phase 1
+## Where things stand
 
-Authentication, multi-tenancy, RBAC, business onboarding, branches, and warehouses. English and Somali UI.
+- What is built and what is not: `docs/engineering/blueprint-status.md`
+- Architecture decisions: `docs/adr/`
+
+## Checks
+
+`pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test --concurrency=1`, `pnpm build`, `pnpm test:e2e`. CI runs all of them on every pull request.
 
 ## Stack
 
 - Web: Next.js, TypeScript, Tailwind, shadcn/ui, next-intl
 - API: Express, TypeScript
 - Data: PostgreSQL, Prisma
-- Jobs: Redis + BullMQ (worker stub in Phase 1)
+- Jobs: Redis + BullMQ 
 
 ## Local development
 
 ```bash
 pnpm install
 cp .env.example .env
-docker compose -f docker/docker-compose.yml up -d
+docker compose up -d
 pnpm db:migrate
 pnpm db:seed:demo
 pnpm dev
@@ -42,7 +48,7 @@ If Docker is unavailable, set `DATABASE_URL` and `DATABASE_URL_DIRECT` to a Post
 ```
 apps/web          Next.js UI
 apps/api          Express API
-apps/worker       BullMQ worker stub
+apps/worker       BullMQ worker
 packages/database Prisma client, permission catalog sync, and demo seed
 packages/validation Shared Zod schemas
 packages/types    Shared TypeScript types

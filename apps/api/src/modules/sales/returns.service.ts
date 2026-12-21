@@ -161,18 +161,20 @@ export async function createSalesReturn(req: Request, res: Response) {
     const createdItems = [];
     for (const line of lines) {
       // A line sold without a stock movement comes back without one.
-      const movement = !line.movesStock ? null : await applyStockMovement(tx, {
-        businessId: tenant.businessId,
-        warehouseId: sale.warehouseId,
-        productId: line.productId,
-        variantId: line.variantId,
-        type: "RETURN_IN",
-        quantity: line.quantity,
-        unitCost: line.unitCost,
-        referenceType: "SALES_RETURN",
-        referenceId: salesReturn.id,
-        createdById: auth.userId,
-      });
+      const movement = !line.movesStock
+        ? null
+        : await applyStockMovement(tx, {
+            businessId: tenant.businessId,
+            warehouseId: sale.warehouseId,
+            productId: line.productId,
+            variantId: line.variantId,
+            type: "RETURN_IN",
+            quantity: line.quantity,
+            unitCost: line.unitCost,
+            referenceType: "SALES_RETURN",
+            referenceId: salesReturn.id,
+            createdById: auth.userId,
+          });
 
       const item = await tx.salesReturnItem.create({
         data: {

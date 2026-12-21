@@ -40,7 +40,9 @@ export function resolveDriver(
 ): import("./types.js").NotificationChannelDriver {
   switch (channel) {
     case "WHATSAPP":
-      return isWhatsAppConfigured(config) ? createWhatsAppDriver(config.whatsapp!, logger) : createNoopDriver(channel, logger);
+      return isWhatsAppConfigured(config)
+        ? createWhatsAppDriver(config.whatsapp!, logger)
+        : createNoopDriver(channel, logger);
     case "SMS":
       return isSmsConfigured(config) ? createSmsDriver(config.sms!, logger) : createNoopDriver(channel, logger);
     case "EMAIL":

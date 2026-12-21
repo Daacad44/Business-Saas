@@ -17,12 +17,7 @@ import { formatDateTime, formatMoney } from "@/lib/format";
 import { isPositiveDecimal, userFacingError } from "@/lib/form-resolver";
 import { useHasPermission } from "@/lib/permissions";
 import { useListState } from "@/features/inventory/lib/list-state";
-import {
-  useDisableSupplier,
-  useSupplier,
-  useSupplierPayments,
-  useSupplierPurchases,
-} from "@/features/purchases/hooks";
+import { useDisableSupplier, useSupplier, useSupplierPayments, useSupplierPurchases } from "@/features/purchases/hooks";
 import type { PurchaseRecord, SupplierPaymentRecord } from "@/features/purchases/api";
 import { SupplierFormModal } from "./supplier-form-modal";
 import { PurchaseStatusBadge, SupplierStatusBadge } from "./status-badges";

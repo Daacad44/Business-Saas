@@ -115,7 +115,9 @@ describe("notification templates", () => {
       const readLeak = await tenantB.agent.get(`/api/v1/notifications/templates/${templateId}`);
       expect(readLeak.status).toBe(404);
 
-      const updateLeak = await tenantB.agent.patch(`/api/v1/notifications/templates/${templateId}`).send({ body: "Hacked" });
+      const updateLeak = await tenantB.agent
+        .patch(`/api/v1/notifications/templates/${templateId}`)
+        .send({ body: "Hacked" });
       expect(updateLeak.status).toBe(404);
 
       const deleteLeak = await tenantB.agent.delete(`/api/v1/notifications/templates/${templateId}`);

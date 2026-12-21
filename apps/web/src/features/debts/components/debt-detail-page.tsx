@@ -56,7 +56,12 @@ export function DebtDetailPage({ debtId }: { debtId: string }) {
   }
 
   if (debt.isError || !debt.data) {
-    return <ErrorState description={userFacingError(debt.error, tc("error"), tc("forbidden"))} onRetry={() => debt.refetch()} />;
+    return (
+      <ErrorState
+        description={userFacingError(debt.error, tc("error"), tc("forbidden"))}
+        onRetry={() => debt.refetch()}
+      />
+    );
   }
 
   const data = debt.data;

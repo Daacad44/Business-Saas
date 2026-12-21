@@ -54,9 +54,7 @@ export function serializeProduct<
   };
 }
 
-export function serializeVariant<
-  T extends { costPrice: Prisma.Decimal; sellingPrice: Prisma.Decimal },
->(variant: T) {
+export function serializeVariant<T extends { costPrice: Prisma.Decimal; sellingPrice: Prisma.Decimal }>(variant: T) {
   return {
     ...variant,
     costPrice: money(variant.costPrice),
@@ -64,9 +62,7 @@ export function serializeVariant<
   };
 }
 
-export function serializeBatch<
-  T extends { quantity: Prisma.Decimal; costPrice: Prisma.Decimal | null },
->(batch: T) {
+export function serializeBatch<T extends { quantity: Prisma.Decimal; costPrice: Prisma.Decimal | null }>(batch: T) {
   return {
     ...batch,
     quantity: qty(batch.quantity),
@@ -89,9 +85,9 @@ export function serializeStockLevel<
   };
 }
 
-export function serializeMovement<
-  T extends { quantity: Prisma.Decimal; unitCost: Prisma.Decimal | null },
->(movement: T) {
+export function serializeMovement<T extends { quantity: Prisma.Decimal; unitCost: Prisma.Decimal | null }>(
+  movement: T,
+) {
   return {
     ...movement,
     quantity: qty(movement.quantity),
@@ -99,9 +95,9 @@ export function serializeMovement<
   };
 }
 
-export function serializeAdjustmentItem<
-  T extends { quantityDelta: Prisma.Decimal; unitCost: Prisma.Decimal | null },
->(item: T) {
+export function serializeAdjustmentItem<T extends { quantityDelta: Prisma.Decimal; unitCost: Prisma.Decimal | null }>(
+  item: T,
+) {
   return {
     ...item,
     quantityDelta: qty(item.quantityDelta),
@@ -118,6 +114,6 @@ export function serializeTransferItem<T extends { quantity: Prisma.Decimal }>(it
 
 export function paginationParams(query: Request["query"]) {
   const page = Math.max(1, Number.parseInt(String(query.page ?? "1"), 10) || 1);
-  const pageSize = Math.min(100, Math.max(1, Number.parseInt(String(query.pageSize ?? "20"), 10) || 20));
+  const pageSize = Math.min(100, Math.max(1, Number.parseInt(String(query.limit ?? query.pageSize ?? "20"), 10) || 20));
   return { page, pageSize, skip: (page - 1) * pageSize, take: pageSize };
 }

@@ -68,14 +68,28 @@ export default function AdminSessionsPage() {
         </div>
       ),
     },
-    { id: "ip", header: "IP Address", accessor: (row) => <span className="font-mono text-xs text-muted">{row.ipAddress ?? "—"}</span> },
+    {
+      id: "ip",
+      header: "IP Address",
+      accessor: (row) => <span className="font-mono text-xs text-muted">{row.ipAddress ?? "—"}</span>,
+    },
     {
       id: "userAgent",
       header: "Device",
-      accessor: (row) => <span className="text-xs text-muted truncate block max-w-[220px]">{row.userAgent ?? "Unknown"}</span>,
+      accessor: (row) => (
+        <span className="text-xs text-muted truncate block max-w-[220px]">{row.userAgent ?? "Unknown"}</span>
+      ),
     },
-    { id: "createdAt", header: "Created", accessor: (row) => <span className="text-xs text-muted">{formatDateTime(row.createdAt)}</span> },
-    { id: "expiresAt", header: "Expires", accessor: (row) => <span className="text-xs text-muted">{formatDateTime(row.expiresAt)}</span> },
+    {
+      id: "createdAt",
+      header: "Created",
+      accessor: (row) => <span className="text-xs text-muted">{formatDateTime(row.createdAt)}</span>,
+    },
+    {
+      id: "expiresAt",
+      header: "Expires",
+      accessor: (row) => <span className="text-xs text-muted">{formatDateTime(row.expiresAt)}</span>,
+    },
     {
       id: "status",
       header: "Status",

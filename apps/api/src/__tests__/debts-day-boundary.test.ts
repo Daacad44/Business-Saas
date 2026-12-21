@@ -324,9 +324,7 @@ describe("business timezone day-boundary math", () => {
 
   it("maps status=OVERDUE / status=DUE_TODAY query aliases onto the canonical predicates", () => {
     const asOf = new Date("2026-09-21T12:00:00.000Z");
-    expect(debtStatusQueryWhere("OVERDUE", asOf, BUSINESS_TIMEZONE)).toEqual(
-      overdueDebtWhere(asOf, BUSINESS_TIMEZONE),
-    );
+    expect(debtStatusQueryWhere("OVERDUE", asOf, BUSINESS_TIMEZONE)).toEqual(overdueDebtWhere(asOf, BUSINESS_TIMEZONE));
     expect(debtStatusQueryWhere("DUE_TODAY", asOf, BUSINESS_TIMEZONE)).toEqual(
       dueTodayDebtWhere(asOf, BUSINESS_TIMEZONE),
     );

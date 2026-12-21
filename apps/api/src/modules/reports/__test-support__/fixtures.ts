@@ -93,7 +93,11 @@ export async function createProduct(
   });
 }
 
-export async function createWarehouse(businessId: string, branchId: string, overrides: Partial<{ name: string; code: string }> = {}) {
+export async function createWarehouse(
+  businessId: string,
+  branchId: string,
+  overrides: Partial<{ name: string; code: string }> = {},
+) {
   return prisma.warehouse.create({
     data: {
       businessId,
@@ -121,10 +125,7 @@ export async function createProductVariant(
   });
 }
 
-export async function createCustomer(
-  businessId: string,
-  overrides: Partial<{ fullName: string; phone: string }> = {},
-) {
+export async function createCustomer(businessId: string, overrides: Partial<{ fullName: string; phone: string }> = {}) {
   return prisma.customer.create({
     data: {
       businessId,

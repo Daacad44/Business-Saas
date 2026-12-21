@@ -154,9 +154,7 @@ export async function assertSufficientStock(
     },
   });
 
-  const available = (level?.quantity ?? new Prisma.Decimal(0)).minus(
-    level?.reservedQuantity ?? new Prisma.Decimal(0),
-  );
+  const available = (level?.quantity ?? new Prisma.Decimal(0)).minus(level?.reservedQuantity ?? new Prisma.Decimal(0));
 
   if (available.lt(required)) {
     throw conflict("Insufficient stock available for this operation");

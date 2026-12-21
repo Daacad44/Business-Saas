@@ -17,8 +17,9 @@ export interface PaginationMeta {
 }
 
 interface RawApiResponse<T> {
+  success: boolean;
   data: T;
-  error: { code: string; message: string; details?: unknown } | null;
+  error?: { code: string; message: string; details?: unknown };
   meta?: Record<string, unknown>;
 }
 
@@ -59,10 +60,36 @@ function refreshSession(): Promise<boolean> {
   return current;
 }
 
+const pendingKeys = new Map<string, string>();
+
+function newKey(): string {
+  // randomUUID exists only on https and localhost.
+  return typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/** The API reports page, limit and total; screens also want the number of pages. */
+function toPagination(meta: Record<string, unknown> | undefined): PaginationMeta {
+  const page = Number(meta?.page ?? 1);
+  const pageSize = Number(meta?.limit ?? 20);
+  const total = Number(meta?.total ?? 0);
+  return { page, pageSize, total, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<RawApiResponse<T>> {
   const headers = new Headers(init?.headers);
   if (init?.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
+  }
+
+  // One key per user action: kept while the outcome is unknown, so pressing
+  // "Save" again after a lost connection repeats the request instead of the sale.
+  const action = init?.method === "POST" && !path.startsWith("/auth/") ? `${path}\n${String(init.body ?? "")}` : null;
+  if (action) {
+    const key = pendingKeys.get(action) ?? newKey();
+    pendingKeys.set(action, key);
+    headers.set("Idempotency-Key", key);
   }
 
   const send = () => fetch(`/api/v1${path}`, { ...init, credentials: "include", headers });
@@ -79,7 +106,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<RawApiRespo
     throw new ApiError("SERVICE_UNAVAILABLE", "The server is not responding. Please try again.", res.status);
   }
 
-  if (!res.ok || json.error) {
+  if (!res.ok || !json.success) {
     throw new ApiError(
       json.error?.code ?? "REQUEST_FAILED",
       json.error?.message ?? "Request failed",
@@ -88,6 +115,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<RawApiRespo
     );
   }
 
+  if (action) pendingKeys.delete(action);
   return json;
 }
 
@@ -101,21 +129,9 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
  * totals) instead of discarding it. Use for any list endpoint that needs
  * page/pageSize/total/totalPages.
  */
-export async function apiPaginated<T>(
-  path: string,
-  init?: RequestInit,
-): Promise<{ data: T; meta: PaginationMeta }> {
+export async function apiPaginated<T>(path: string, init?: RequestInit): Promise<{ data: T; meta: PaginationMeta }> {
   const json = await request<T>(path, init);
-  const meta = (json.meta ?? {}) as Partial<PaginationMeta>;
-  return {
-    data: json.data,
-    meta: {
-      page: meta.page ?? 1,
-      pageSize: meta.pageSize ?? 20,
-      total: meta.total ?? 0,
-      totalPages: meta.totalPages ?? 1,
-    },
-  };
+  return { data: json.data, meta: toPagination(json.meta) };
 }
 
 /**
@@ -127,17 +143,7 @@ export async function apiWithMeta<T, M extends Record<string, unknown> = Record<
   init?: RequestInit,
 ): Promise<{ data: T; meta: PaginationMeta & M }> {
   const json = await request<T>(path, init);
-  const meta = (json.meta ?? {}) as Partial<PaginationMeta> & M;
-  return {
-    data: json.data,
-    meta: {
-      ...meta,
-      page: meta.page ?? 1,
-      pageSize: meta.pageSize ?? 20,
-      total: meta.total ?? 0,
-      totalPages: meta.totalPages ?? 1,
-    },
-  };
+  return { data: json.data, meta: { ...(json.meta as M), ...toPagination(json.meta) } };
 }
 
 export function buildQuery(params: Record<string, string | number | boolean | undefined | null>): string {

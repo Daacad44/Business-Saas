@@ -10,7 +10,10 @@ export type TestTenant = {
   warehouseId: string;
 };
 
-export async function createTestTenant(label: string, overrides: { email?: string; phone?: string } = {}): Promise<TestTenant> {
+export async function createTestTenant(
+  label: string,
+  overrides: { email?: string; phone?: string } = {},
+): Promise<TestTenant> {
   const suffix = uniqueSuffix();
   const business = await prisma.business.create({
     data: {
@@ -81,7 +84,10 @@ export async function createStockLevel(
   });
 }
 
-export async function createLowStockRule(businessId: string, actionType: "SEND_SMS" | "SEND_EMAIL" | "CREATE_NOTIFICATION" = "CREATE_NOTIFICATION") {
+export async function createLowStockRule(
+  businessId: string,
+  actionType: "SEND_SMS" | "SEND_EMAIL" | "CREATE_NOTIFICATION" = "CREATE_NOTIFICATION",
+) {
   const suffix = uniqueSuffix();
   const rule = await prisma.automationRule.create({
     data: { businessId, name: `Low stock rule ${suffix}`, isActive: true },

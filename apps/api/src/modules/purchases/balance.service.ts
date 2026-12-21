@@ -25,10 +25,7 @@ export async function recalculateSupplierBalance(
     select: { amountDue: true },
   });
 
-  const total = purchases.reduce(
-    (sum, purchase) => sum.plus(toDecimal(purchase.amountDue)),
-    new Prisma.Decimal(0),
-  );
+  const total = purchases.reduce((sum, purchase) => sum.plus(toDecimal(purchase.amountDue)), new Prisma.Decimal(0));
 
   const supplier = await tx.supplier.update({
     where: { id: args.supplierId },

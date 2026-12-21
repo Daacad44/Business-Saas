@@ -7,6 +7,7 @@ import { conflict, forbidden, notFound } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { canSeeCosts, paginationParams, serializeProduct, withoutCost } from "./mappers.js";
+import { assertWithinPlan } from "../subscriptions/index.js";
 
 function assertTenant(req: Request) {
   if (!req.tenant || !req.auth) {
@@ -112,22 +113,25 @@ export async function createProduct(req: Request, res: Response) {
     throw conflict("A product with this barcode already exists");
   }
 
-  const product = await prisma.product.create({
-    data: {
-      businessId: tenant.businessId,
-      categoryId: input.categoryId ?? null,
-      unitId: input.unitId ?? null,
-      name: input.name,
-      sku: input.sku,
-      barcode: input.barcode ?? null,
-      description: input.description ?? null,
-      costPrice: input.costPrice,
-      sellingPrice: input.sellingPrice,
-      taxRate: input.taxRate,
-      trackStock: input.trackStock,
-      hasVariants: input.hasVariants,
-      lowStockThreshold: input.lowStockThreshold ?? null,
-    },
+  const product = await prisma.$transaction(async (tx) => {
+    await assertWithinPlan(tx, tenant.businessId, "products");
+    return tx.product.create({
+      data: {
+        businessId: tenant.businessId,
+        categoryId: input.categoryId ?? null,
+        unitId: input.unitId ?? null,
+        name: input.name,
+        sku: input.sku,
+        barcode: input.barcode ?? null,
+        description: input.description ?? null,
+        costPrice: input.costPrice,
+        sellingPrice: input.sellingPrice,
+        taxRate: input.taxRate,
+        trackStock: input.trackStock,
+        hasVariants: input.hasVariants,
+        lowStockThreshold: input.lowStockThreshold ?? null,
+      },
+    });
   });
 
   await writeAudit({

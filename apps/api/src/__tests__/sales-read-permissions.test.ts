@@ -99,9 +99,8 @@ describe("Tenant isolation on reads", () => {
     const ownerA = await registerAndOnboard(app, "ReturnIsoReadA");
     const ownerB = await registerAndOnboard(app, "ReturnIsoReadB");
     const { sale } = await createCashSale(ownerA);
-    const saleItemId = (
-      await prisma.saleItem.findFirst({ where: { businessId: ownerA.businessId, saleId: sale.id } })
-    )!.id;
+    const saleItemId = (await prisma.saleItem.findFirst({ where: { businessId: ownerA.businessId, saleId: sale.id } }))!
+      .id;
 
     const attempt = await ownerB.agent
       .post(`/api/v1/sales/${sale.id}/return`)
@@ -148,9 +147,8 @@ describe("Permission enforcement", () => {
   it("returns 403 when a member without sales.update attempts a return", async () => {
     const owner = await registerAndOnboard(app, "PermSalesUpdate");
     const { sale } = await createCashSale(owner);
-    const saleItemId = (
-      await prisma.saleItem.findFirst({ where: { businessId: owner.businessId, saleId: sale.id } })
-    )!.id;
+    const saleItemId = (await prisma.saleItem.findFirst({ where: { businessId: owner.businessId, saleId: sale.id } }))!
+      .id;
     const limited = await createLimitedMember(app, owner, "PermSalesUpdateMember", ["sales.read"]);
 
     const attempt = await limited.agent

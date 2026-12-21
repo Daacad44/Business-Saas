@@ -33,6 +33,18 @@ export function acceptInvitation(token: string) {
   });
 }
 
+export function switchBusiness(businessId: string) {
+  return api<SessionPayload>("/auth/switch-business", { method: "POST", body: JSON.stringify({ businessId }) });
+}
+
+export function forgotPassword(email: string) {
+  return api<{ ok: true }>("/auth/password/forgot", { method: "POST", body: JSON.stringify({ email }) });
+}
+
+export function resetPassword(token: string, password: string) {
+  return api<{ ok: true }>("/auth/password/reset", { method: "POST", body: JSON.stringify({ token, password }) });
+}
+
 export function logout() {
   return api<{ ok: true }>("/auth/logout", { method: "POST" });
 }

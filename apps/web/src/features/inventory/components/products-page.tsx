@@ -90,7 +90,7 @@ export function ProductsPage() {
     {
       id: "category",
       header: t("category"),
-      accessor: (row) => (row.categoryId ? categoryNameById.get(row.categoryId) ?? "—" : "—"),
+      accessor: (row) => (row.categoryId ? (categoryNameById.get(row.categoryId) ?? "—") : "—"),
     },
     {
       id: "sellingPrice",

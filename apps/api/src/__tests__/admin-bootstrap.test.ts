@@ -35,9 +35,9 @@ describe("platform admin bootstrap", () => {
     await expect(bootstrapPlatformAdmin({ ADMIN_BOOTSTRAP_PASSWORD: TEST_PASSWORD })).rejects.toThrow(
       /ADMIN_BOOTSTRAP_EMAIL and ADMIN_BOOTSTRAP_PASSWORD must both be set/,
     );
-    await expect(
-      bootstrapPlatformAdmin({ ADMIN_BOOTSTRAP_EMAIL: "", ADMIN_BOOTSTRAP_PASSWORD: "" }),
-    ).rejects.toThrow(/must both be set/);
+    await expect(bootstrapPlatformAdmin({ ADMIN_BOOTSTRAP_EMAIL: "", ADMIN_BOOTSTRAP_PASSWORD: "" })).rejects.toThrow(
+      /must both be set/,
+    );
 
     const cli = spawnSync("pnpm", ["admin:bootstrap"], {
       cwd: repoRoot,
@@ -204,7 +204,7 @@ describe("platform admin bootstrap", () => {
 
     const overview = await adminAgent.get("/api/v1/admin/overview");
     expect(overview.status).toBe(200);
-    expect(overview.body.error).toBeNull();
+    expect(overview.body.success).toBe(true);
     expect(overview.body.data).toHaveProperty("businessCount");
 
     const regularEmail = uniqueEmail("bootstrap-login-regular");

@@ -49,11 +49,7 @@ export function monthStart(date: Date, timeZone: string): Date {
  * `gte`/`lt` filters. When either bound is omitted, defaults to the last
  * `defaultDays` days ending "now" (also inclusive of "now").
  */
-export function resolveRange(
-  startDate: Date | undefined,
-  endDate: Date | undefined,
-  defaultDays: number,
-): DateRange {
+export function resolveRange(startDate: Date | undefined, endDate: Date | undefined, defaultDays: number): DateRange {
   const inclusiveEnd = endDate ?? new Date();
   const end = exclusiveUpperBound(inclusiveEnd);
   const start = startDate ?? new Date(inclusiveEnd.getTime() - defaultDays * DAY_MS);

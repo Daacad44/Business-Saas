@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { asyncHandler } from "../../lib/async.js";
 import { requireAuth } from "../../middleware/auth.js";
+import { idempotent } from "../../middleware/idempotency.js";
 import { requirePermission, requireTenant } from "../../middleware/tenant.js";
 import * as stockAdjustmentsService from "./stock-adjustments.service.js";
 
@@ -25,5 +26,6 @@ stockAdjustmentsRouter.post(
   requireAuth,
   requireTenant,
   requirePermission("inventory.adjust"),
+  idempotent,
   asyncHandler(stockAdjustmentsService.createAdjustment),
 );

@@ -9,12 +9,7 @@ import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { recalculateSupplierBalance, toDecimal } from "./balance.service.js";
 import { parsePagination, paginationMeta } from "./pagination.js";
-import {
-  money,
-  serializePurchase,
-  serializeSupplier,
-  serializeSupplierPayment,
-} from "./serialize.js";
+import { money, serializePurchase, serializeSupplier, serializeSupplierPayment } from "./serialize.js";
 
 function assertTenant(req: Request) {
   if (!req.tenant || !req.auth) {
@@ -280,7 +275,12 @@ export async function createSupplierPayment(req: Request, res: Response) {
       targetPurchaseId = purchase.id;
     } else {
       const outstandingPurchases = await tx.purchase.findMany({
-        where: { businessId: tenant.businessId, supplierId: supplier.id, status: { not: "CANCELLED" }, amountDue: { gt: 0 } },
+        where: {
+          businessId: tenant.businessId,
+          supplierId: supplier.id,
+          status: { not: "CANCELLED" },
+          amountDue: { gt: 0 },
+        },
         orderBy: { receivedAt: "asc" },
       });
 

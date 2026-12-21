@@ -8,6 +8,7 @@ import { badRequest, conflict, forbidden, notFound } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { hashToken } from "../../lib/tokens.js";
+import { assertWithinPlan } from "../subscriptions/index.js";
 
 function assertTenant(req: Request) {
   if (!req.tenant || !req.auth) {
@@ -58,6 +59,8 @@ export async function inviteUser(req: Request, res: Response) {
   if (pending) {
     throw conflict("An invitation is already pending for this email");
   }
+
+  await prisma.$transaction((tx) => assertWithinPlan(tx, tenant.businessId, "users"));
 
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date();

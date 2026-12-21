@@ -124,11 +124,7 @@ export function StockMovementsPage() {
           value={state.filters.from}
           onChange={(event) => setFilter("from", event.target.value)}
         />
-        <DateField
-          label={t("to")}
-          value={state.filters.to}
-          onChange={(event) => setFilter("to", event.target.value)}
-        />
+        <DateField label={t("to")} value={state.filters.to} onChange={(event) => setFilter("to", event.target.value)} />
       </div>
 
       <div className="mt-6">

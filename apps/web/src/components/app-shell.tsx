@@ -4,46 +4,35 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { ErrorState } from "@/components/ui/error-state";
+import { errorMessage } from "@/lib/api-errors";
 import { getSession, logout } from "@/lib/auth";
 import { getCurrentBusiness } from "@/lib/business";
-import { visibleLinks } from "@/lib/navigation";
-import { usePermissions } from "@/lib/permissions";
+import { activeHref, visibleGroups } from "@/lib/navigation";
+import { BusinessSwitcher } from "./business-switcher";
 import { LanguageSwitcher } from "./language-switcher";
 import { Button } from "./ui/button";
 
-const reportLinks = [
-  { href: "/reports/sales", key: "nav.sales" },
-  { href: "/reports/profit", key: "nav.profit" },
-  { href: "/reports/inventory", key: "nav.inventory" },
-  { href: "/reports/receivables", key: "nav.receivables" },
-  { href: "/reports/purchases", key: "nav.purchases" },
-  { href: "/reports/payables", key: "nav.payables" },
-] as const;
-
-function isNavActive(pathname: string | null, href: string) {
-  if (!pathname) return false;
-  if (href === "/purchases") {
-    if (pathname === "/purchases" || pathname.startsWith("/purchases/new")) return true;
-    if (pathname.startsWith("/purchases/returns")) return false;
-    return pathname.startsWith("/purchases/");
-  }
-  return pathname === href || pathname.startsWith(`${href}/`);
+function linkClass(active: boolean) {
+  return `block whitespace-nowrap rounded-full px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-paper ${
+    active ? "bg-paper text-teal" : "text-paper/80 hover:bg-teal-dark"
+  }`;
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const t = useTranslations("nav");
-  const reportsT = useTranslations("reports");
   const meta = useTranslations("meta");
   const common = useTranslations("common");
-  const pathname = usePathname();
   const router = useRouter();
   const queryClient = useQueryClient();
   const session = useQuery({ queryKey: ["session"], queryFn: getSession });
-  const permissions = usePermissions();
-  const links = visibleLinks(permissions);
-  const canReadReports = permissions.has("reports.read");
+  const membership = session.data?.currentMembership ?? null;
   // Loading the business also sets the currency that every price is shown in.
   const business = useQuery({ queryKey: ["business"], queryFn: getCurrentBusiness, staleTime: 60_000 });
+
+  const current = activeHref(usePathname() ?? "");
+  const groups = membership ? visibleGroups(membership) : [];
+  const activeGroup = groups.find((group) => group.items.some((item) => item.href === current));
 
   async function onLogout() {
     try {
@@ -57,66 +46,77 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[260px_1fr]">
-      <aside className="border-b border-line bg-teal text-paper lg:border-b-0 lg:border-r lg:border-teal-dark">
-        <div className="flex items-center justify-between px-5 py-5 lg:block">
-          <div>
-            <p className="font-display text-xl">{meta("company")}</p>
-            <p className="mt-1 text-xs text-paper/70">
-              {session.data?.currentMembership?.businessName ?? meta("product")}
-            </p>
-          </div>
-          <div className="lg:hidden">
-            <LanguageSwitcher />
-          </div>
+    <div className="min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+      <aside className="bg-teal text-paper lg:border-r lg:border-teal-dark">
+        <div className="px-5 pb-3 pt-5">
+          <p className="font-display text-xl">{meta("product")}</p>
+          <p className="mt-1 text-xs text-paper/70">{meta("tagline")}</p>
         </div>
-        <nav className="flex gap-2 overflow-x-auto px-4 pb-4 lg:flex-col lg:overflow-visible">
-          {links.map((link) => {
-            const active = isNavActive(pathname, link.href);
+        <nav aria-label={t("main")} className="flex gap-1 overflow-x-auto px-3 pb-4 lg:flex-col lg:overflow-visible">
+          {groups.map((group) => {
+            const expanded = group === activeGroup && group.items.length > 1;
             return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${
-                  active ? "bg-paper text-teal" : "text-paper/80 hover:bg-teal-dark"
-                }`}
-              >
-                {t(link.key)}
-              </Link>
+              <div key={group.key} className="flex gap-1 lg:block">
+                <Link
+                  href={group.items[0].href}
+                  aria-current={group === activeGroup && !expanded ? "page" : undefined}
+                  className={linkClass(group === activeGroup)}
+                >
+                  {t(group.key)}
+                </Link>
+                {expanded ? (
+                  <ul className="flex gap-1 lg:my-1 lg:ml-4 lg:block lg:border-l lg:border-paper/20 lg:pl-2">
+                    {group.items.map((item) => (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          aria-current={item.href === current ? "page" : undefined}
+                          className={`block whitespace-nowrap rounded-full px-3 py-2 text-sm lg:py-1.5 ${
+                            item.href === current
+                              ? "font-semibold text-paper underline"
+                              : "text-paper/70 hover:text-paper"
+                          }`}
+                        >
+                          {t(item.key)}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
             );
           })}
-          {canReadReports
-            ? reportLinks.map((link) => {
-                const active = pathname === link.href || pathname?.startsWith(`${link.href}/`);
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${
-                      active ? "bg-paper text-teal" : "text-paper/80 hover:bg-teal-dark"
-                    }`}
-                  >
-                    {reportsT(link.key)}
-                  </Link>
-                );
-              })
-            : null}
         </nav>
-        <div className="hidden px-5 py-4 lg:block">
-          <LanguageSwitcher />
-          <Button variant="secondary" className="mt-4 w-full" onClick={onLogout}>
-            {t("logout")}
-          </Button>
-        </div>
       </aside>
-      <div>
-        <header className="flex items-center justify-end gap-3 border-b border-line px-4 py-3 lg:hidden">
-          <Button variant="secondary" size="sm" onClick={onLogout}>
-            {t("logout")}
-          </Button>
+      <div className="min-w-0">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+          {membership && session.data ? (
+            <BusinessSwitcher memberships={session.data.memberships} current={membership} />
+          ) : (
+            <span />
+          )}
+          <div className="flex items-center gap-3">
+            <LanguageSwitcher />
+            <Link href="/account" className="text-sm font-semibold text-teal">
+              {t("account")}
+            </Link>
+            <Button variant="secondary" size="sm" onClick={onLogout}>
+              {t("logout")}
+            </Button>
+          </div>
         </header>
-        <main key={business.data?.currency} className="mx-auto w-full max-w-6xl px-4 py-8">
-          {business.isLoading ? <p className="text-muted">{common("loading")}</p> : children}
+        <main
+          key={`${membership?.businessId}:${business.data?.currency}`}
+          className="mx-auto w-full max-w-6xl px-4 py-8"
+        >
+          {business.isLoading ? <p className="text-muted">{common("loading")}</p> : null}
+          {business.isError ? (
+            <ErrorState
+              description={errorMessage(business.error, common("error"))}
+              onRetry={() => business.refetch()}
+            />
+          ) : null}
+          {business.data ? children : null}
         </main>
       </div>
     </div>

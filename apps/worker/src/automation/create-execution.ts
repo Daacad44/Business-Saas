@@ -43,7 +43,13 @@ export async function attemptCreateExecution(
         attempt: 1,
       },
     });
-    logger.info("Created automation execution", { businessId, ruleId, debtId: debt.id, idempotencyKey, executionId: execution.id });
+    logger.info("Created automation execution", {
+      businessId,
+      ruleId,
+      debtId: debt.id,
+      idempotencyKey,
+      executionId: execution.id,
+    });
     return { created: true, executionId: execution.id, stillPending: false };
   } catch (error) {
     if (isUniqueConstraintError(error)) {

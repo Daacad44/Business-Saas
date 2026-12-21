@@ -20,7 +20,12 @@ import {
   useSalesReport,
   useTopProducts,
 } from "../hooks";
-import { REPORT_DEFAULT_TOP_N, REPORT_MAX_PAGE, REPORT_PAGE_SIZE_OPTIONS, REPORT_TOP_N_OPTIONS } from "../lib/constants";
+import {
+  REPORT_DEFAULT_TOP_N,
+  REPORT_MAX_PAGE,
+  REPORT_PAGE_SIZE_OPTIONS,
+  REPORT_TOP_N_OPTIONS,
+} from "../lib/constants";
 import { reportUserFacingError } from "../lib/errors";
 import type {
   SalesByBranchRow,
@@ -39,7 +44,16 @@ function useReportError() {
 export function SalesReportPage() {
   const t = useTranslations("reports");
   const err = useReportError();
-  const { range, query, bucketLabel, setRange: setRangeState, groupBy, setGroupBy: setGroupByState, issue, isValid } = useReportDateRange();
+  const {
+    range,
+    query,
+    bucketLabel,
+    setRange: setRangeState,
+    groupBy,
+    setGroupBy: setGroupByState,
+    issue,
+    isValid,
+  } = useReportDateRange();
   const [tab, setTabState] = React.useState("branch");
   const { page, setPage, limit, setLimit } = useReportPaging();
   const [topN, setTopN] = React.useState(REPORT_DEFAULT_TOP_N);
@@ -107,7 +121,13 @@ export function SalesReportPage() {
       <p className="mt-2 max-w-2xl text-muted">{t("salesIntro")}</p>
 
       <div className="mt-6">
-        <DateRangeBar range={range} onRangeChange={setRange} groupBy={groupBy} onGroupByChange={setGroupBy} issue={issue} />
+        <DateRangeBar
+          range={range}
+          onRangeChange={setRange}
+          groupBy={groupBy}
+          onGroupByChange={setGroupBy}
+          issue={issue}
+        />
         {rangeBanner}
       </div>
 

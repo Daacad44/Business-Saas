@@ -17,9 +17,7 @@ try {
   );
 } catch (error) {
   const message =
-    error instanceof AdminBootstrapError || error instanceof Error
-      ? error.message
-      : "Platform admin bootstrap failed";
+    error instanceof AdminBootstrapError || error instanceof Error ? error.message : "Platform admin bootstrap failed";
   console.error(message);
   process.exitCode = 1;
 } finally {

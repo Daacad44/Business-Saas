@@ -36,7 +36,7 @@ function RegisterForm() {
       queryClient.clear();
       queryClient.setQueryData(["session"], session);
       const membership = session.currentMembership;
-      router.push(membership ? homePath(membership.permissions) : "/onboarding");
+      router.push(membership ? homePath(membership) : "/onboarding");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Unable to register");
     } finally {
@@ -75,7 +75,8 @@ function RegisterForm() {
         {t("haveAccount")}{" "}
         <Link
           href={invitationToken ? `/login?invite=${encodeURIComponent(invitationToken)}` : "/login"}
-          className="font-semibold text-teal">
+          className="font-semibold text-teal"
+        >
           {nav("login")}
         </Link>
       </p>
@@ -88,7 +89,7 @@ export default function RegisterPage() {
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
       <div className="mb-6 flex items-center justify-between">
         <Link href="/" className="font-display text-2xl text-teal">
-          Daljir
+          Daljir One
         </Link>
         <LanguageSwitcher />
       </div>

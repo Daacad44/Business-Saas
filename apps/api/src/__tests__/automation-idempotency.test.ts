@@ -54,7 +54,15 @@ async function createDebt(
     },
   });
   const sale = await prisma.sale.create({
-    data: { businessId, branchId, warehouseId, customerId: customer.id, saleNumber: `S-${suffix}`, subtotal: 100, totalAmount: 100 },
+    data: {
+      businessId,
+      branchId,
+      warehouseId,
+      customerId: customer.id,
+      saleNumber: `S-${suffix}`,
+      subtotal: 100,
+      totalAmount: 100,
+    },
   });
   const invoice = await prisma.invoice.create({
     data: {

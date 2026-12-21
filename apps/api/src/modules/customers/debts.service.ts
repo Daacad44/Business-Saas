@@ -361,9 +361,7 @@ export async function remindDebt(req: Request, res: Response) {
   const channel = input.channel ?? pickReminderChannel(customer);
   const recipient = recipientFor(channel, customer);
   if (!recipient) {
-    throw conflict(
-      channel === "EMAIL" ? "This customer has no email address" : "This customer has no phone number",
-    );
+    throw conflict(channel === "EMAIL" ? "This customer has no email address" : "This customer has no phone number");
   }
 
   const title = `Debt Reminder — ${debt.id}`;
@@ -415,7 +413,11 @@ export async function remindDebt(req: Request, res: Response) {
       where: { id: debt.id },
       data: { remindersSent: { decrement: 1 }, lastReminderAt: debt.lastReminderAt },
     });
-    throw new AppError(502, "DELIVERY_FAILED", "The reminder could not be delivered. Check the message provider settings.");
+    throw new AppError(
+      502,
+      "DELIVERY_FAILED",
+      "The reminder could not be delivered. Check the message provider settings.",
+    );
   }
 
   // The no-op driver only records the message; nothing leaves the system.

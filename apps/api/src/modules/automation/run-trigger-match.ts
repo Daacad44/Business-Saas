@@ -1,6 +1,12 @@
 import { formatDateInTimezone } from "@daljir/automation";
 import { formatMoney, renderTemplate } from "@daljir/notifications";
-import type { AutomationAction, AutomationRule, AutomationTrigger, CustomerDebt, NotificationChannel } from "@prisma/client";
+import type {
+  AutomationAction,
+  AutomationRule,
+  AutomationTrigger,
+  CustomerDebt,
+  NotificationChannel,
+} from "@prisma/client";
 import { prisma } from "../../lib/prisma.js";
 import { dispatchNotification } from "../notifications/service.js";
 import { buildAutomationIdempotencyKey } from "./idempotency.js";
@@ -127,7 +133,9 @@ export async function processTriggerMatch(params: {
       businessName: business?.name ?? "",
     };
 
-    const content = template ? renderTemplate(template.body, variables) : defaultMessage(debt, variables.customerName, dueDate);
+    const content = template
+      ? renderTemplate(template.body, variables)
+      : defaultMessage(debt, variables.customerName, dueDate);
     const subject = template?.subject ? renderTemplate(template.subject, variables) : null;
 
     const result = await dispatchNotification({

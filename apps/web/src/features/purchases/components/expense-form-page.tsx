@@ -56,7 +56,9 @@ export function ExpenseFormPage({ expenseId }: { expenseId?: string }) {
 
   const form = useForm<ExpenseFormValues>({
     resolver: withBlankAsUndefined(
-      zodResolver((isEdit ? updateExpenseSchema : createExpenseSchema) as unknown as ZodType<ExpenseFormValues>) as Resolver<ExpenseFormValues>,
+      zodResolver(
+        (isEdit ? updateExpenseSchema : createExpenseSchema) as unknown as ZodType<ExpenseFormValues>,
+      ) as Resolver<ExpenseFormValues>,
     ),
     defaultValues: {
       categoryId: "",
@@ -166,7 +168,10 @@ export function ExpenseFormPage({ expenseId }: { expenseId?: string }) {
 
   return (
     <div>
-      <Link href={isEdit && expenseId ? `/expenses/${expenseId}` : "/expenses"} className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
+      <Link
+        href={isEdit && expenseId ? `/expenses/${expenseId}` : "/expenses"}
+        className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink"
+      >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         {t("backToExpenses")}
       </Link>
@@ -195,7 +200,11 @@ export function ExpenseFormPage({ expenseId }: { expenseId?: string }) {
               </option>
             ))}
           </SelectField>
-          <SelectField label={t("branch")} {...form.register("branchId")} error={form.formState.errors.branchId?.message}>
+          <SelectField
+            label={t("branch")}
+            {...form.register("branchId")}
+            error={form.formState.errors.branchId?.message}
+          >
             <option value="">{t("noBranch")}</option>
             {(branches.data ?? []).map((branch) => (
               <option key={branch.id} value={branch.id}>

@@ -77,9 +77,7 @@ describe("tenant isolation (deep)", () => {
 
       const listB = await tenantB.agent.get("/api/v1/users");
       expect(listB.status).toBe(200);
-      const emailsB = (listB.body.data as Array<{ user: { email: string } }>).map(
-        (m) => m.user.email,
-      );
+      const emailsB = (listB.body.data as Array<{ user: { email: string } }>).map((m) => m.user.email);
       expect(emailsB).not.toContain(tenantA.email);
     });
 
@@ -92,9 +90,7 @@ describe("tenant isolation (deep)", () => {
       const membershipIdA = (membersA.body.data as Array<{ id: string }>)[0]?.id as string;
       expect(membershipIdA).toBeTruthy();
 
-      const leak = await tenantB.agent
-        .patch(`/api/v1/users/${membershipIdA}`)
-        .send({ status: "DISABLED" });
+      const leak = await tenantB.agent.patch(`/api/v1/users/${membershipIdA}`).send({ status: "DISABLED" });
       expect(leak.status).toBe(404);
       expect(leak.body.error.code).toBe("NOT_FOUND");
     });
@@ -141,9 +137,7 @@ describe("tenant isolation (deep)", () => {
       expect(createRole.status).toBe(201);
       const customRoleId = createRole.body.data.id as string;
 
-      const leak = await tenantB.agent
-        .patch(`/api/v1/roles/${customRoleId}`)
-        .send({ name: "Hacked Role" });
+      const leak = await tenantB.agent.patch(`/api/v1/roles/${customRoleId}`).send({ name: "Hacked Role" });
       expect(leak.status).toBe(404);
       expect(leak.body.error.code).toBe("NOT_FOUND");
     });
@@ -153,14 +147,11 @@ describe("tenant isolation (deep)", () => {
       const tenantB = await registerAndOnboard("RoleIsoSystemB");
 
       const rolesA = await tenantA.agent.get("/api/v1/roles");
-      const ownerRoleId = (rolesA.body.data as Array<{ id: string; slug: string }>).find(
-        (r) => r.slug === "owner",
-      )?.id as string;
+      const ownerRoleId = (rolesA.body.data as Array<{ id: string; slug: string }>).find((r) => r.slug === "owner")
+        ?.id as string;
       expect(ownerRoleId).toBeTruthy();
 
-      const leak = await tenantB.agent
-        .patch(`/api/v1/roles/${ownerRoleId}`)
-        .send({ name: "Hacked Owner Role" });
+      const leak = await tenantB.agent.patch(`/api/v1/roles/${ownerRoleId}`).send({ name: "Hacked Owner Role" });
       expect(leak.status).toBe(404);
     });
   });
@@ -170,9 +161,7 @@ describe("tenant isolation (deep)", () => {
       const tenantA = await registerAndOnboard("SwitchIsoA");
       const tenantB = await registerAndOnboard("SwitchIsoB");
 
-      const attempt = await tenantB.agent
-        .post("/api/v1/auth/switch-business")
-        .send({ businessId: tenantA.businessId });
+      const attempt = await tenantB.agent.post("/api/v1/auth/switch-business").send({ businessId: tenantA.businessId });
       expect(attempt.status).toBe(403);
       expect(attempt.body.error.code).toBe("FORBIDDEN");
 
@@ -186,7 +175,7 @@ describe("tenant isolation (deep)", () => {
 
       const attempt = await tenantB.agent
         .post("/api/v1/auth/switch-business")
-        .send({ businessId: "does-not-exist" });
+        .send({ businessId: "00000000-0000-4000-8000-000000000000" });
       expect(attempt.status).toBe(403);
     });
   });

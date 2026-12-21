@@ -16,9 +16,7 @@ export async function provisionBusinessRoles(
 ) {
   const permissions = await client.permission.findMany();
   if (permissions.length === 0) {
-    throw new Error(
-      "Permission catalog is empty. Run pnpm db:sync-reference (or restart the API) before onboarding.",
-    );
+    throw new Error("Permission catalog is empty. Run pnpm db:sync-reference (or restart the API) before onboarding.");
   }
   const byKey = new Map(permissions.map((permission) => [permission.key, permission.id]));
 

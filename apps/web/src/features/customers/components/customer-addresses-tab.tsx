@@ -43,9 +43,7 @@ export function CustomerAddressesTab({ customerId }: { customerId: string }) {
   const [deletingAddress, setDeletingAddress] = React.useState<CustomerAddressSummary | null>(null);
 
   const form = useForm<AddressFormValues>({
-    resolver: withBlankAsUndefined(
-      zodResolver(createCustomerAddressSchema) as Resolver<AddressFormValues>,
-    ),
+    resolver: withBlankAsUndefined(zodResolver(createCustomerAddressSchema) as Resolver<AddressFormValues>),
     defaultValues: { label: "", line1: "", line2: "", city: "", region: "", country: "", isDefault: false },
   });
 
@@ -111,10 +109,14 @@ export function CustomerAddressesTab({ customerId }: { customerId: string }) {
         ) : (
           <ul className="space-y-3">
             {(addresses.data ?? []).map((address) => (
-              <li key={address.id} className="flex items-start justify-between gap-3 rounded-2xl border border-line p-4">
+              <li
+                key={address.id}
+                className="flex items-start justify-between gap-3 rounded-2xl border border-line p-4"
+              >
                 <div>
                   <p className="font-semibold text-ink">
-                    {address.label ?? t("address")} {address.isDefault ? <Badge variant="info">{t("default")}</Badge> : null}
+                    {address.label ?? t("address")}{" "}
+                    {address.isDefault ? <Badge variant="info">{t("default")}</Badge> : null}
                   </p>
                   <p className="text-sm text-muted">
                     {[address.line1, address.line2, address.city, address.region, address.country]
@@ -140,7 +142,12 @@ export function CustomerAddressesTab({ customerId }: { customerId: string }) {
         preventClose={createAddress.isPending}
         footer={
           <>
-            <Button type="button" variant="secondary" onClick={() => setFormOpen(false)} disabled={createAddress.isPending}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setFormOpen(false)}
+              disabled={createAddress.isPending}
+            >
               {tc("cancel")}
             </Button>
             <Button type="submit" form="address-form" disabled={createAddress.isPending || form.formState.isSubmitting}>

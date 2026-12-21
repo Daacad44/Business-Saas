@@ -60,7 +60,12 @@ export async function runDebtScan(enqueueDispatch: (executionId: string) => Prom
           }
 
           matchesFound += 1;
-          const { created, executionId, stillPending } = await attemptCreateStockExecution(rule.businessId, rule.id, trigger, match.stockLevelId);
+          const { created, executionId, stillPending } = await attemptCreateStockExecution(
+            rule.businessId,
+            rule.id,
+            trigger,
+            match.stockLevelId,
+          );
 
           if (created) {
             executionsCreated += 1;
@@ -89,7 +94,12 @@ export async function runDebtScan(enqueueDispatch: (executionId: string) => Prom
         }
 
         matchesFound += 1;
-        const { created, executionId, stillPending } = await attemptCreateExecution(rule.businessId, rule.id, trigger, debt);
+        const { created, executionId, stillPending } = await attemptCreateExecution(
+          rule.businessId,
+          rule.id,
+          trigger,
+          debt,
+        );
 
         if (created) {
           executionsCreated += 1;
@@ -101,6 +111,9 @@ export async function runDebtScan(enqueueDispatch: (executionId: string) => Prom
       }
     }
   }
+
+  // Replays are only useful for minutes; two days leaves room for a device that was offline.
+  await prisma.idempotencyKey.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 48 * 60 * 60 * 1000) } } });
 
   const result: DebtScanResult = {
     businessesScanned: businessIds.size,

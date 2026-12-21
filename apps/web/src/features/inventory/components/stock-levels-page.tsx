@@ -100,12 +100,16 @@ export function StockLevelsPage() {
           <div className="grid gap-4 sm:grid-cols-3">
             <StatCard
               label={t("totalValuation")}
-              value={valuation.isLoading ? <Skeleton className="h-8 w-28" /> : formatMoney(valuation.data?.totalValue ?? "0")}
+              value={
+                valuation.isLoading ? <Skeleton className="h-8 w-28" /> : formatMoney(valuation.data?.totalValue ?? "0")
+              }
               icon={DollarSign}
             />
             <StatCard
               label={t("trackedWarehouses")}
-              value={valuation.isLoading ? <Skeleton className="h-8 w-12" /> : (valuation.data?.byWarehouse.length ?? 0)}
+              value={
+                valuation.isLoading ? <Skeleton className="h-8 w-12" /> : (valuation.data?.byWarehouse.length ?? 0)
+              }
               icon={Boxes}
             />
             <StatCard

@@ -2,7 +2,9 @@ import type { PermissionKey } from "@daljir/types";
 import type { NextFunction, Request, Response } from "express";
 import { BUSINESS_COOKIE, setBusinessCookie } from "../lib/cookies.js";
 import { AppError, forbidden, unauthorized } from "../lib/errors.js";
+import { activeModules, moduleForRoute } from "../lib/modules.js";
 import { prisma } from "../lib/prisma.js";
+import { subscriptionAccess } from "../modules/subscriptions/domain/subscription-policy.js";
 
 export async function requireTenant(req: Request, res: Response, next: NextFunction) {
   try {
@@ -16,7 +18,17 @@ export async function requireTenant(req: Request, res: Response, next: NextFunct
         role: {
           include: { permissions: { include: { permission: true } } },
         },
-        business: true,
+        business: {
+          include: {
+            settings: { select: { enabledModules: true } },
+            subscriptions: {
+              where: { endedAt: null },
+              orderBy: { startedAt: "desc" },
+              take: 1,
+              include: { plan: { include: { entitlements: true } } },
+            },
+          },
+        },
       },
     });
 
@@ -51,10 +63,29 @@ export async function requireTenant(req: Request, res: Response, next: NextFunct
 
     const permissions = membership.role.permissions.map((item) => item.permission.key as PermissionKey);
 
+    const subscription = membership.business.subscriptions[0];
+    const modules = activeModules(
+      membership.business.settings?.enabledModules ?? [],
+      subscription?.plan.entitlements.map((row) => row.feature) ?? [],
+    );
+    const requiredModule = moduleForRoute(req.baseUrl);
+    if (requiredModule && !modules.includes(requiredModule)) {
+      throw new AppError(403, "MODULE_DISABLED", `The ${requiredModule} module is not enabled for this business`);
+    }
+    const readOnly = !subscription || subscriptionAccess(subscription, new Date()) === "READ_ONLY";
+    if (readOnly && req.method !== "GET") {
+      throw new AppError(
+        402,
+        "SUBSCRIPTION_INACTIVE",
+        "The subscription has ended. Your data can still be viewed; renew to make changes.",
+      );
+    }
+
     req.tenant = {
       businessId: membership.businessId,
       membership,
       permissions,
+      modules,
     };
     next();
   } catch (error) {

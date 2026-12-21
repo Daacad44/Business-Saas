@@ -38,9 +38,7 @@ function missingCredential(value: string | undefined): boolean {
  * Argon2id. Reads credentials only from the provided env (process.env by default).
  * Does not create a business, membership, or any other user.
  */
-export async function bootstrapPlatformAdmin(
-  env: AdminBootstrapEnv = process.env,
-): Promise<AdminBootstrapResult> {
+export async function bootstrapPlatformAdmin(env: AdminBootstrapEnv = process.env): Promise<AdminBootstrapResult> {
   if (missingCredential(env.ADMIN_BOOTSTRAP_EMAIL) || missingCredential(env.ADMIN_BOOTSTRAP_PASSWORD)) {
     throw new AdminBootstrapError(
       "ADMIN_BOOTSTRAP_EMAIL and ADMIN_BOOTSTRAP_PASSWORD must both be set. Refusing to create a user.",

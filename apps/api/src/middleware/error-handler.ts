@@ -19,6 +19,10 @@ function knownError(err: unknown): AppError | null {
   if (err instanceof Prisma.PrismaClientValidationError) {
     return new AppError(400, "BAD_REQUEST", "Invalid request parameters");
   }
+  // An id that is not a UUID cannot belong to any record. The wording depends on the Prisma engine in use.
+  if (err instanceof Error && /invalid input syntax for type uuid|Error creating UUID/.test(err.message)) {
+    return new AppError(404, "NOT_FOUND", "Resource not found");
+  }
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     switch (err.code) {
       case "P2002":

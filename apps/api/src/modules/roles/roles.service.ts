@@ -77,11 +77,7 @@ export async function createRole(req: Request, res: Response) {
     ipAddress: clientIp(req.ip),
   });
 
-  return sendData(
-    res,
-    { ...role, permissionKeys: role.permissions.map((item) => item.permission.key) },
-    201,
-  );
+  return sendData(res, { ...role, permissionKeys: role.permissions.map((item) => item.permission.key) }, 201);
 }
 
 export async function updateRole(req: Request, res: Response) {

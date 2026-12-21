@@ -222,7 +222,9 @@ describe("reports: tenant isolation", () => {
     const payables = await tenantA.agent.get("/api/v1/reports/payables");
     expect(payables.status).toBe(200);
     expect(payables.body.data.totalPayable).toBe("15.00");
-    const payableSupplierIdsA = (payables.body.data.suppliers as Array<{ supplierId: string }>).map((s) => s.supplierId);
+    const payableSupplierIdsA = (payables.body.data.suppliers as Array<{ supplierId: string }>).map(
+      (s) => s.supplierId,
+    );
     expect(payableSupplierIdsA).not.toContain(tenantB.supplier.id);
   });
 });

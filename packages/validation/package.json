@@ -10,6 +10,16 @@
     }
   },
   "dependencies": {
+    "@daljir/types": "workspace:*",
     "zod": "^3.25.76"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@daljir/eslint-config": "workspace:*",
+    "eslint": "^9",
+    "typescript": "^5.9.2"
   }
 }

@@ -20,7 +20,16 @@ export function PurchasesReportPage() {
   const t = useTranslations("reports");
   const tc = useTranslations("common");
   const err = (error: unknown) => reportUserFacingError(error, tc("error"), tc("forbidden"), t("validationError"));
-  const { range, query, bucketLabel, setRange: setRangeState, groupBy, setGroupBy: setGroupByState, issue, isValid } = useReportDateRange();
+  const {
+    range,
+    query,
+    bucketLabel,
+    setRange: setRangeState,
+    groupBy,
+    setGroupBy: setGroupByState,
+    issue,
+    isValid,
+  } = useReportDateRange();
   const [tab, setTabState] = React.useState("purchases");
   const { page, setPage, limit, setLimit } = useReportPaging();
 
@@ -65,7 +74,10 @@ export function PurchasesReportPage() {
           issue={issue}
         />
         {issue ? (
-          <p role="alert" className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p
+            role="alert"
+            className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          >
             {issue === "tooLong" ? t("rangeTooLong") : t("rangeInverted")}
           </p>
         ) : null}

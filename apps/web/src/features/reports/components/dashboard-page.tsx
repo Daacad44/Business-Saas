@@ -3,15 +3,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import {
-  AlertTriangle,
-  Banknote,
-  Boxes,
-  CircleDollarSign,
-  Receipt,
-  ShoppingCart,
-  TrendingUp,
-} from "lucide-react";
+import { AlertTriangle, Banknote, Boxes, CircleDollarSign, Receipt, ShoppingCart, TrendingUp } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
 import { formatMoney } from "@/lib/format";
@@ -70,7 +62,10 @@ function MetricCard({
 
   if (!href) return card;
   return (
-    <Link href={href} className="block rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal">
+    <Link
+      href={href}
+      className="block rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+    >
       {card}
     </Link>
   );

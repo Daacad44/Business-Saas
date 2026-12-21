@@ -4,7 +4,7 @@
 You are an engineering agent working on a production SaaS product owned by Daljir Technology.
 
 ## Product
-Daljir Business Platform / Daljir Inventory.
+Daljir One — One Platform. Every Business.
 
 ## Owner
 CEO & Founder: Abdishakur Botan Warsame.
@@ -25,6 +25,12 @@ CEO & Founder: Abdishakur Botan Warsame.
 13. Keep API contracts documented.
 14. Prefer small, composable services over large controllers.
 15. Treat production data as sensitive.
+
+16. Follow the Daljir One Engineering Blueprint. Any deviation needs an ADR in `docs/adr/`.
+17. New backend modules use `domain/ application/ infrastructure/ presentation/ index.ts`.
+18. async/await only; no `any`; every response goes through `sendData` / `sendError`.
+19. Money and stock POST routes use the `idempotent` middleware.
+20. Never edit a published template version or a migration that has been merged.
 
 ## Critical Flow
 Sale -> Invoice -> Payment -> Outstanding Balance -> Debt -> Due Date -> Automation -> Notification -> Payment -> Debt Reconciliation.

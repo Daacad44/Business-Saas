@@ -207,7 +207,9 @@ describe("Debt aging report", () => {
 describe("Debt reminders", () => {
   it("creates exactly one Notification + NotificationLog and is idempotent for the same day", async () => {
     const owner = await registerAndOnboard(app, "DebtRemind");
-    const create = await owner.agent.post("/api/v1/customers").send({ fullName: "Remind Customer", phone: "+252610000099" });
+    const create = await owner.agent
+      .post("/api/v1/customers")
+      .send({ fullName: "Remind Customer", phone: "+252610000099" });
     const customerId = create.body.data.id as string;
     const { debt } = await createDebtFixture({
       businessId: owner.businessId,

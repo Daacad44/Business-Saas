@@ -54,9 +54,11 @@ export default function AdminSystemPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] font-semibold text-copper">Infrastructure &amp; Diagnostics</p>
+          <p className="text-xs uppercase tracking-[0.2em] font-semibold text-copper">
+            Infrastructure &amp; Diagnostics
+          </p>
           <h1 className="mt-1 font-display text-3xl font-semibold text-ink">System Health</h1>
-          <p className="mt-1 text-sm text-muted">Live operational telemetry from the Daljir SaaS API and data layer.</p>
+          <p className="mt-1 text-sm text-muted">Live operational telemetry from the Daljir One API and data layer.</p>
         </div>
         <Button variant="secondary" size="sm" onClick={() => refetch()}>
           Refresh now

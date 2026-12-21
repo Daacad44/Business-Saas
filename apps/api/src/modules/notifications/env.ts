@@ -43,6 +43,4 @@ if (!parsed.success) {
   });
 }
 
-export const notificationEnv = parsed.success
-  ? parsed.data
-  : notificationEnvSchema.parse({});
+export const notificationEnv = parsed.success ? parsed.data : notificationEnvSchema.parse({});

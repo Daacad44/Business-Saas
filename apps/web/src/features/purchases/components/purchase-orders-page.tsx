@@ -68,7 +68,11 @@ export function PurchaseOrdersPage() {
       header: t("warehouse"),
       accessor: (row) => warehouseNameById.get(row.warehouseId) ?? row.warehouseId,
     },
-    { id: "expectedAt", header: t("expectedAt"), accessor: (row) => (row.expectedAt ? formatDate(row.expectedAt) : "—") },
+    {
+      id: "expectedAt",
+      header: t("expectedAt"),
+      accessor: (row) => (row.expectedAt ? formatDate(row.expectedAt) : "—"),
+    },
     { id: "totalAmount", header: t("total"), align: "end", accessor: (row) => formatMoney(row.totalAmount) },
     {
       id: "status",

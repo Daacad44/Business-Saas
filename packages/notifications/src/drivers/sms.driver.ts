@@ -34,7 +34,11 @@ export function createSmsDriver(config: SmsDriverConfig, logger: NotificationsLo
         });
         const payload = (await response.json().catch(() => null)) as { id?: string } | null;
         if (!response.ok) {
-          return { status: "FAILED", provider: "sms", errorMessage: `SMS provider responded with status ${response.status}` };
+          return {
+            status: "FAILED",
+            provider: "sms",
+            errorMessage: `SMS provider responded with status ${response.status}`,
+          };
         }
         return { status: "SENT", provider: "sms", providerMessageId: payload?.id ?? null };
       } catch (error) {

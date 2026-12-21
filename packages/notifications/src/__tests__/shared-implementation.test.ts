@@ -114,8 +114,14 @@ describe("runtime proof: one dispatch implementation produces identical rows for
       prisma.notification.findUnique({ where: { id: resultB.notificationId } }),
     ]);
     const [logsA, logsB] = await Promise.all([
-      prisma.notificationLog.findMany({ where: { notificationId: resultA.notificationId }, orderBy: { createdAt: "asc" } }),
-      prisma.notificationLog.findMany({ where: { notificationId: resultB.notificationId }, orderBy: { createdAt: "asc" } }),
+      prisma.notificationLog.findMany({
+        where: { notificationId: resultA.notificationId },
+        orderBy: { createdAt: "asc" },
+      }),
+      prisma.notificationLog.findMany({
+        where: { notificationId: resultB.notificationId },
+        orderBy: { createdAt: "asc" },
+      }),
     ]);
 
     expect(notificationA?.status).toBe(notificationB?.status);

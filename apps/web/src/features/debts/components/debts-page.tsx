@@ -248,7 +248,8 @@ export function DebtsPage() {
               <StatCard label={t("bucket90plus")} value={formatMoney(aging.data.buckets["90+"].total)} />
             </div>
             <p className="mt-4 text-sm text-muted">
-              {t("totalOutstanding")}: <span className="font-semibold text-ink">{formatMoney(aging.data.totalOutstanding)}</span>
+              {t("totalOutstanding")}:{" "}
+              <span className="font-semibold text-ink">{formatMoney(aging.data.totalOutstanding)}</span>
             </p>
           </div>
         ) : (

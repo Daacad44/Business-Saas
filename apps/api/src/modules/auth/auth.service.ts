@@ -1,6 +1,6 @@
 import { InvitationStatus } from "@prisma/client";
 import type { Request, Response } from "express";
-import { acceptInvitationSchema, loginSchema, registerSchema } from "@daljir/validation";
+import { acceptInvitationSchema, loginSchema, registerSchema, switchBusinessSchema } from "@daljir/validation";
 import { writeAudit } from "../../lib/audit.js";
 import {
   ACCESS_COOKIE,
@@ -16,13 +16,9 @@ import { AppError, badRequest, conflict, forbidden, unauthorized } from "../../l
 import { hashPassword, verifyPassword } from "../../lib/password.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
-import {
-  createRefreshToken,
-  hashToken,
-  refreshExpiry,
-  signAccessToken,
-} from "../../lib/tokens.js";
+import { createRefreshToken, hashToken, refreshExpiry, signAccessToken } from "../../lib/tokens.js";
 import { clientIp } from "../../lib/business-setup.js";
+import { assertWithinPlan } from "../subscriptions/index.js";
 import { toSessionPayload } from "./auth.presenter.js";
 
 async function issueSession(userId: string, req: Request, res: Response, businessId?: string | null) {
@@ -44,11 +40,15 @@ async function issueSession(userId: string, req: Request, res: Response, busines
     refreshExpiresAt: session.expiresAt,
   });
 
-  if (businessId) {
-    setBusinessCookie(res, businessId);
+  // The cookie always matches what the session reports as current, so signing in
+  // on a shared device cannot inherit the previous person's business.
+  const payload = await toSessionPayload(userId, businessId);
+  if (payload.currentMembership) {
+    setBusinessCookie(res, payload.currentMembership.businessId);
+  } else {
+    clearBusinessCookie(res);
   }
-
-  return toSessionPayload(userId, businessId);
+  return payload;
 }
 
 export async function register(req: Request, res: Response) {
@@ -88,6 +88,7 @@ export async function register(req: Request, res: Response) {
     });
 
     if (invitation) {
+      await assertWithinPlan(tx, invitation.businessId, "users");
       await tx.membership.create({
         data: {
           businessId: invitation.businessId,
@@ -218,7 +219,7 @@ export async function switchBusiness(req: Request, res: Response) {
   if (!req.auth) {
     throw unauthorized();
   }
-  const businessId = String(req.body?.businessId ?? "");
+  const { businessId } = switchBusinessSchema.parse(req.body);
   const membership = await prisma.membership.findFirst({
     where: { userId: req.auth.userId, businessId, status: "ACTIVE" },
     include: { business: true },
@@ -229,6 +230,11 @@ export async function switchBusiness(req: Request, res: Response) {
   if (membership.business.status === "SUSPENDED") {
     throw new AppError(403, "BUSINESS_SUSPENDED", "This business is suspended and cannot be switched into");
   }
+  await prisma.userPreference.upsert({
+    where: { userId: req.auth.userId },
+    create: { userId: req.auth.userId, lastActiveTenant: businessId },
+    update: { lastActiveTenant: businessId },
+  });
   setBusinessCookie(res, businessId);
   return sendData(res, await toSessionPayload(req.auth.userId, businessId));
 }
@@ -249,6 +255,7 @@ export async function acceptInvitation(req: Request, res: Response) {
   }
 
   await prisma.$transaction(async (tx) => {
+    await assertWithinPlan(tx, invitation.businessId, "users");
     await tx.membership.upsert({
       where: {
         businessId_userId: { businessId: invitation.businessId, userId: req.auth!.userId },

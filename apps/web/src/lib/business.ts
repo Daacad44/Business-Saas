@@ -1,3 +1,4 @@
+import type { ModuleKey } from "@daljir/types";
 import { api } from "./api";
 import { setBusinessCurrency } from "./format";
 
@@ -7,8 +8,15 @@ export type CurrentBusiness = {
   type: string;
   currency: string;
   timezone: string;
+  legalName: string | null;
+  taxNumber: string | null;
+  address: string | null;
+  country: string;
+  logoUrl: string | null;
+  financialYearStartMonth: number;
   settings: {
     lowStockAlerts: boolean;
+    enabledModules: ModuleKey[];
     quietHoursStart: string | null;
     quietHoursEnd: string | null;
   } | null;

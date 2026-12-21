@@ -101,7 +101,7 @@ describe("checkCreditEligibility", () => {
     const result = await prisma.$transaction((tx) =>
       checkCreditEligibility(tx, {
         businessId: owner.businessId,
-        customerId: "does-not-exist",
+        customerId: "00000000-0000-4000-8000-000000000000",
         amount: "10",
       }),
     );

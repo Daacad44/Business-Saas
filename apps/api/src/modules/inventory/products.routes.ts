@@ -10,20 +10,8 @@ export const productsRouter = Router();
 /** People who sell need the catalogue too. Cost prices are withheld from them; see `canSeeCosts`. */
 const catalogueRead = requireAnyPermission("inventory.read", "sales.create", "sales.update");
 
-productsRouter.get(
-  "/",
-  requireAuth,
-  requireTenant,
-  catalogueRead,
-  asyncHandler(productsService.listProducts),
-);
-productsRouter.get(
-  "/:id",
-  requireAuth,
-  requireTenant,
-  catalogueRead,
-  asyncHandler(productsService.getProduct),
-);
+productsRouter.get("/", requireAuth, requireTenant, catalogueRead, asyncHandler(productsService.listProducts));
+productsRouter.get("/:id", requireAuth, requireTenant, catalogueRead, asyncHandler(productsService.getProduct));
 productsRouter.post(
   "/",
   requireAuth,

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { asyncHandler } from "../../lib/async.js";
 import { requireAuth } from "../../middleware/auth.js";
+import { idempotent } from "../../middleware/idempotency.js";
 import { requirePermission, requireTenant } from "../../middleware/tenant.js";
 import * as expensesService from "./expenses.service.js";
 
@@ -26,6 +27,7 @@ expensesRouter.post(
   requireAuth,
   requireTenant,
   requirePermission("expenses.create"),
+  idempotent,
   asyncHandler(expensesService.createExpense),
 );
 expensesRouter.get(

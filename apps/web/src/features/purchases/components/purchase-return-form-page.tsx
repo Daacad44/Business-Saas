@@ -91,7 +91,10 @@ export function PurchaseReturnFormPage({ purchaseId }: { purchaseId: string }) {
 
   return (
     <div>
-      <Link href={`/purchases/${purchaseId}`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
+      <Link
+        href={`/purchases/${purchaseId}`}
+        className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink"
+      >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         {t("backToPurchase")}
       </Link>
@@ -111,7 +114,9 @@ export function PurchaseReturnFormPage({ purchaseId }: { purchaseId: string }) {
             {(purchase.data.items ?? []).map((item, index) => (
               <div key={item.id} className="grid gap-3 rounded-2xl border border-line p-4 sm:grid-cols-[2fr_1fr]">
                 <div>
-                  <p className="text-sm font-medium text-ink">{productNameById.get(item.productId) ?? item.productId}</p>
+                  <p className="text-sm font-medium text-ink">
+                    {productNameById.get(item.productId) ?? item.productId}
+                  </p>
                   <p className="text-xs text-muted">
                     {t("received")}: {formatQuantity(item.quantity)} · {formatMoney(item.unitCost)}
                   </p>
@@ -129,7 +134,11 @@ export function PurchaseReturnFormPage({ purchaseId }: { purchaseId: string }) {
         </Card>
 
         <Card>
-          <TextareaField label={t("reason")} {...form.register("reason")} error={form.formState.errors.reason?.message} />
+          <TextareaField
+            label={t("reason")}
+            {...form.register("reason")}
+            error={form.formState.errors.reason?.message}
+          />
         </Card>
 
         <div className="flex justify-end gap-3">

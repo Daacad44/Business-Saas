@@ -9,5 +9,17 @@ export const branchesRouter = Router();
 // Any member may READ locations: the POS, stock, purchase and expense screens all need them.
 // Only settings.manage may change them.
 branchesRouter.get("/", requireAuth, requireTenant, asyncHandler(branchesService.listBranches));
-branchesRouter.post("/", requireAuth, requireTenant, requirePermission("settings.manage"), asyncHandler(branchesService.createBranch));
-branchesRouter.patch("/:id", requireAuth, requireTenant, requirePermission("settings.manage"), asyncHandler(branchesService.updateBranch));
+branchesRouter.post(
+  "/",
+  requireAuth,
+  requireTenant,
+  requirePermission("settings.manage"),
+  asyncHandler(branchesService.createBranch),
+);
+branchesRouter.patch(
+  "/:id",
+  requireAuth,
+  requireTenant,
+  requirePermission("settings.manage"),
+  asyncHandler(branchesService.updateBranch),
+);

@@ -138,7 +138,16 @@ export function ExpenseCategoriesPage() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display text-4xl">{t("title")}</h1>
-        {canCreate ? <Button onClick={() => { setEditing(null); setFormOpen(true); }}>{t("addCategory")}</Button> : null}
+        {canCreate ? (
+          <Button
+            onClick={() => {
+              setEditing(null);
+              setFormOpen(true);
+            }}
+          >
+            {t("addCategory")}
+          </Button>
+        ) : null}
       </div>
 
       <div className="mt-6">

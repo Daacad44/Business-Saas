@@ -48,9 +48,9 @@ export async function getOverview(req: Request, res: Response) {
     prisma.business.count({ where: { status: "SUSPENDED" } }),
     prisma.session.count({ where: { revokedAt: null, expiresAt: { gt: new Date() } } }),
     prisma.$queryRaw<{ day: Date; count: bigint }[]>`
-      SELECT date_trunc('day', "createdAt") AS day, COUNT(*)::bigint AS count
-      FROM "User"
-      WHERE "createdAt" >= ${since}
+      SELECT date_trunc('day', "created_at") AS day, COUNT(*)::bigint AS count
+      FROM "users"
+      WHERE "created_at" >= ${since}
       GROUP BY day
       ORDER BY day ASC
     `,
@@ -81,10 +81,7 @@ export async function listBusinesses(req: Request, res: Response) {
 
   const searchWhere: Prisma.BusinessWhereInput = search
     ? {
-        OR: [
-          { name: { contains: search, mode: "insensitive" } },
-          { slug: { contains: search, mode: "insensitive" } },
-        ],
+        OR: [{ name: { contains: search, mode: "insensitive" } }, { slug: { contains: search, mode: "insensitive" } }],
       }
     : {};
 
@@ -145,17 +142,25 @@ export async function getBusinessDetail(req: Request, res: Response) {
     throw notFound("Business not found");
   }
 
-  const [memberCount, branchCount, warehouseCount, productCount, customerCount, saleCount, purchaseCount, debtAggregate] =
-    await Promise.all([
-      prisma.membership.count({ where: { businessId: id } }),
-      prisma.branch.count({ where: { businessId: id } }),
-      prisma.warehouse.count({ where: { businessId: id } }),
-      prisma.product.count({ where: { businessId: id } }),
-      prisma.customer.count({ where: { businessId: id } }),
-      prisma.sale.count({ where: { businessId: id } }),
-      prisma.purchase.count({ where: { businessId: id } }),
-      prisma.customerDebt.aggregate({ where: { businessId: id }, _sum: { outstandingAmount: true } }),
-    ]);
+  const [
+    memberCount,
+    branchCount,
+    warehouseCount,
+    productCount,
+    customerCount,
+    saleCount,
+    purchaseCount,
+    debtAggregate,
+  ] = await Promise.all([
+    prisma.membership.count({ where: { businessId: id } }),
+    prisma.branch.count({ where: { businessId: id } }),
+    prisma.warehouse.count({ where: { businessId: id } }),
+    prisma.product.count({ where: { businessId: id } }),
+    prisma.customer.count({ where: { businessId: id } }),
+    prisma.sale.count({ where: { businessId: id } }),
+    prisma.purchase.count({ where: { businessId: id } }),
+    prisma.customerDebt.aggregate({ where: { businessId: id }, _sum: { outstandingAmount: true } }),
+  ]);
 
   const owner = business.memberships[0]?.user ?? null;
 

@@ -55,9 +55,7 @@ export async function createSalePayment(req: Request, res: Response) {
     const paymentAmount = toDecimal(input.amount);
     const amountDue = toDecimal(invoiceRecord.amountDue);
     if (paymentAmount.greaterThan(amountDue)) {
-      throw conflict(
-        `Payment of ${money(paymentAmount)} exceeds the outstanding amount due of ${money(amountDue)}`,
-      );
+      throw conflict(`Payment of ${money(paymentAmount)} exceeds the outstanding amount due of ${money(amountDue)}`);
     }
 
     const newAmountPaid = toDecimal(invoiceRecord.amountPaid).plus(paymentAmount);

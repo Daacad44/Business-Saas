@@ -1,4 +1,10 @@
-import type { MessageDeliveryStatus, NotificationChannel, NotificationStatus, Prisma, PrismaClient } from "@prisma/client";
+import type {
+  MessageDeliveryStatus,
+  NotificationChannel,
+  NotificationStatus,
+  Prisma,
+  PrismaClient,
+} from "@prisma/client";
 import { resolveDriver, type DriversConfig } from "./drivers/index.js";
 import type { ChannelSendResult, NotificationChannelDriver } from "./drivers/types.js";
 import type { NotificationsLogger } from "./logger.js";

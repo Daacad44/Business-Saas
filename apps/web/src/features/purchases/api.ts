@@ -24,14 +24,7 @@ import type {
 } from "@daljir/validation";
 import { api, apiPaginated, apiWithMeta, buildQuery, type PaginationMeta } from "@/lib/api";
 
-export const PAYMENT_METHODS = [
-  "CASH",
-  "MOBILE_MONEY",
-  "BANK_TRANSFER",
-  "CARD",
-  "CREDIT_NOTE",
-  "OTHER",
-] as const;
+export const PAYMENT_METHODS = ["CASH", "MOBILE_MONEY", "BANK_TRANSFER", "CARD", "CREDIT_NOTE", "OTHER"] as const;
 
 export type SupplierRecord = SupplierSummary & {
   notes: string | null;
@@ -213,9 +206,7 @@ export interface OutstandingPayablesParams {
 }
 
 export function listOutstandingPayables(params: OutstandingPayablesParams) {
-  return apiWithMeta<OutstandingPayable[], { totalOutstanding?: string }>(
-    `/payables/outstanding${buildQuery(params)}`,
-  );
+  return apiWithMeta<OutstandingPayable[], { totalOutstanding?: string }>(`/payables/outstanding${buildQuery(params)}`);
 }
 
 export function getPayablesAging(params: { supplierId?: string; asOf?: string }) {

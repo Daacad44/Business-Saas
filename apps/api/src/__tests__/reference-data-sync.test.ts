@@ -92,7 +92,7 @@ describe("reference data sync", () => {
 
     const sales = await agent.get("/api/v1/sales");
     expect(sales.status).toBe(200);
-    expect(sales.body.error).toBeNull();
+    expect(sales.body.success).toBe(true);
 
     const branches = await agent.get("/api/v1/branches");
     expect(branches.status).toBe(200);

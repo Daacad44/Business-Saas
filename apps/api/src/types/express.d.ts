@@ -1,4 +1,4 @@
-import type { PermissionKey } from "@daljir/types";
+import type { ModuleKey, PermissionKey } from "@daljir/types";
 import type { Membership, Role, User } from "@prisma/client";
 
 export type AuthContext = {
@@ -11,6 +11,7 @@ export type TenantContext = {
   businessId: string;
   membership: Membership & { role: Role };
   permissions: PermissionKey[];
+  modules: ModuleKey[];
 };
 
 declare global {

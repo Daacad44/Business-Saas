@@ -13,9 +13,7 @@ describe("CORS and Health Check", () => {
   });
 
   it("permits request from WEB_ORIGIN with credentials", async () => {
-    const res = await request(app)
-      .get("/health")
-      .set("Origin", "http://localhost:3000");
+    const res = await request(app).get("/health").set("Origin", "http://localhost:3000");
 
     expect(res.status).toBe(200);
     expect(res.headers["access-control-allow-origin"]).toBe("http://localhost:3000");
@@ -23,9 +21,7 @@ describe("CORS and Health Check", () => {
   });
 
   it("permits request from ADMIN_ORIGIN with credentials", async () => {
-    const res = await request(app)
-      .get("/health")
-      .set("Origin", "http://localhost:3001");
+    const res = await request(app).get("/health").set("Origin", "http://localhost:3001");
 
     expect(res.status).toBe(200);
     expect(res.headers["access-control-allow-origin"]).toBe("http://localhost:3001");
@@ -33,9 +29,7 @@ describe("CORS and Health Check", () => {
   });
 
   it("rejects request from unauthorized origin", async () => {
-    const res = await request(app)
-      .get("/health")
-      .set("Origin", "http://unauthorized-evil.com");
+    const res = await request(app).get("/health").set("Origin", "http://unauthorized-evil.com");
 
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe("FORBIDDEN");

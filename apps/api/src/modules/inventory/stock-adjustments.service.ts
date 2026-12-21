@@ -22,9 +22,7 @@ function serializeAdjustment<T extends { items?: unknown[] }>(adjustment: T) {
   }
   return {
     ...adjustment,
-    items: (adjustment.items as Array<Parameters<typeof serializeAdjustmentItem>[0]>).map(
-      serializeAdjustmentItem,
-    ),
+    items: (adjustment.items as Array<Parameters<typeof serializeAdjustmentItem>[0]>).map(serializeAdjustmentItem),
   };
 }
 

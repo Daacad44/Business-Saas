@@ -11,7 +11,9 @@
   },
   "scripts": {
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
@@ -21,6 +23,8 @@
     "@types/nodemailer": "^8.0.2",
     "@types/node": "^24.5.2",
     "typescript": "^5.9.2",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "@daljir/eslint-config": "workspace:*",
+    "eslint": "^9"
   }
 }

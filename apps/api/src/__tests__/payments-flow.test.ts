@@ -42,9 +42,7 @@ describe("Full Critical Flow: credit sale -> invoice -> partial payment -> final
     expect(sale.customerBalance).toBe("120.00");
 
     // Payment -> partial: remaining balance correct
-    const partial = await owner.agent
-      .post(`/api/v1/sales/${sale.id}/payment`)
-      .send({ amount: 50, method: "CASH" });
+    const partial = await owner.agent.post(`/api/v1/sales/${sale.id}/payment`).send({ amount: 50, method: "CASH" });
     expect(partial.status).toBe(201);
     expect(partial.body.data.invoice.status).toBe("PARTIALLY_PAID");
     expect(partial.body.data.invoice.amountPaid).toBe("50.00");
@@ -69,11 +67,15 @@ describe("Full Critical Flow: credit sale -> invoice -> partial payment -> final
     const customer = await prisma.customer.findUnique({ where: { id: customerId } });
     expect(customer?.currentBalance.toString()).toBe("0");
 
-    const debt = await prisma.customerDebt.findFirst({ where: { businessId: owner.businessId, invoiceId: sale.invoice.id } });
+    const debt = await prisma.customerDebt.findFirst({
+      where: { businessId: owner.businessId, invoiceId: sale.invoice.id },
+    });
     expect(debt?.status).toBe("PAID");
     expect(debt?.outstandingAmount.toString()).toBe("0");
 
-    const payments = await prisma.payment.findMany({ where: { businessId: owner.businessId, invoiceId: sale.invoice.id } });
+    const payments = await prisma.payment.findMany({
+      where: { businessId: owner.businessId, invoiceId: sale.invoice.id },
+    });
     expect(payments).toHaveLength(2);
     const totalCollected = payments.reduce((sum, p) => sum.plus(p.amount), new Prisma.Decimal(0));
     expect(totalCollected.toString()).toBe("120");
@@ -108,16 +110,16 @@ describe("Overpayment rejected", () => {
     const sale = saleRes.body.data;
     expect(sale.totalAmount).toBe("40.00");
 
-    const overpay = await owner.agent
-      .post(`/api/v1/sales/${sale.id}/payment`)
-      .send({ amount: 100, method: "CASH" });
+    const overpay = await owner.agent.post(`/api/v1/sales/${sale.id}/payment`).send({ amount: 100, method: "CASH" });
     expect(overpay.status).toBe(409);
 
     const invoice = await prisma.invoice.findFirst({ where: { businessId: owner.businessId, id: sale.invoice.id } });
     expect(invoice?.amountDue.toString()).toBe("40");
     expect(invoice?.status).toBe("ISSUED");
 
-    const payments = await prisma.payment.count({ where: { businessId: owner.businessId, invoiceId: sale.invoice.id } });
+    const payments = await prisma.payment.count({
+      where: { businessId: owner.businessId, invoiceId: sale.invoice.id },
+    });
     expect(payments).toBe(0);
   });
 

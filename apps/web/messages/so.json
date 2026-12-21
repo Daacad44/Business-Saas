@@ -1,8 +1,8 @@
 {
   "meta": {
-    "product": "Daljir Business Platform",
+    "product": "Daljir One",
     "company": "Daljir Technology",
-    "tagline": "Waxaan abuurnaa waxa horay kuu qaada"
+    "tagline": "Hal Nidaam. Ganacsi Kasta."
   },
   "nav": {
     "login": "Soo gal",
@@ -11,7 +11,7 @@
     "settings": "Dejinta",
     "team": "Kooxda",
     "roles": "Doorarka",
-    "locations": "Goobaha",
+    "locations": "Bakhaarrada",
     "logout": "Ka bax",
     "language": "Luqadda",
     "products": "Alaabta",
@@ -33,12 +33,25 @@
     "expenseCategories": "Qaybaha kharashka",
     "pos": "POS",
     "sales": "Iibka",
-    "invoices": "Qaansheegyada"
+    "invoices": "Qaansheegyada",
+    "main": "Menu-ga guud",
+    "account": "Akoonkayga",
+    "inventory": "Kaydka",
+    "finance": "Maaliyadda",
+    "employees": "Shaqaalaha",
+    "reports": "Warbixinnada",
+    "subscription": "Rukunka",
+    "reportSales": "Iibka",
+    "reportProfit": "Faa'iidada",
+    "reportInventory": "Kaydka",
+    "reportReceivables": "Lacagaha la sugayo",
+    "reportPurchases": "Iibsiga",
+    "reportPayables": "Lacagaha lagu leeyahay"
   },
   "landing": {
     "eyebrow": "Software ganacsi oo multi-tenant ah",
     "title": "Maamul alaabta, iibka, iyo deynta hal meel.",
-    "body": "Daljir wuxuu ka caawiyaa tafaariiqda iyo jumlada inay maamulaan stock, POS, macaamiisha, iyo xasuusinta deynta — iyadoo ganacsi kastaa uu gooni yahay.",
+    "body": "Daljir One wuxuu ka caawiyaa tafaariiqda iyo jumlada inay maamulaan stock, POS, macaamiisha, iyo xasuusinta deynta — iyadoo ganacsi kastaa uu gooni yahay.",
     "primary": "Bilow ganacsigaaga",
     "secondary": "Akoon ayaan haystaa",
     "phase": "Phase 1 waa shaqeynayaa: akoon, onboarding, koox, laamo, iyo bakhaaro.",
@@ -51,7 +64,7 @@
   },
   "auth": {
     "loginTitle": "Ku soo noqo",
-    "loginBody": "Soo gal workspace-kaaga Daljir.",
+    "loginBody": "Soo gal workspace-kaaga Daljir One.",
     "registerTitle": "Samee akoon",
     "registerBody": "Akoon keliya. Kadib ganacsigaaga ayaan dhisaynaa.",
     "email": "Email",
@@ -62,7 +75,8 @@
     "submitRegister": "Samee akoon",
     "noAccount": "Akoon ma lihid?",
     "haveAccount": "Hore ayaad u isdiiwaangelisay?",
-    "inviteNote": "Waxaad ku biiraysaa martiqaad."
+    "inviteNote": "Waxaad ku biiraysaa martiqaad.",
+    "forgot": "Ma ilowday furaha sirta ah?"
   },
   "onboarding": {
     "title": "Deji ganacsigaaga",
@@ -86,7 +100,11 @@
       "MOBILE": "Dukaan mobil",
       "AUTO_PARTS": "Qaybaha baabuurta",
       "GENERAL_TRADING": "Ganacsi guud",
-      "OTHER": "Kan kale"
+      "OTHER": "Kan kale",
+      "RESTAURANT": "Maqaayad",
+      "MANUFACTURING": "Warshad",
+      "AGRICULTURE": "Beeraha",
+      "DISTRIBUTION": "Qaybinta alaabta"
     }
   },
   "dashboard": {
@@ -107,7 +125,27 @@
     "save": "Kaydi isbeddelka",
     "lowStock": "Digniinaha stock-ga hooseeya",
     "quietStart": "Bilowga saacadaha aamusan",
-    "quietEnd": "Dhamaadka saacadaha aamusan"
+    "quietEnd": "Dhamaadka saacadaha aamusan",
+    "timezone": "Aagga waqtiga",
+    "legalName": "Magaca sharciga ah",
+    "taxNumber": "Lambarka canshuurta",
+    "address": "Cinwaanka",
+    "logoUrl": "Link-ga astaanta (https)",
+    "country": "Koodhka dalka",
+    "financialYearStartMonth": "Bisha uu bilaabmo sannad-maaliyadeedku",
+    "modules": "Qaybaha nidaamka",
+    "modulesBody": "Dami waxa ganacsigu aanu isticmaalin. Waxba lama tirtirayo.",
+    "module": {
+      "products": "Alaabta",
+      "inventory": "Kaydka",
+      "sales": "Iibka",
+      "pos": "POS",
+      "purchases": "Iibsiga",
+      "customers": "Macaamiisha",
+      "expenses": "Kharashyada",
+      "reports": "Warbixinnada",
+      "automation": "Automation"
+    }
   },
   "team": {
     "title": "Kooxda",
@@ -1136,6 +1174,53 @@
       "PAID": "La bixiyay",
       "OVERDUE": "Dhaafay",
       "VOID": "La buriyay"
+    }
+  },
+  "switcher": {
+    "label": "Ganacsiga hadda: {name}. Beddel ganacsiga",
+    "create": "Abuur ganacsi kale",
+    "suspended": "Waa la joojiyay",
+    "failed": "Ganacsiga lama beddeli karin"
+  },
+  "password": {
+    "forgotTitle": "Ma ilowday furaha sirta ah?",
+    "forgotBody": "Geli email-kaaga, waxaan kuu soo diri doonnaa link aad ku doorato mid cusub.",
+    "sent": "Haddii email-kaasi akoon leeyahay, link ayaa ku soo socda. Wuxuu shaqaynayaa 30 daqiiqo.",
+    "email": "Email",
+    "send": "Dir link-ga",
+    "backToLogin": "Ku noqo gelitaanka",
+    "resetTitle": "Dooro furaha cusub",
+    "resetBody": "Ugu yaraan 10 xaraf. Aalad kasta waa laga saari doonaa akoonka.",
+    "newPassword": "Furaha cusub",
+    "save": "Kaydi furaha",
+    "done": "Furahaaga waa la beddelay. Hadda waad geli kartaa.",
+    "failed": "Ma shaqayn. Fadlan mar kale isku day."
+  },
+  "account": {
+    "title": "Akoonkayga",
+    "sessions": "Aaladaha ku jira akoonka",
+    "sessionsBody": "Ka saar aalad kasta oo aanad garanayn.",
+    "unknownDevice": "Aalad aan la garanayn",
+    "thisDevice": "Aaladdan",
+    "signOut": "Ka saar"
+  },
+  "subscription": {
+    "title": "Rukunka",
+    "plan": "Qorshaha hadda",
+    "price": "{price} bishiiba",
+    "until": "Waxaa la bixiyay ilaa {date}",
+    "since": "Wuxuu shaqaynayaa tan iyo {date}",
+    "usage": "Isticmaalka",
+    "unlimited": "xad ma leh",
+    "resource": {
+      "users": "Isticmaalayaal",
+      "branches": "Laamo",
+      "warehouses": "Bakhaarro",
+      "products": "Alaab"
+    },
+    "access": {
+      "GRACE": "Lacag-bixintu way dib dhacday. Dhowaan cusboonaysii si aad u sii isticmaasho.",
+      "READ_ONLY": "Rukunku wuu dhammaaday. Xogtaada waad arki kartaa; cusboonaysii si aad wax uga beddesho."
     }
   }
 }

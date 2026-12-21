@@ -18,15 +18,7 @@ import { useCreateUnit, useDeleteUnit, useUnits, useUpdateUnit } from "@/feature
 
 type UnitFormValues = { name: string; symbol: string };
 
-function UnitFormModal({
-  open,
-  onClose,
-  unit,
-}: {
-  open: boolean;
-  onClose: () => void;
-  unit: UnitSummary | null;
-}) {
+function UnitFormModal({ open, onClose, unit }: { open: boolean; onClose: () => void; unit: UnitSummary | null }) {
   const t = useTranslations("units");
   const tc = useTranslations("common");
   const { toast } = useToast();
@@ -82,12 +74,7 @@ function UnitFormModal({
       }
     >
       <form id="unit-form" className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
-        <TextField
-          label={t("name")}
-          required
-          {...form.register("name")}
-          error={form.formState.errors.name?.message}
-        />
+        <TextField label={t("name")} required {...form.register("name")} error={form.formState.errors.name?.message} />
         <TextField
           label={t("symbol")}
           required

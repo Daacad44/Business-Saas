@@ -3,7 +3,7 @@ import { getRequestConfig } from "next-intl/server";
 
 export default getRequestConfig(async () => {
   const store = await cookies();
-  const locale = store.get("locale")?.value === "so" ? "so" : "en";
+  const locale = store.get("locale")?.value === "en" ? "en" : "so";
 
   return {
     locale,

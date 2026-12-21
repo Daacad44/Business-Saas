@@ -49,16 +49,14 @@ export default function AdminLoginPage() {
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-teal text-paper shadow-md">
             <ShieldCheck className="h-7 w-7" />
           </div>
-          <h1 className="mt-4 font-display text-3xl font-semibold text-ink">Daljir Admin</h1>
+          <h1 className="mt-4 font-display text-3xl font-semibold text-ink">Daljir One Admin</h1>
           <p className="mt-1 text-sm text-muted">Platform Super Administrator Console</p>
         </div>
 
         <Card>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             {serverError && (
-              <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-                {serverError}
-              </div>
+              <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{serverError}</div>
             )}
 
             <div>

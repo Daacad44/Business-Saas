@@ -100,8 +100,13 @@ export async function createSale(req: Request, res: Response) {
         throw conflict(`Product ${product.name} is archived and cannot be sold`);
       }
 
-      let variant: { id: string; sellingPrice: Prisma.Decimal; costPrice: Prisma.Decimal; status: string; name: string } | null =
-        null;
+      let variant: {
+        id: string;
+        sellingPrice: Prisma.Decimal;
+        costPrice: Prisma.Decimal;
+        status: string;
+        name: string;
+      } | null = null;
       if (item.variantId) {
         variant = await tx.productVariant.findFirst({
           where: { id: item.variantId, businessId: tenant.businessId, productId: product.id },
@@ -403,7 +408,12 @@ export async function listSales(req: Request, res: Response) {
     prisma.sale.count({ where }),
   ]);
 
-  return sendData(res, sales.map((sale) => serializeSale(sale)), 200, paginationMeta(pagination, total));
+  return sendData(
+    res,
+    sales.map((sale) => serializeSale(sale)),
+    200,
+    paginationMeta(pagination, total),
+  );
 }
 
 export async function getSale(req: Request, res: Response) {

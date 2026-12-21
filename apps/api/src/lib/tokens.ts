@@ -4,6 +4,8 @@ import { env } from "./env.js";
 
 const accessSecret = new TextEncoder().encode(env.JWT_ACCESS_SECRET);
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 export type AccessTokenPayload = {
   sub: string;
   sid: string;
@@ -29,6 +31,10 @@ export async function verifyAccessToken(token: string) {
   const { payload } = await jwtVerify(token, accessSecret);
   if (typeof payload.sub !== "string" || typeof payload.sid !== "string") {
     throw new Error("Invalid access token");
+  }
+  // Tokens issued before ids became UUIDs: treat as expired, so the client refreshes.
+  if (!UUID.test(payload.sub) || !UUID.test(payload.sid)) {
+    throw new Error("Outdated access token");
   }
   return { sub: payload.sub, sid: payload.sid };
 }

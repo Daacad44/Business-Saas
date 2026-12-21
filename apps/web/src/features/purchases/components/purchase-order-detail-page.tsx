@@ -15,7 +15,12 @@ import { formatDate, formatMoney, formatQuantity } from "@/lib/format";
 import { userFacingError } from "@/lib/form-resolver";
 import { useHasPermission } from "@/lib/permissions";
 import { useProducts, useWarehouses } from "@/features/inventory/hooks";
-import { useApprovePurchaseOrder, useCancelPurchaseOrder, usePurchaseOrder, useSupplier } from "@/features/purchases/hooks";
+import {
+  useApprovePurchaseOrder,
+  useCancelPurchaseOrder,
+  usePurchaseOrder,
+  useSupplier,
+} from "@/features/purchases/hooks";
 import type { PurchaseOrderItemSummary } from "@daljir/types";
 import { PurchaseOrderStatusBadge } from "./status-badges";
 
@@ -75,8 +80,11 @@ export function PurchaseOrderDetailPage({ orderId }: { orderId: string }) {
   }
 
   const data = order.data;
-  const warehouseName = (warehouses.data ?? []).find((warehouse) => warehouse.id === data.warehouseId)?.name ?? data.warehouseId;
-  const productNameById = new Map((products.data?.data ?? []).map((product) => [product.id, `${product.name} (${product.sku})`]));
+  const warehouseName =
+    (warehouses.data ?? []).find((warehouse) => warehouse.id === data.warehouseId)?.name ?? data.warehouseId;
+  const productNameById = new Map(
+    (products.data?.data ?? []).map((product) => [product.id, `${product.name} (${product.sku})`]),
+  );
   const canApprove = canCreate && data.status === "DRAFT";
   const canCancel = canCreate && (data.status === "DRAFT" || data.status === "SENT");
   const canReceive = canCreate && (data.status === "SENT" || data.status === "PARTIALLY_RECEIVED");

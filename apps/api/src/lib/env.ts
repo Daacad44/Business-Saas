@@ -8,32 +8,34 @@ dotenv.config({ path: path.resolve(here, "../../../../.env") });
 dotenv.config({ path: path.resolve(process.cwd(), "../../.env") });
 dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 
-const envSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  PORT: z.coerce.number().default(4000),
-  WEB_ORIGIN: z.string().url().default("http://localhost:3000"),
-  ADMIN_ORIGIN: z.string().url().default("http://localhost:3001"),
-  API_ORIGIN: z.string().url().default("http://localhost:4000"),
-  DATABASE_URL: z.string().min(1),
-  DATABASE_URL_DIRECT: z.string().min(1),
-  REDIS_URL: z.string().default("redis://localhost:6379"),
-  JWT_ACCESS_SECRET: z.string().min(16),
-  JWT_ACCESS_TTL: z.string().default("15m"),
-  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().default(7),
-  COOKIE_DOMAIN: z.string().optional().default(""),
-  COOKIE_SECURE: z
-    .string()
-    .optional()
-    .transform((value) => value === "true"),
-  INVITATION_TTL_DAYS: z.coerce.number().default(7),
-  /** Reverse proxies whose X-Forwarded-For entry is trusted. The Next.js rewrite adds none. See .env.example. */
-  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(1),
-  /** Failed sign-in / sign-up attempts allowed per client IP every 15 minutes. */
-  AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
-}).refine((value) => value.NODE_ENV !== "production" || !value.JWT_ACCESS_SECRET.startsWith("replace-with"), {
-  message: "JWT_ACCESS_SECRET still has the placeholder value from .env.example",
-  path: ["JWT_ACCESS_SECRET"],
-});
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    PORT: z.coerce.number().default(4000),
+    WEB_ORIGIN: z.string().url().default("http://localhost:3000"),
+    ADMIN_ORIGIN: z.string().url().default("http://localhost:3001"),
+    API_ORIGIN: z.string().url().default("http://localhost:4000"),
+    DATABASE_URL: z.string().min(1),
+    DATABASE_URL_DIRECT: z.string().min(1),
+    REDIS_URL: z.string().default("redis://localhost:6379"),
+    JWT_ACCESS_SECRET: z.string().min(16),
+    JWT_ACCESS_TTL: z.string().default("15m"),
+    REFRESH_TOKEN_TTL_DAYS: z.coerce.number().default(7),
+    COOKIE_DOMAIN: z.string().optional().default(""),
+    COOKIE_SECURE: z
+      .string()
+      .optional()
+      .transform((value) => value === "true"),
+    INVITATION_TTL_DAYS: z.coerce.number().default(7),
+    /** Reverse proxies whose X-Forwarded-For entry is trusted. The Next.js rewrite adds none. See .env.example. */
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(1),
+    /** Failed sign-in / sign-up attempts allowed per client IP every 15 minutes. */
+    AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
+  })
+  .refine((value) => value.NODE_ENV !== "production" || !value.JWT_ACCESS_SECRET.startsWith("replace-with"), {
+    message: "JWT_ACCESS_SECRET still has the placeholder value from .env.example",
+    path: ["JWT_ACCESS_SECRET"],
+  });
 
 export const env = envSchema.parse(process.env);
 export const isProd = env.NODE_ENV === "production";

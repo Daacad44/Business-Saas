@@ -10,10 +10,12 @@ describe("previewCartTotals", () => {
   });
 
   it("applies line discount, tax, then the order discount", () => {
-    const preview = previewCartTotals(
-      [{ unitPrice: "100", quantity: "2", taxRate: "10", discountAmount: "20" }],
-      "18",
-    );
-    expect(preview).toMatchObject({ subtotal: "200.00", discountAmount: "38.00", taxAmount: "18.00", totalAmount: "180.00" });
+    const preview = previewCartTotals([{ unitPrice: "100", quantity: "2", taxRate: "10", discountAmount: "20" }], "18");
+    expect(preview).toMatchObject({
+      subtotal: "200.00",
+      discountAmount: "38.00",
+      taxAmount: "18.00",
+      totalAmount: "180.00",
+    });
   });
 });

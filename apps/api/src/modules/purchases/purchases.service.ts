@@ -201,18 +201,20 @@ export async function createPurchase(req: Request, res: Response) {
       const priorQty = priorAgg._sum.quantity ?? new Prisma.Decimal(0);
 
       // Products that do not track stock (services, airtime, ...) never enter the ledger.
-      const movement = !line.trackStock ? null : await applyStockMovement(tx, {
-        businessId: tenant.businessId,
-        warehouseId: input.warehouseId,
-        productId: line.productId,
-        variantId: line.variantId,
-        type: "PURCHASE_IN",
-        quantity: line.quantity,
-        unitCost: line.unitCost,
-        referenceType: "purchase",
-        referenceId: purchase.id,
-        createdById: auth.userId,
-      });
+      const movement = !line.trackStock
+        ? null
+        : await applyStockMovement(tx, {
+            businessId: tenant.businessId,
+            warehouseId: input.warehouseId,
+            productId: line.productId,
+            variantId: line.variantId,
+            type: "PURCHASE_IN",
+            quantity: line.quantity,
+            unitCost: line.unitCost,
+            referenceType: "purchase",
+            referenceId: purchase.id,
+            createdById: auth.userId,
+          });
 
       const purchaseItem = await tx.purchaseItem.create({
         data: {
@@ -254,7 +256,10 @@ export async function createPurchase(req: Request, res: Response) {
         _sum: { quantity: true },
       });
       const receivedByLine = new Map(
-        receivedTotals.map((row) => [`${row.productId}:${row.variantId ?? ""}`, row._sum.quantity ?? new Prisma.Decimal(0)]),
+        receivedTotals.map((row) => [
+          `${row.productId}:${row.variantId ?? ""}`,
+          row._sum.quantity ?? new Prisma.Decimal(0),
+        ]),
       );
 
       const fullyReceived = linkedOrder.items.every((orderItem) => {
@@ -285,9 +290,5 @@ export async function createPurchase(req: Request, res: Response) {
     return { purchase, items: createdItems };
   });
 
-  return sendData(
-    res,
-    { ...serializePurchase(result.purchase), items: result.items.map(serializePurchaseItem) },
-    201,
-  );
+  return sendData(res, { ...serializePurchase(result.purchase), items: result.items.map(serializePurchaseItem) }, 201);
 }

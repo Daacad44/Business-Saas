@@ -35,7 +35,9 @@ export function AuthGate({
       if (requireBusiness && !hasBusiness && pathname !== "/onboarding") {
         router.replace("/onboarding");
       }
-      if (!requireBusiness && hasBusiness && pathname === "/onboarding") {
+      // "?new=1" is the switcher's "create another business"; without it, someone who has one belongs in the app.
+      const creatingAnother = new URLSearchParams(window.location.search).has("new");
+      if (!requireBusiness && hasBusiness && pathname === "/onboarding" && !creatingAnother) {
         router.replace("/dashboard");
       }
     }

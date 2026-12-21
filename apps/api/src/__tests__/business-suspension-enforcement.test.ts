@@ -9,10 +9,7 @@ import { AppError } from "../lib/errors.js";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth } from "../middleware/auth.js";
 import { requireTenant } from "../middleware/tenant.js";
-import {
-  createBusinessOwnerAgent,
-  createSuperAdminAgent,
-} from "./admin-test-helpers.js";
+import { createBusinessOwnerAgent, createSuperAdminAgent } from "./admin-test-helpers.js";
 
 const app = createApp();
 
@@ -372,9 +369,7 @@ describe("Business suspension enforcement matrix", () => {
     const suspendRes = await superAdmin.agent.post(`/api/v1/admin/businesses/${owner.businessId}/suspend`);
     expect(suspendRes.status).toBe(200);
 
-    const switchRes = await owner.agent
-      .post("/api/v1/auth/switch-business")
-      .send({ businessId: owner.businessId });
+    const switchRes = await owner.agent.post("/api/v1/auth/switch-business").send({ businessId: owner.businessId });
     expect(switchRes.status).toBe(403);
     expect(switchRes.body.error.code).toBe("BUSINESS_SUSPENDED");
 
@@ -389,9 +384,7 @@ describe("Business suspension enforcement matrix", () => {
     expect(suspendRes.status).toBe(200);
 
     await owner.agent.post("/api/v1/auth/logout").send();
-    const login = await owner.agent
-      .post("/api/v1/auth/login")
-      .send({ email: owner.email, password: "CorrectHorse-1" });
+    const login = await owner.agent.post("/api/v1/auth/login").send({ email: owner.email, password: "CorrectHorse-1" });
     expect(login.status).toBe(200);
     expect(login.body.data.currentMembership.businessId).toBe(owner.businessId);
     expect(login.body.data.currentMembership.businessStatus).toBe("SUSPENDED");
@@ -452,7 +445,7 @@ describe("Business suspension enforcement matrix", () => {
 
     const okB = await ownerB.agent.get("/api/v1/branches");
     expect(okB.status).toBe(200);
-    expect(okB.body.error).toBeNull();
+    expect(okB.body.success).toBe(true);
 
     const adminDetail = await superAdmin.agent.get(`/api/v1/admin/businesses/${ownerA.businessId}`);
     expect(adminDetail.status).toBe(200);
@@ -463,7 +456,7 @@ describe("Business suspension enforcement matrix", () => {
 
     const restored = await ownerA.agent.get("/api/v1/branches");
     expect(restored.status).toBe(200);
-    expect(restored.body.error).toBeNull();
+    expect(restored.body.success).toBe(true);
   });
 });
 

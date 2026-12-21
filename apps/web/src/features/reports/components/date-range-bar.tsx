@@ -36,8 +36,7 @@ export function useReportDateRange() {
   return {
     query: toRangeQuery(range, timeZone),
     /** Label for a day/week/month bucket, on the same calendar the API grouped by. */
-    bucketLabel: (period: string) =>
-      formatDate(period, { year: "numeric", month: "short", day: "numeric", timeZone }),
+    bucketLabel: (period: string) => formatDate(period, { year: "numeric", month: "short", day: "numeric", timeZone }),
     range,
     setRange,
     groupBy,
@@ -115,7 +114,12 @@ export function LimitSelect({
   label: string;
 }) {
   return (
-    <SelectField label={label} wrapperClassName="w-36" value={value} onChange={(event) => onChange(Number(event.target.value))}>
+    <SelectField
+      label={label}
+      wrapperClassName="w-36"
+      value={value}
+      onChange={(event) => onChange(Number(event.target.value))}
+    >
       {options.map((option) => (
         <option key={option} value={option}>
           {option}

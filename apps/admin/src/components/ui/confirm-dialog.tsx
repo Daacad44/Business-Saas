@@ -41,12 +41,7 @@ export function ConfirmDialog({
           <Button type="button" variant="secondary" onClick={onClose} disabled={pending}>
             {cancelLabel}
           </Button>
-          <Button
-            type="button"
-            variant={destructive ? "danger" : "primary"}
-            onClick={onConfirm}
-            disabled={pending}
-          >
+          <Button type="button" variant={destructive ? "danger" : "primary"} onClick={onConfirm} disabled={pending}>
             {confirmLabel}
           </Button>
         </>

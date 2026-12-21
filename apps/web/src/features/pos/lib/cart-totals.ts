@@ -43,10 +43,7 @@ function toCents(value: DecimalValue): DecimalValue {
  * Mirrors `apps/api/src/modules/sales/sales.service.ts` line + sale totals.
  * Every line amount is rounded to the cent before it is summed, exactly as the API does.
  */
-export function previewCartTotals(
-  lines: CartLinePreviewInput[],
-  orderDiscountAmount = "0",
-): CartPreview {
+export function previewCartTotals(lines: CartLinePreviewInput[], orderDiscountAmount = "0"): CartPreview {
   const linePreviews: Array<{
     rawSubtotal: DecimalValue;
     discount: DecimalValue;

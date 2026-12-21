@@ -301,9 +301,7 @@ describe("inventory tenant isolation", () => {
 
     const movementsB = await tenantB.agent.get("/api/v1/inventory/movements");
     expect(movementsB.status).toBe(200);
-    expect((movementsB.body.data as Array<{ productId: string }>).some((m) => m.productId === productId)).toBe(
-      false,
-    );
+    expect((movementsB.body.data as Array<{ productId: string }>).some((m) => m.productId === productId)).toBe(false);
 
     const movementId = adjustment.body.data.items[0].movementId as string;
     const directRead = await tenantB.agent.get(`/api/v1/inventory/movements/${movementId}`);

@@ -71,9 +71,7 @@ export function CreditLimitModal({
           </p>
           <p className="mt-1 flex justify-between">
             <span className="text-muted">{t("availableCredit")}</span>
-            <span className="font-semibold">
-              {credit.data ? formatMoney(credit.data.availableCredit) : "—"}
-            </span>
+            <span className="font-semibold">{credit.data ? formatMoney(credit.data.availableCredit) : "—"}</span>
           </p>
         </div>
         <NumberField
