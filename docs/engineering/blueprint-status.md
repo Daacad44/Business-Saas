@@ -17,6 +17,7 @@ Updated 2026-12-21. "Done" means built and covered by an automated test.
 
 ## Open in phases 0–2
 - Row-Level Security (ADR-0004).
+- Zod 3 has advisory GHSA-mrhx-c7xc-m3w5 (memory use on very large lists). The fix needs Zod 4, a breaking upgrade. CI ignores this one advisory; request bodies are capped at 1 MB. Upgrade early in Phase 3.
 - OpenAPI document. The contract is described in `docs/04-API/api-blueprint.md`.
 - MFA for privileged accounts; phone sign-in.
 - Password reset and invitation emails need SMTP settings. Invitations are still shared as a link.
