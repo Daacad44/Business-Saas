@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import type { Request, Response } from "express";
-import { forbidden } from "../../lib/errors.js";
+import { badRequest, forbidden } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { toDecimal } from "./balance.service.js";
@@ -62,6 +62,9 @@ export async function getPayablesAging(req: Request, res: Response) {
   const { tenant } = assertTenant(req);
   const supplierId = typeof req.query.supplierId === "string" ? req.query.supplierId : undefined;
   const asOf = typeof req.query.asOf === "string" ? new Date(req.query.asOf) : new Date();
+  if (Number.isNaN(asOf.getTime())) {
+    throw badRequest("asOf is not a valid date");
+  }
 
   const purchases = await prisma.purchase.findMany({
     where: {

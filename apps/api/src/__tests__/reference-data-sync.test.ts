@@ -110,8 +110,10 @@ describe("reference data sync", () => {
       select: { roleId: true, permissionId: true },
     });
     expect(grantsAfter.length).toBe(grants.length);
+    // A Set: comparing against an array was quadratic and timed out on a well-used test database.
+    const grantSetAfter = new Set(grantsAfter.map(grantKey));
     for (const key of grantSet) {
-      expect(grantsAfter.map(grantKey)).toContain(key);
+      expect(grantSetAfter.has(key)).toBe(true);
     }
   });
 });

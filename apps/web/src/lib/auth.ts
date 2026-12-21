@@ -25,6 +25,14 @@ export function register(input: {
   });
 }
 
+/** Joins the business behind an invitation link with the account that is signed in. */
+export function acceptInvitation(token: string) {
+  return api<SessionPayload>("/auth/invitations/accept", {
+    method: "POST",
+    body: JSON.stringify({ token }),
+  });
+}
+
 export function logout() {
   return api<{ ok: true }>("/auth/logout", { method: "POST" });
 }

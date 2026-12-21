@@ -174,21 +174,26 @@ export async function refresh(req: Request, res: Response) {
 
   const session = await prisma.session.findUnique({
     where: { refreshTokenHash: hashToken(refreshToken) },
+    include: { user: { select: { status: true } } },
   });
-  if (!session || session.revokedAt || session.expiresAt < new Date()) {
+  if (!session || session.revokedAt || session.expiresAt < new Date() || session.user.status !== "ACTIVE") {
     clearAuthCookies(res);
     throw unauthorized("Refresh token is invalid");
   }
 
   const nextRefresh = createRefreshToken();
   const expiresAt = refreshExpiry();
-  await prisma.session.update({
-    where: { id: session.id },
+  // Conditional on the old hash, so one refresh token can be exchanged only once.
+  const rotated = await prisma.session.updateMany({
+    where: { id: session.id, refreshTokenHash: session.refreshTokenHash, revokedAt: null },
     data: {
       refreshTokenHash: hashToken(nextRefresh),
       expiresAt,
     },
   });
+  if (rotated.count === 0) {
+    throw unauthorized("Refresh token was already used");
+  }
 
   const accessToken = await signAccessToken({ sub: session.userId, sid: session.id });
   setAuthCookies(res, {

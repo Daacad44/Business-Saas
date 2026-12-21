@@ -1,3 +1,5 @@
+import { formatDateInTimezone, startOfDayInTimezone } from "@daljir/automation";
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type GroupBy = "day" | "week" | "month";
@@ -21,24 +23,24 @@ export function exclusiveUpperBound(date: Date): Date {
   return new Date(date.getTime() + 1);
 }
 
-export function dayStartUTC(date: Date): Date {
-  const d = new Date(date);
-  d.setUTCHours(0, 0, 0, 0);
-  return d;
+/** Midnight, in the business timezone, `days` calendar days before the day containing `date`. */
+function dayStartBefore(date: Date, days: number, timeZone: string): Date {
+  // Aim for midday so a daylight-saving shift cannot land on the wrong day.
+  const midday = startOfDayInTimezone(date, timeZone).getTime() + DAY_MS / 2;
+  return startOfDayInTimezone(new Date(midday - days * DAY_MS), timeZone);
 }
 
-/** Monday-anchored week start (UTC). */
-export function weekStartUTC(date: Date): Date {
-  const d = dayStartUTC(date);
-  const day = d.getUTCDay();
-  const diffFromMonday = (day + 6) % 7;
-  d.setUTCDate(d.getUTCDate() - diffFromMonday);
-  return d;
+export { startOfDayInTimezone as dayStart };
+
+/** Monday-anchored week start in the business timezone. */
+export function weekStart(date: Date, timeZone: string): Date {
+  const weekday = new Date(`${formatDateInTimezone(date, timeZone)}T00:00:00Z`).getUTCDay();
+  return dayStartBefore(date, (weekday + 6) % 7, timeZone);
 }
 
-export function monthStartUTC(date: Date): Date {
-  const d = new Date(date);
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
+export function monthStart(date: Date, timeZone: string): Date {
+  const dayOfMonth = Number(formatDateInTimezone(date, timeZone).slice(8, 10));
+  return dayStartBefore(date, dayOfMonth - 1, timeZone);
 }
 
 /**

@@ -1,4 +1,10 @@
 import { z } from "zod";
+import { logger } from "../../lib/logger.js";
+
+/** Hosting panels often submit an unused variable as "" — that means "not set", not "invalid". */
+function withoutBlanks(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(source).filter(([, value]) => value?.trim())) as NodeJS.ProcessEnv;
+}
 
 /**
  * Optional notification-provider configuration.
@@ -29,7 +35,13 @@ const notificationEnvSchema = z.object({
   NOTIFICATION_MAX_RETRIES: z.coerce.number().int().positive().default(3),
 });
 
-const parsed = notificationEnvSchema.safeParse(process.env);
+const parsed = notificationEnvSchema.safeParse(withoutBlanks(process.env));
+if (!parsed.success) {
+  // Names only, never values: some of these are credentials.
+  logger.error("Invalid notification settings; no message provider will be used", {
+    variables: parsed.error.issues.map((issue) => issue.path.join(".")),
+  });
+}
 
 export const notificationEnv = parsed.success
   ? parsed.data

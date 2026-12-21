@@ -4,11 +4,14 @@ import * as React from "react";
 import { useTranslations } from "next-intl";
 import { DateField, SelectField } from "@/components/ui/form-field";
 import { Tabs } from "@/components/ui/tabs";
+import { useBusinessTimezone } from "@/features/debts/hooks";
+import { formatDate } from "@/lib/format";
 import {
   dateRangeIssue,
   defaultDateRange,
   maxEndDateFor,
   minStartDateFor,
+  toRangeQuery,
   type DateRangeState,
 } from "../lib/dates";
 import { REPORT_DEFAULT_LIMIT, REPORT_GROUP_BY_OPTIONS } from "../lib/constants";
@@ -29,7 +32,12 @@ export function useReportDateRange() {
   const [range, setRange] = React.useState<DateRangeState>(defaults);
   const [groupBy, setGroupBy] = React.useState<ReportGroupBy>("day");
   const issue = dateRangeIssue(range);
+  const { timeZone } = useBusinessTimezone();
   return {
+    query: toRangeQuery(range, timeZone),
+    /** Label for a day/week/month bucket, on the same calendar the API grouped by. */
+    bucketLabel: (period: string) =>
+      formatDate(period, { year: "numeric", month: "short", day: "numeric", timeZone }),
     range,
     setRange,
     groupBy,

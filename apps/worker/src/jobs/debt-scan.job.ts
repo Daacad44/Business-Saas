@@ -30,7 +30,8 @@ export type DebtScanResult = {
  */
 export async function runDebtScan(enqueueDispatch: (executionId: string) => Promise<void>): Promise<DebtScanResult> {
   const rules = await prisma.automationRule.findMany({
-    where: { isActive: true },
+    // A suspended business must not keep messaging its customers.
+    where: { isActive: true, business: { status: "ACTIVE" } },
     include: { triggers: true },
   });
 
@@ -59,13 +60,15 @@ export async function runDebtScan(enqueueDispatch: (executionId: string) => Prom
           }
 
           matchesFound += 1;
-          const { created, executionId } = await attemptCreateStockExecution(rule.businessId, rule.id, trigger, match.stockLevelId);
+          const { created, executionId, stillPending } = await attemptCreateStockExecution(rule.businessId, rule.id, trigger, match.stockLevelId);
 
           if (created) {
             executionsCreated += 1;
             await enqueueDispatch(executionId);
           } else {
             executionsSkipped += 1;
+            // Safe to repeat: the queue drops duplicate job ids and the worker claims each execution once.
+            if (stillPending) await enqueueDispatch(executionId);
           }
         }
         continue;
@@ -86,13 +89,14 @@ export async function runDebtScan(enqueueDispatch: (executionId: string) => Prom
         }
 
         matchesFound += 1;
-        const { created, executionId } = await attemptCreateExecution(rule.businessId, rule.id, trigger, debt);
+        const { created, executionId, stillPending } = await attemptCreateExecution(rule.businessId, rule.id, trigger, debt);
 
         if (created) {
           executionsCreated += 1;
           await enqueueDispatch(executionId);
         } else {
           executionsSkipped += 1;
+          if (stillPending) await enqueueDispatch(executionId);
         }
       }
     }

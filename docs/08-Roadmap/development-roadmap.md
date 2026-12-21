@@ -130,15 +130,8 @@
 - **Automation and Notifications share one permission key**
   (`automation.manage`) with no read/write or rules/notifications split —
   see `docs/05-RBAC/rbac-matrix.md`.
-- **The manual debt-reminder path (`POST /debts/:id/remind`) does not use
-  `dispatchNotification`.** It writes its own `Notification` +
-  `NotificationLog` pair directly with a hardcoded `"internal"` provider
-  and `status: SENT`, bypassing the driver/retry/logging pipeline that
-  automation-triggered reminders use. Both paths satisfy CLAUDE.md rule 9
-  (logging happens either way) but they are genuinely two different code
-  paths, not one shared implementation — a future change to the dispatch
-  pipeline (e.g. adding a new required log field) will not automatically
-  apply to manual reminders.
+- ~~The manual debt-reminder path does not use `dispatchNotification`~~ — fixed
+  December 2026; both paths now share one pipeline.
 
 ## Phase 6 — Purchases — **DELIVERED** (`cursor/api-purchases-95e7`)
 - Suppliers — delivered

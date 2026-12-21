@@ -483,7 +483,8 @@
       "CARD": "Card",
       "CREDIT_NOTE": "Credit note",
       "OTHER": "Other"
-    }
+    },
+    "reminderRecordedOnly": "Reminder recorded, but not sent to the customer: no WhatsApp, SMS, or email service is set up yet."
   },
   "reports": {
     "nav": {
@@ -556,7 +557,7 @@
     "emptySales": "No sales in this period",
     "emptySalesDescription": "A business with no completed sales will see zeros here. Try a different date range once you start selling.",
     "profitTitle": "Profit",
-    "profitIntro": "Revenue minus cost of goods, with margin percent. A loss is labelled so it cannot be missed.",
+    "profitIntro": "Sales excluding tax, after discounts and returns, minus cost of goods. A loss is labelled so it cannot be missed.",
     "cogs": "Cost of goods",
     "margin": "Margin",
     "profitOverTime": "Profit by period",
@@ -654,7 +655,10 @@
       "CARD": "Card",
       "CREDIT_NOTE": "Credit note",
       "OTHER": "Other"
-    }
+    },
+    "grossSales": "Sales",
+    "returns": "Returns",
+    "netSales": "Net sales"
   },
   "suppliers": {
     "title": "Suppliers",

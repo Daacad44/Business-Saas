@@ -1,5 +1,20 @@
 import { z } from "zod";
 
+/** An unknown timezone would make every date-based screen of that business fail. */
+const timezoneSchema = z
+  .string()
+  .trim()
+  .min(3)
+  .max(64)
+  .refine((value) => {
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: value });
+      return true;
+    } catch {
+      return false;
+    }
+  }, "Unknown timezone");
+
 export const businessTypeSchema = z.enum([
   "RETAIL",
   "WHOLESALE",
@@ -33,7 +48,7 @@ export const createBusinessSchema = z.object({
   phone: z.string().trim().min(7).max(32).optional(),
   email: z.string().trim().email().toLowerCase().optional(),
   currency: z.string().trim().length(3).default("USD"),
-  timezone: z.string().trim().min(3).max(64).default("Africa/Mogadishu"),
+  timezone: timezoneSchema.default("Africa/Mogadishu"),
   locale: z.enum(["en", "so"]).default("en"),
   branch: z.object({
     name: z.string().trim().min(2).max(120),
@@ -53,7 +68,7 @@ export const updateBusinessSchema = z.object({
   phone: z.string().trim().min(7).max(32).nullable().optional(),
   email: z.string().trim().email().toLowerCase().nullable().optional(),
   currency: z.string().trim().length(3).optional(),
-  timezone: z.string().trim().min(3).max(64).optional(),
+  timezone: timezoneSchema.optional(),
   locale: z.enum(["en", "so"]).optional(),
 });
 
@@ -125,10 +140,16 @@ export const acceptInvitationSchema = z.object({
 // PHASE 2 — INVENTORY
 // =====================================================================
 
-const money = () => z.number().finite().nonnegative();
-const positiveMoney = () => z.number().finite().positive();
-const quantity = () => z.number().finite().positive();
-const nonNegativeQuantity = () => z.number().finite().nonnegative();
+/**
+ * Limits match the database columns: money is Decimal(18,2), quantity is
+ * Decimal(18,3). Without them Postgres rounds silently (a payment of 0.001
+ * becomes a payment of 0.00) or fails on overflow.
+ */
+const MAX_AMOUNT = 9_999_999_999_999;
+const money = () => z.number().finite().nonnegative().max(MAX_AMOUNT).multipleOf(0.01);
+const positiveMoney = () => z.number().finite().positive().max(MAX_AMOUNT).multipleOf(0.01);
+const quantity = () => z.number().finite().positive().max(MAX_AMOUNT).multipleOf(0.001);
+const nonNegativeQuantity = () => z.number().finite().nonnegative().max(MAX_AMOUNT).multipleOf(0.001);
 
 export const createUnitSchema = z.object({
   name: z.string().trim().min(1).max(60),
@@ -217,7 +238,7 @@ export const createBatchSchema = z.object({
 export const stockAdjustmentItemSchema = z.object({
   productId: z.string().min(1),
   variantId: z.string().min(1).optional(),
-  quantityDelta: z.number().finite().refine((value) => value !== 0, "quantityDelta must not be zero"),
+  quantityDelta: z.number().finite().max(MAX_AMOUNT).min(-MAX_AMOUNT).multipleOf(0.001).refine((value) => value !== 0, "quantityDelta must not be zero"),
   unitCost: money().optional(),
 });
 

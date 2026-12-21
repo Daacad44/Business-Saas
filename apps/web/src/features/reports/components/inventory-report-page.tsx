@@ -22,7 +22,6 @@ import {
   useStockMovementSummary,
 } from "../hooks";
 import { REPORT_MAX_PAGE, REPORT_PAGE_SIZE_OPTIONS } from "../lib/constants";
-import { toRangeQuery } from "../lib/dates";
 import { reportUserFacingError } from "../lib/errors";
 import type { ExpiringBatchRow, InventoryValuationWarehouseRow, LowStockRow, SlowMovingRow, StockMovementTypeRow } from "../types";
 
@@ -30,8 +29,7 @@ export function InventoryReportPage() {
   const t = useTranslations("reports");
   const tc = useTranslations("common");
   const err = (error: unknown) => reportUserFacingError(error, tc("error"), tc("forbidden"), t("validationError"));
-  const { range, setRange: setRangeState, issue, isValid } = useReportDateRange();
-  const query = toRangeQuery(range);
+  const { range, query, setRange: setRangeState, issue, isValid } = useReportDateRange();
   const [tab, setTabState] = React.useState("valuation");
   const [warehouseId, setWarehouseIdState] = React.useState("");
   const { page, setPage, limit, setLimit } = useReportPaging();

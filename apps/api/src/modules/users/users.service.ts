@@ -53,7 +53,7 @@ export async function inviteUser(req: Request, res: Response) {
   }
 
   const pending = await prisma.invitation.findFirst({
-    where: { businessId: tenant.businessId, email: input.email, status: "PENDING" },
+    where: { businessId: tenant.businessId, email: input.email, status: "PENDING", expiresAt: { gt: new Date() } },
   });
   if (pending) {
     throw conflict("An invitation is already pending for this email");
@@ -98,7 +98,9 @@ export async function updateUser(req: Request, res: Response) {
   if (!membership) {
     throw notFound("Member not found");
   }
-  if (membership.role.slug === "owner" && membership.userId !== auth.userId) {
+  // Applies to the owner themself too: demoting or disabling the only owner
+  // would leave a business that nobody can administer.
+  if (membership.role.slug === "owner") {
     throw forbidden("Owner membership cannot be changed this way");
   }
   if (input.roleId) {

@@ -483,7 +483,8 @@
       "CARD": "Kaadhka",
       "CREDIT_NOTE": "Qoraal deyn",
       "OTHER": "Kale"
-    }
+    },
+    "reminderRecordedOnly": "Xusuusinta waa la diiwaangeliyay, laakiin macmiilka looma dirin: WhatsApp, SMS ama email weli lama habayn."
   },
   "reports": {
     "nav": {
@@ -556,7 +557,7 @@
     "emptySales": "Iib lama helin muddadan",
     "emptySalesDescription": "Ganacsi aan weli iibin wuxuu halkan ku arki doonaa eber. Isku day taariikh kale marka aad bilowdo iibka.",
     "profitTitle": "Faa'iidada",
-    "profitIntro": "Dakhliga laga jaray qiimaha alaabta, iyo boqolkiiba faa'iidada. Khasaaraha si cad ayaa loo calaamadeeyaa.",
+    "profitIntro": "Iibka oo aan canshuuri ku jirin, kadib qiimo-dhimista iyo alaabta la soo celiyay, laga jaray qiimaha alaabta. Khasaaraha si cad ayaa loo calaamadeeyaa.",
     "cogs": "Qiimaha alaabta",
     "margin": "Boqolkiiba faa'iidada",
     "profitOverTime": "Faa'iidada muddada",
@@ -654,7 +655,10 @@
       "CARD": "Kaadhka",
       "CREDIT_NOTE": "Qoraal deyn",
       "OTHER": "Kale"
-    }
+    },
+    "grossSales": "Iibka",
+    "returns": "Alaabta la soo celiyay",
+    "netSales": "Iibka saafiga ah"
   },
   "suppliers": {
     "title": "Alaab-bixiyayaasha",

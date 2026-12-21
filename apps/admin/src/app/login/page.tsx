@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 import { useForm } from "react-hook-form";
@@ -12,6 +13,7 @@ import { login } from "@/lib/auth";
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [serverError, setServerError] = React.useState<string | null>(null);
 
   const {
@@ -31,6 +33,8 @@ export default function AdminLoginPage() {
         setServerError("Access denied: Your account does not have Super Admin privileges.");
         return;
       }
+      queryClient.clear();
+      queryClient.setQueryData(["session"], payload);
       router.replace("/dashboard");
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Invalid credentials";

@@ -38,6 +38,17 @@ export interface FormatPercentOptions {
 }
 
 const DEFAULT_LOCALE = "en-US";
+
+/**
+ * The signed-in business's currency. Money is formatted in dozens of places
+ * that have no access to the business record, so the workspace sets it once
+ * (`getCurrentBusiness`, awaited by app-shell.tsx) before any page renders.
+ */
+let businessCurrency = "USD";
+
+export function setBusinessCurrency(currency: string | null | undefined) {
+  businessCurrency = currency?.trim().toUpperCase() || "USD";
+}
 const DECIMAL_PATTERN = /^(-)?(\d+)(?:\.(\d+))?$/;
 
 interface ParsedDecimal {
@@ -136,7 +147,7 @@ function getCurrencyLayout(
  * arithmetic. Accepts a `Decimal`-as-string or a plain number.
  */
 export function formatMoney(value: MoneyInput, options: FormatMoneyOptions = {}): string {
-  const { currency = "USD", locale = DEFAULT_LOCALE, minimumFractionDigits = 2, maximumFractionDigits = 2 } = options;
+  const { currency = businessCurrency, locale = DEFAULT_LOCALE, minimumFractionDigits = 2, maximumFractionDigits = 2 } = options;
   const parsed = parseDecimal(value);
   if (!parsed) return "—";
 

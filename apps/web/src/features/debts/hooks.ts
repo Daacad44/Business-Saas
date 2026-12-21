@@ -1,6 +1,6 @@
 import type { CreateDebtPaymentInput, RemindDebtInput } from "@daljir/validation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { getCurrentBusiness } from "@/lib/business";
 import * as debtsApi from "./api";
 
 export const debtKeys = {
@@ -44,7 +44,7 @@ export function useDebt(id: string) {
 export function useBusinessTimezone() {
   const query = useQuery({
     queryKey: ["business"],
-    queryFn: () => api<{ timezone: string }>("/businesses/current"),
+    queryFn: getCurrentBusiness,
     staleTime: 60_000,
   });
   const trimmed = query.data?.timezone?.trim();

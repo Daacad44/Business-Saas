@@ -46,10 +46,11 @@ export async function createRole(req: Request, res: Response) {
     throw conflict("A role with this name already exists");
   }
 
+  const permissionKeys = [...new Set(input.permissionKeys)];
   const permissions = await prisma.permission.findMany({
-    where: { key: { in: input.permissionKeys } },
+    where: { key: { in: permissionKeys } },
   });
-  if (permissions.length !== input.permissionKeys.length) {
+  if (permissions.length !== permissionKeys.length) {
     throw notFound("One or more permissions are invalid");
   }
 
@@ -101,6 +102,9 @@ export async function updateRole(req: Request, res: Response) {
       const permissions = await tx.permission.findMany({
         where: { key: { in: input.permissionKeys } },
       });
+      if (permissions.length !== new Set(input.permissionKeys).size) {
+        throw notFound("One or more permissions are invalid");
+      }
       await tx.rolePermission.deleteMany({ where: { roleId: role.id } });
       await tx.rolePermission.createMany({
         data: permissions.map((permission) => ({

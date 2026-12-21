@@ -4,6 +4,7 @@ import type { Request, Response } from "express";
 import { writeAudit } from "../../lib/audit.js";
 import { clientIp } from "../../lib/business-setup.js";
 import { conflict, forbidden, notFound } from "../../lib/errors.js";
+import { lockSupplier } from "../../lib/locks.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { recalculateSupplierBalance, toDecimal } from "./balance.service.js";
@@ -247,6 +248,7 @@ export async function createSupplierPayment(req: Request, res: Response) {
     if (!supplier) {
       throw notFound("Supplier not found");
     }
+    await lockSupplier(tx, supplier.id);
 
     const paymentAmount = toDecimal(input.amount);
     let targetPurchaseId: string | null = null;

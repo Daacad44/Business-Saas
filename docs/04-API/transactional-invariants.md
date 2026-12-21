@@ -104,6 +104,24 @@ Source: `apps/api/src/modules/sales/numbering.ts`,
   whole codebase is what prevents a lock-order-inversion deadlock between
   concurrent sales.
 
+### 2.3 Row locks and lock order
+
+Source: `apps/api/src/lib/locks.ts`, `lockStockLines` in `stock.service.ts`.
+
+- Payments and sales returns lock the `Invoice` row before reading what is
+  still due or already returned, so a double click cannot pay or refund twice.
+- `recalculateCustomerBalance`, `checkCreditEligibility` and
+  `recalculateSupplierBalance` lock the customer/supplier row before summing.
+- Every operation that moves several products locks all of its stock lines
+  first, in sorted order.
+- Order: invoice or purchase order → sequence number → stock lines (sorted) →
+  customer. In purchasing, the supplier comes before its purchases.
+
+### 2.4 Products with `trackStock = false`
+
+Sales, returns and goods receipts of these products write no `StockMovement`;
+the item row keeps `movementId = null`.
+
 ## 3. Cross-Tenant Access Convention (404, not 403)
 
 Source: `apps/api/src/modules/purchases/validators.ts` (explicit comment),

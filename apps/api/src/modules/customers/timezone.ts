@@ -15,6 +15,7 @@ export {
   dayBoundsInTimezone,
   debtStatusQueryWhere,
   dueTodayDebtWhere,
+  formatDateInTimezone,
   openOutstandingDebtWhere,
   overdueDebtWhere,
   startOfDayInTimezone,

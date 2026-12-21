@@ -1,5 +1,5 @@
 import { Prisma, type StockMovementType } from "@prisma/client";
-import { conflict } from "../../lib/errors.js";
+import { conflict, notFound } from "../../lib/errors.js";
 
 export type StockMovementInput = {
   businessId: string;
@@ -163,10 +163,61 @@ export async function assertSufficientStock(
   }
 }
 
+type StockLineKey = { businessId: string; warehouseId: string; productId: string; variantId?: string | null };
+
+/**
+ * Locks every stock line an operation will touch, in one global order,
+ * before the first movement. Without this, a sale of [A, B] and an
+ * adjustment of [B, A] each hold one line while waiting for the other and
+ * Postgres aborts one of them with "deadlock detected".
+ *
+ * Call it at the start of any operation that moves more than one line.
+ */
+export async function lockStockLines(tx: Prisma.TransactionClient, lines: StockLineKey[]) {
+  const unique = new Map(lines.map((line) => [stockLockKey(line), line]));
+  for (const key of [...unique.keys()].sort()) {
+    const line = unique.get(key)!;
+    await lockStockLine(tx, { ...line, variantId: line.variantId ?? null });
+  }
+}
+
+/** 404s unless every line's product, and its variant OF THAT PRODUCT, belongs to the business. */
+export async function assertStockItemsInBusiness(
+  tx: Prisma.TransactionClient,
+  businessId: string,
+  items: Array<{ productId: string; variantId?: string | null }>,
+) {
+  const products = await tx.product.findMany({
+    where: { businessId, id: { in: [...new Set(items.map((item) => item.productId))] } },
+    select: { id: true },
+  });
+  const productIds = new Set(products.map((product) => product.id));
+  const variantIds = [...new Set(items.map((item) => item.variantId).filter((id): id is string => Boolean(id)))];
+  const variants = variantIds.length
+    ? await tx.productVariant.findMany({
+        where: { businessId, id: { in: variantIds } },
+        select: { id: true, productId: true },
+      })
+    : [];
+  const productByVariant = new Map(variants.map((variant) => [variant.id, variant.productId]));
+  for (const item of items) {
+    if (!productIds.has(item.productId)) {
+      throw notFound(`Product ${item.productId} not found`);
+    }
+    if (item.variantId && productByVariant.get(item.variantId) !== item.productId) {
+      throw notFound(`Variant ${item.variantId} not found`);
+    }
+  }
+}
+
+function stockLockKey(key: StockLineKey) {
+  return `stock:${key.businessId}:${key.warehouseId}:${key.productId}:${key.variantId ?? "none"}`;
+}
+
 async function lockStockLine(
   tx: Prisma.TransactionClient,
   key: { businessId: string; warehouseId: string; productId: string; variantId: string | null },
 ) {
-  const lockKey = `stock:${key.businessId}:${key.warehouseId}:${key.productId}:${key.variantId ?? "none"}`;
+  const lockKey = stockLockKey(key);
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
 }

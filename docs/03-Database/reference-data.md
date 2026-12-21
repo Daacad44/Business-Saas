@@ -65,6 +65,10 @@ Read from `packages/database/src/` (not guessed):
 2. Set `DATABASE_URL` and `DATABASE_URL_DIRECT` to the target database.
 3. `pnpm --filter @daljir/database generate`
 4. `pnpm db:migrate:deploy` (schema + permission catalog). Do **not** run `pnpm db:seed` or `pnpm db:seed:demo`.
+   Build the web and admin images with the build argument `API_ORIGIN`
+   (Coolify: mark the variable as available at build time). Next.js fixes the
+   `/api/v1` proxy target during the build; a runtime value is ignored. Prefer
+   the API's internal address, e.g. `http://<api-container>:4000`.
 5. Start API replicas. Each replica re-runs the sync under the advisory lock; a failure prevents that replica from serving traffic.
 6. Smoke: `GET /health` → 200, then register → onboard → a permission-gated route (for example `GET /api/v1/sales`) → 2xx.
 

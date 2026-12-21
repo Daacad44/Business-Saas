@@ -6,7 +6,8 @@ import {
 import type { Request, Response } from "express";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
-import { averageStr, moneyStr, qtyStr, sumMoney } from "./lib/decimal.js";
+import { resolveBusinessTimezone } from "../customers/timezone.js";
+import { averageStr, moneyStr, qtyStr, subtractMoney, sumMoney } from "./lib/decimal.js";
 import { resolveRange } from "./lib/date-range.js";
 import { paginate, paginationMeta } from "./lib/pagination.js";
 import { salesTimeSeries } from "./lib/raw.js";
@@ -28,18 +29,32 @@ export async function getSalesReport(req: Request, res: Response) {
     ...(query.customerId ? { customerId: query.customerId } : {}),
   };
 
-  const [totals, buckets] = await Promise.all([
+  const timeZone = await resolveBusinessTimezone(tenant.businessId);
+  const [totals, returns, buckets] = await Promise.all([
     prisma.sale.aggregate({
       where,
       _sum: { totalAmount: true, discountAmount: true, taxAmount: true },
       _count: true,
       _avg: { totalAmount: true },
     }),
+    prisma.salesReturn.aggregate({
+      where: {
+        businessId: tenant.businessId,
+        status: "COMPLETED",
+        returnedAt: { gte: start, lt: end },
+        sale: {
+          ...(query.branchId ? { branchId: query.branchId } : {}),
+          ...(query.customerId ? { customerId: query.customerId } : {}),
+        },
+      },
+      _sum: { totalAmount: true },
+    }),
     salesTimeSeries({
       businessId: tenant.businessId,
       start,
       end,
       groupBy: query.groupBy,
+      timeZone,
       branchId: query.branchId,
       customerId: query.customerId,
     }),
@@ -49,6 +64,8 @@ export async function getSalesReport(req: Request, res: Response) {
     range: { startDate: start.toISOString(), endDate: end.toISOString(), groupBy: query.groupBy },
     totals: {
       revenue: moneyStr(totals._sum.totalAmount),
+      returns: moneyStr(returns._sum.totalAmount),
+      netRevenue: moneyStr(subtractMoney(totals._sum.totalAmount, returns._sum.totalAmount)),
       discount: moneyStr(totals._sum.discountAmount),
       tax: moneyStr(totals._sum.taxAmount),
       transactionCount: totals._count,

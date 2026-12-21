@@ -35,9 +35,13 @@ export type CartPreview = {
 
 const HUNDRED = mustParseDecimal("100");
 
+function toCents(value: DecimalValue): DecimalValue {
+  return mustParseDecimal(toFixed(value, 2));
+}
+
 /**
  * Mirrors `apps/api/src/modules/sales/sales.service.ts` line + sale totals.
- * Money strings are 2-decimal, round-half-up — the same as Prisma `toFixed(2)`.
+ * Every line amount is rounded to the cent before it is summed, exactly as the API does.
  */
 export function previewCartTotals(
   lines: CartLinePreviewInput[],
@@ -54,10 +58,10 @@ export function previewCartTotals(
     const unitPrice = mustParseDecimal(line.unitPrice);
     const quantity = mustParseDecimal(line.quantity);
     const taxRate = mustParseDecimal(line.taxRate);
-    const rawSubtotal = multiply(unitPrice, quantity);
-    const discount = clamp(mustParseDecimal(line.discountAmount), ZERO, rawSubtotal);
+    const rawSubtotal = toCents(multiply(unitPrice, quantity));
+    const discount = clamp(toCents(mustParseDecimal(line.discountAmount)), ZERO, rawSubtotal);
     const taxable = subtract(rawSubtotal, discount);
-    const tax = divide(multiply(taxable, taxRate), HUNDRED);
+    const tax = toCents(divide(multiply(taxable, taxRate), HUNDRED));
     const total = add(taxable, tax);
     linePreviews.push({ rawSubtotal, discount, tax, total });
   }
@@ -67,7 +71,7 @@ export function previewCartTotals(
   const itemTaxTotal = linePreviews.reduce((sum, line) => add(sum, line.tax), ZERO);
   const remainingAfterItemDiscount = subtract(subtotal, itemDiscountTotal);
   const additionalDiscount = clamp(
-    mustParseDecimal(orderDiscountAmount),
+    toCents(mustParseDecimal(orderDiscountAmount)),
     ZERO,
     isNegative(remainingAfterItemDiscount) ? ZERO : remainingAfterItemDiscount,
   );

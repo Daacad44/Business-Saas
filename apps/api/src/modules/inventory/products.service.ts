@@ -6,7 +6,7 @@ import { clientIp } from "../../lib/business-setup.js";
 import { conflict, forbidden, notFound } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
-import { paginationParams, serializeProduct } from "./mappers.js";
+import { canSeeCosts, paginationParams, serializeProduct, withoutCost } from "./mappers.js";
 
 function assertTenant(req: Request) {
   if (!req.tenant || !req.auth) {
@@ -53,7 +53,8 @@ export async function listProducts(req: Request, res: Response) {
     }),
   ]);
 
-  return sendData(res, products.map(serializeProduct), 200, {
+  const rows = products.map(serializeProduct);
+  return sendData(res, canSeeCosts(req) ? rows : rows.map(withoutCost), 200, {
     page,
     pageSize,
     total,
@@ -69,7 +70,8 @@ export async function getProduct(req: Request, res: Response) {
   if (!product) {
     throw notFound("Product not found");
   }
-  return sendData(res, serializeProduct(product));
+  const row = serializeProduct(product);
+  return sendData(res, canSeeCosts(req) ? row : withoutCost(row));
 }
 
 export async function createProduct(req: Request, res: Response) {

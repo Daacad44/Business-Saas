@@ -78,6 +78,12 @@ export function startOfDayInTimezone(date: Date, timeZone: string): Date {
   return new Date(localMidnightUTC - offset);
 }
 
+/** `YYYY-MM-DD` of `date` as seen on a calendar in `timeZone`. Never use `toISOString().slice(0, 10)` for a due date. */
+export function formatDateInTimezone(date: Date, timeZone: string): string {
+  const local = new Date(date.getTime() + timezoneOffsetMs(date, timeZone));
+  return local.toISOString().slice(0, 10);
+}
+
 /** `[start, end)` bounds of the calendar day containing `date`, in `timeZone`. */
 export function dayBoundsInTimezone(date: Date, timeZone: string): { start: Date; end: Date } {
   const start = startOfDayInTimezone(date, timeZone);

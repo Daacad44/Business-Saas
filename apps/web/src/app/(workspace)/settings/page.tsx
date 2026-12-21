@@ -6,19 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, FieldError, Input, Label } from "@/components/ui/form";
 import { api, ApiError } from "@/lib/api";
-
-type Business = {
-  id: string;
-  name: string;
-  type: string;
-  currency: string;
-  timezone: string;
-  settings: {
-    lowStockAlerts: boolean;
-    quietHoursStart: string | null;
-    quietHoursEnd: string | null;
-  } | null;
-};
+import { getCurrentBusiness } from "@/lib/business";
 
 export default function SettingsPage() {
   const t = useTranslations("settings");
@@ -28,7 +16,7 @@ export default function SettingsPage() {
 
   const business = useQuery({
     queryKey: ["business"],
-    queryFn: () => api<Business>("/businesses/current"),
+    queryFn: getCurrentBusiness,
   });
 
   const mutation = useMutation({

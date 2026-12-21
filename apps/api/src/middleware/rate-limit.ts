@@ -3,7 +3,10 @@ import { env } from "../lib/env.js";
 
 export const authRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: env.NODE_ENV === "test" ? 1000 : 20,
+  max: env.NODE_ENV === "test" ? 1000 : env.AUTH_RATE_LIMIT_MAX,
+  // Only failures count, so a shop whose staff share one IP address can all
+  // sign in at opening time without locking each other out.
+  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
   message: {

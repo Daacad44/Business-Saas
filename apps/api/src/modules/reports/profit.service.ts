@@ -1,6 +1,7 @@
 import { reportProfitByProductQuerySchema, reportProfitQuerySchema } from "@daljir/validation";
 import type { Request, Response } from "express";
 import { sendData } from "../../lib/response.js";
+import { resolveBusinessTimezone } from "../customers/timezone.js";
 import { moneyStr, percentStr, qtyStr, subtractMoney, sumMoney } from "./lib/decimal.js";
 import { resolveRange } from "./lib/date-range.js";
 import { paginate, paginationMeta } from "./lib/pagination.js";
@@ -15,7 +16,14 @@ export async function getProfitReport(req: Request, res: Response) {
   const query = parseReportQuery(reportProfitQuerySchema, req.query);
   const { start, end } = resolveRange(query.startDate, query.endDate, DEFAULT_RANGE_DAYS);
 
-  const buckets = await profitTimeSeries({ businessId: tenant.businessId, start, end, groupBy: query.groupBy });
+  const timeZone = await resolveBusinessTimezone(tenant.businessId);
+  const buckets = await profitTimeSeries({
+    businessId: tenant.businessId,
+    start,
+    end,
+    groupBy: query.groupBy,
+    timeZone,
+  });
 
   const totalRevenue = sumMoney(buckets.map((b) => b.revenue));
   const totalCost = sumMoney(buckets.map((b) => b.cost));

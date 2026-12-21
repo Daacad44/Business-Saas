@@ -1,6 +1,15 @@
 import type { Prisma } from "@prisma/client";
 import type { Request } from "express";
 
+/** Cost prices reveal margins, so only roles with `inventory.read` receive them. */
+export function canSeeCosts(req: Request): boolean {
+  return Boolean(req.tenant?.permissions.includes("inventory.read"));
+}
+
+export function withoutCost<T extends { costPrice: string | null }>(row: T): T {
+  return { ...row, costPrice: null };
+}
+
 type DecimalLike = Prisma.Decimal | null | undefined;
 
 /**

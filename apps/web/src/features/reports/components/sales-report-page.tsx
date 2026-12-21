@@ -7,7 +7,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { SelectField } from "@/components/ui/form-field";
 import { StatCard } from "@/components/ui/stat-card";
 import { TabPanel, Tabs } from "@/components/ui/tabs";
-import { formatDate, formatMoney, formatQuantity } from "@/lib/format";
+import { formatMoney, formatQuantity } from "@/lib/format";
 import { DateRangeBar, LimitSelect, useReportDateRange, useReportPaging } from "./date-range-bar";
 import { ExportCsvButton } from "./export-button";
 import { ChartSkeleton, QueryPanel, ReportSectionSkeleton } from "./query-panel";
@@ -21,7 +21,6 @@ import {
   useTopProducts,
 } from "../hooks";
 import { REPORT_DEFAULT_TOP_N, REPORT_MAX_PAGE, REPORT_PAGE_SIZE_OPTIONS, REPORT_TOP_N_OPTIONS } from "../lib/constants";
-import { toRangeQuery } from "../lib/dates";
 import { reportUserFacingError } from "../lib/errors";
 import type {
   SalesByBranchRow,
@@ -40,8 +39,7 @@ function useReportError() {
 export function SalesReportPage() {
   const t = useTranslations("reports");
   const err = useReportError();
-  const { range, setRange: setRangeState, groupBy, setGroupBy: setGroupByState, issue, isValid } = useReportDateRange();
-  const query = toRangeQuery(range);
+  const { range, query, bucketLabel, setRange: setRangeState, groupBy, setGroupBy: setGroupByState, issue, isValid } = useReportDateRange();
   const [tab, setTabState] = React.useState("branch");
   const { page, setPage, limit, setLimit } = useReportPaging();
   const [topN, setTopN] = React.useState(REPORT_DEFAULT_TOP_N);
@@ -119,10 +117,12 @@ export function SalesReportPage() {
           isError={sales.isError}
           error={sales.isError ? err(sales.error) : undefined}
           onRetry={() => sales.refetch()}
-          skeleton={<ReportSectionSkeleton cards={5} />}
+          skeleton={<ReportSectionSkeleton cards={7} />}
         >
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <StatCard label={t("revenue")} value={formatMoney(sales.data?.totals.revenue ?? "0.00")} />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard label={t("grossSales")} value={formatMoney(sales.data?.totals.revenue ?? "0.00")} />
+            <StatCard label={t("returns")} value={formatMoney(sales.data?.totals.returns ?? "0.00")} />
+            <StatCard label={t("netSales")} value={formatMoney(sales.data?.totals.netRevenue ?? "0.00")} />
             <StatCard label={t("transactions")} value={sales.data?.totals.transactionCount ?? 0} />
             <StatCard label={t("averageBasket")} value={formatMoney(sales.data?.totals.averageBasketValue ?? "0.00")} />
             <StatCard label={t("discount")} value={formatMoney(sales.data?.totals.discount ?? "0.00")} />
@@ -152,7 +152,7 @@ export function SalesReportPage() {
               emptyLabel={t("emptySales")}
               data={(sales.data?.breakdown ?? []).map((bucket) => ({
                 id: bucket.period,
-                label: formatDate(bucket.period),
+                label: bucketLabel(bucket.period),
                 value: bucket.revenue,
                 formatted: formatMoney(bucket.revenue),
               }))}

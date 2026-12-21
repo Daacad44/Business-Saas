@@ -1,3 +1,4 @@
+import { formatDateInTimezone } from "@daljir/automation";
 import { formatMoney, renderTemplate } from "@daljir/notifications";
 import type { AutomationAction, AutomationRule, AutomationTrigger, CustomerDebt, NotificationChannel } from "@prisma/client";
 import { prisma } from "../../lib/prisma.js";
@@ -30,10 +31,8 @@ function actionChannel(type: AutomationAction["type"]): NotificationChannel | nu
   }
 }
 
-function defaultMessage(debt: CustomerDebt, customerName: string) {
-  return `Hello ${customerName}, your payment of ${formatMoney(debt.outstandingAmount)} is due on ${debt.dueDate
-    .toISOString()
-    .slice(0, 10)}.`;
+function defaultMessage(debt: CustomerDebt, customerName: string, dueDate: string) {
+  return `Hello ${customerName}, your payment of ${formatMoney(debt.outstandingAmount)} is due on ${dueDate}.`;
 }
 
 function isUniqueConstraintError(error: unknown): boolean {
@@ -95,8 +94,10 @@ export async function processTriggerMatch(params: {
 
   const [customer, business] = await Promise.all([
     prisma.customer.findFirst({ where: { id: debt.customerId, businessId } }),
-    prisma.business.findUnique({ where: { id: businessId }, select: { name: true } }),
+    prisma.business.findUnique({ where: { id: businessId }, select: { name: true, timezone: true } }),
   ]);
+  // The due date as the business and its customer read it, not the UTC date.
+  const dueDate = formatDateInTimezone(debt.dueDate, business?.timezone ?? "UTC");
 
   const notificationIds: string[] = [];
   let hadFailure = false;
@@ -109,7 +110,7 @@ export async function processTriggerMatch(params: {
       continue;
     }
 
-    const to = channel === "EMAIL" ? customer?.email : customer?.phone;
+    const to = channel === "IN_APP" ? "in-app" : channel === "EMAIL" ? customer?.email : customer?.phone;
     if (!to) {
       hadFailure = true;
       continue;
@@ -122,11 +123,11 @@ export async function processTriggerMatch(params: {
     const variables = {
       customerName: customer?.fullName ?? "Customer",
       amountDue: debt.outstandingAmount,
-      dueDate: debt.dueDate,
+      dueDate,
       businessName: business?.name ?? "",
     };
 
-    const content = template ? renderTemplate(template.body, variables) : defaultMessage(debt, variables.customerName);
+    const content = template ? renderTemplate(template.body, variables) : defaultMessage(debt, variables.customerName, dueDate);
     const subject = template?.subject ? renderTemplate(template.subject, variables) : null;
 
     const result = await dispatchNotification({

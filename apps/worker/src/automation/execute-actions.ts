@@ -1,3 +1,4 @@
+import { formatDateInTimezone } from "@daljir/automation";
 import { formatMoney, renderTemplate } from "@daljir/notifications";
 import type { AutomationAction, CustomerDebt, NotificationChannel, Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
@@ -25,10 +26,8 @@ function actionChannel(type: AutomationAction["type"]): NotificationChannel | nu
   }
 }
 
-function defaultDebtMessage(debt: CustomerDebt, customerName: string) {
-  return `Hello ${customerName}, your payment of ${formatMoney(debt.outstandingAmount)} is due on ${debt.dueDate
-    .toISOString()
-    .slice(0, 10)}.`;
+function defaultDebtMessage(debt: CustomerDebt, customerName: string, dueDate: string) {
+  return `Hello ${customerName}, your payment of ${formatMoney(debt.outstandingAmount)} is due on ${dueDate}.`;
 }
 
 function defaultLowStockMessage(productLabel: string, quantity: Prisma.Decimal, threshold: Prisma.Decimal) {
@@ -52,8 +51,10 @@ async function executeDebtActions(
 
   const [customer, business] = await Promise.all([
     prisma.customer.findFirst({ where: { id: debt.customerId, businessId } }),
-    prisma.business.findUnique({ where: { id: businessId }, select: { name: true } }),
+    prisma.business.findUnique({ where: { id: businessId }, select: { name: true, timezone: true } }),
   ]);
+  // The due date as the business and its customer read it, not the UTC date.
+  const dueDate = formatDateInTimezone(debt.dueDate, business?.timezone ?? "UTC");
 
   const notificationIds: string[] = [];
   let hadFailure = false;
@@ -62,7 +63,7 @@ async function executeDebtActions(
     const channel = actionChannel(action.type);
     if (!channel) continue;
 
-    const to = channel === "EMAIL" ? customer?.email : customer?.phone;
+    const to = channel === "IN_APP" ? "in-app" : channel === "EMAIL" ? customer?.email : customer?.phone;
     if (!to) {
       logger.warn("Skipping action: customer has no recipient for channel", { ...logContext, channel });
       hadFailure = true;
@@ -76,11 +77,11 @@ async function executeDebtActions(
     const variables = {
       customerName: customer?.fullName ?? "Customer",
       amountDue: debt.outstandingAmount,
-      dueDate: debt.dueDate,
+      dueDate,
       businessName: business?.name ?? "",
     };
 
-    const content = template ? renderTemplate(template.body, variables) : defaultDebtMessage(debt, variables.customerName);
+    const content = template ? renderTemplate(template.body, variables) : defaultDebtMessage(debt, variables.customerName, dueDate);
     const subject = template?.subject ? renderTemplate(template.subject, variables) : null;
 
     const result = await dispatchNotification({
@@ -164,7 +165,7 @@ async function executeLowStockActions(
     const channel = actionChannel(action.type);
     if (!channel) continue;
 
-    const to = channel === "EMAIL" ? business?.email : business?.phone;
+    const to = channel === "IN_APP" ? "in-app" : channel === "EMAIL" ? business?.email : business?.phone;
     if (!to) {
       logger.warn("Skipping action: business has no recipient for channel", { ...logContext, channel });
       hadFailure = true;
@@ -273,6 +274,14 @@ export async function executeActions(executionId: string): Promise<ExecuteAction
   const logContext = { businessId, ruleId: rule.id, executionId };
 
   if (execution.debt) {
+    // The customer may have paid between the scan and this job.
+    if (execution.debt.outstandingAmount.lte(0)) {
+      await prisma.automationExecution.update({
+        where: { id: executionId },
+        data: { status: "SKIPPED", error: "Debt was settled before the reminder was sent", executedAt: new Date() },
+      });
+      return { status: "SKIPPED", notificationIds: [] };
+    }
     return executeDebtActions(
       { id: execution.id, businessId, rule, debt: execution.debt },
       { ...logContext, debtId: execution.debt.id },

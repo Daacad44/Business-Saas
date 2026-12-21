@@ -62,6 +62,13 @@ export async function requireTenant(req: Request, res: Response, next: NextFunct
   }
 }
 
+/** Passes when the member holds at least ONE of `keys`. */
+export function requireAnyPermission(...keys: PermissionKey[]) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    next(keys.some((key) => req.tenant?.permissions.includes(key)) ? undefined : forbidden());
+  };
+}
+
 export function requirePermission(...keys: PermissionKey[]) {
   return (req: Request, _res: Response, next: NextFunction) => {
     if (!req.tenant) {

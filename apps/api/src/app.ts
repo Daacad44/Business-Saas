@@ -3,7 +3,7 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import { env } from "./lib/env.js";
-import { forbidden } from "./lib/errors.js";
+import { forbidden, notFound } from "./lib/errors.js";
 import { sendData } from "./lib/response.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
@@ -37,7 +37,7 @@ import { suppliersRouter } from "./modules/purchases/suppliers.routes.js";
 
 export function createApp() {
   const app = express();
-  app.set("trust proxy", 1);
+  app.set("trust proxy", env.TRUST_PROXY_HOPS);
   app.use(helmet());
   const allowedOrigins = new Set([env.WEB_ORIGIN, env.ADMIN_ORIGIN]);
   app.use(
@@ -90,6 +90,7 @@ export function createApp() {
   app.use("/api/v1/automation", automationRouter);
   app.use("/api/v1/notifications", notificationsRouter);
 
+  app.use((_req, _res, next) => next(notFound("Route not found")));
   app.use(errorHandler);
   return app;
 }

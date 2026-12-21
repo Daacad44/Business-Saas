@@ -15,19 +15,62 @@ interface ApiEnvelope<T> {
   meta?: Record<string, unknown>;
 }
 
+/** Endpoints where a 401 means "wrong credentials" or "really signed out", so refreshing makes no sense. */
+const NO_REFRESH = new Set(["/auth/login", "/auth/register", "/auth/logout", "/auth/refresh"]);
+
+let refreshInFlight: Promise<boolean> | null = null;
+
+async function postRefresh(): Promise<boolean> {
+  try {
+    const res = await fetch("/api/v1/auth/refresh", { method: "POST", credentials: "include" });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The access cookie lives 15 minutes; the refresh cookie lives for days. This
+ * exchanges the second for a new first, so nobody is thrown out mid-sale.
+ *
+ * A refresh token works once. Parallel requests in this tab share one call,
+ * and the Web Lock makes other tabs wait their turn instead of spending the
+ * same token at the same moment.
+ */
+function refreshSession(): Promise<boolean> {
+  if (refreshInFlight) return refreshInFlight;
+  const run = async () => {
+    if (typeof navigator !== "undefined" && navigator.locks) {
+      return await navigator.locks.request("daljir-session-refresh", postRefresh);
+    }
+    return postRefresh();
+  };
+  const current = run().finally(() => {
+    refreshInFlight = null;
+  });
+  refreshInFlight = current;
+  return current;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<ApiEnvelope<T>> {
   const headers = new Headers(init?.headers);
   if (init?.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(`/api/v1${path}`, {
-    ...init,
-    credentials: "include",
-    headers,
-  });
+  const send = () => fetch(`/api/v1${path}`, { ...init, credentials: "include", headers });
 
-  const json = (await res.json()) as ApiEnvelope<T>;
+  let res = await send();
+  if (res.status === 401 && !NO_REFRESH.has(path) && (await refreshSession())) {
+    // A 401 is raised before any handler runs, so repeating a POST is safe here.
+    res = await send();
+  }
+
+  // A proxy answers with HTML while the API restarts; do not let that surface as a JSON syntax error.
+  const json = (await res.json().catch(() => null)) as ApiEnvelope<T> | null;
+  if (!json) {
+    throw new ApiError("SERVICE_UNAVAILABLE", "The server is not responding. Please try again.", res.status);
+  }
 
   if (!res.ok || json.error) {
     throw new ApiError(

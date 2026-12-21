@@ -4,7 +4,8 @@ import type { Request, Response } from "express";
 import { writeAudit } from "../../lib/audit.js";
 import { clientIp } from "../../lib/business-setup.js";
 import { conflict, forbidden, notFound } from "../../lib/errors.js";
-import { applyStockMovement } from "../inventory/stock.service.js";
+import { lockPurchaseOrder } from "../../lib/locks.js";
+import { applyStockMovement, lockStockLines } from "../inventory/stock.service.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { recalculateSupplierBalance } from "./balance.service.js";
@@ -109,6 +110,7 @@ export async function createPurchase(req: Request, res: Response) {
 
     let linkedOrder = null;
     if (input.purchaseOrderId) {
+      await lockPurchaseOrder(tx, input.purchaseOrderId);
       linkedOrder = await tx.purchaseOrder.findFirst({
         where: { id: input.purchaseOrderId, businessId: tenant.businessId },
         include: { items: true },
@@ -128,18 +130,26 @@ export async function createPurchase(req: Request, res: Response) {
     const lines: Array<{
       productId: string;
       variantId: string | null;
+      trackStock: boolean;
       quantity: Prisma.Decimal;
       unitCost: Prisma.Decimal;
       totalCost: Prisma.Decimal;
     }> = [];
 
     for (const item of input.items) {
-      await assertProductInBusiness(tx, tenant.businessId, item.productId, item.variantId ?? null);
+      const { product } = await assertProductInBusiness(tx, tenant.businessId, item.productId, item.variantId ?? null);
       const quantity = new Prisma.Decimal(item.quantity);
       const unitCost = new Prisma.Decimal(item.unitCost);
-      const totalCost = quantity.times(unitCost);
+      const totalCost = quantity.times(unitCost).toDecimalPlaces(2);
       subtotal = subtotal.plus(totalCost);
-      lines.push({ productId: item.productId, variantId: item.variantId ?? null, quantity, unitCost, totalCost });
+      lines.push({
+        productId: item.productId,
+        variantId: item.variantId ?? null,
+        trackStock: product.trackStock,
+        quantity,
+        unitCost,
+        totalCost,
+      });
     }
 
     const taxAmount = new Prisma.Decimal(0);
@@ -170,6 +180,18 @@ export async function createPurchase(req: Request, res: Response) {
       },
     });
 
+    await lockStockLines(
+      tx,
+      lines
+        .filter((line) => line.trackStock)
+        .map((line) => ({
+          businessId: tenant.businessId,
+          warehouseId: input.warehouseId,
+          productId: line.productId,
+          variantId: line.variantId,
+        })),
+    );
+
     const createdItems = [];
     for (const line of lines) {
       const priorAgg = await tx.stockLevel.aggregate({
@@ -178,7 +200,8 @@ export async function createPurchase(req: Request, res: Response) {
       });
       const priorQty = priorAgg._sum.quantity ?? new Prisma.Decimal(0);
 
-      const movement = await applyStockMovement(tx, {
+      // Products that do not track stock (services, airtime, ...) never enter the ledger.
+      const movement = !line.trackStock ? null : await applyStockMovement(tx, {
         businessId: tenant.businessId,
         warehouseId: input.warehouseId,
         productId: line.productId,
@@ -200,7 +223,7 @@ export async function createPurchase(req: Request, res: Response) {
           quantity: line.quantity,
           unitCost: line.unitCost,
           totalCost: line.totalCost,
-          movementId: movement.id,
+          movementId: movement?.id ?? null,
         },
       });
       createdItems.push(purchaseItem);

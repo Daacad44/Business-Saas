@@ -7,7 +7,7 @@ import { conflict, notFound } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { checkCreditEligibility, recalculateCustomerBalance } from "../customers/credit.service.js";
-import { applyStockMovement, assertSufficientStock } from "../inventory/stock.service.js";
+import { applyStockMovement, assertSufficientStock, lockStockLines } from "../inventory/stock.service.js";
 import { assertTenant, clampDecimal, findSaleOr404, toDecimal, ZERO } from "./helpers.js";
 import { nextSequenceNumber } from "./numbering.js";
 import { parsePagination, paginationMeta } from "./pagination.js";
@@ -30,11 +30,16 @@ import { money, serializeDebt, serializeInvoice, serializePayment, serializeSale
  * are rejected, but the values are not trusted). Per-line `discountAmount`
  * is treated as a legitimate cashier-applied discount and is clamped to the
  * line subtotal so it can never make a line negative.
+ *
+ * ROUNDING: every line amount is rounded to the cent BEFORE it is summed, so
+ * the sale total always equals the sum of the lines printed on the receipt
+ * and the invoice/debt can be settled to exactly 0.00.
  */
 
 type ResolvedLine = {
   productId: string;
   variantId: string | null;
+  trackStock: boolean;
   quantity: Prisma.Decimal;
   unitPrice: Prisma.Decimal;
   costPrice: Prisma.Decimal;
@@ -57,12 +62,18 @@ export async function createSale(req: Request, res: Response) {
     if (!branch) {
       throw notFound("Branch not found");
     }
+    if (branch.status !== "ACTIVE") {
+      throw conflict("This branch is archived and cannot record sales");
+    }
 
     const warehouse = await tx.warehouse.findFirst({
       where: { id: input.warehouseId, businessId: tenant.businessId, branchId: branch.id },
     });
     if (!warehouse) {
       throw notFound("Warehouse not found");
+    }
+    if (warehouse.status !== "ACTIVE") {
+      throw conflict("This warehouse is archived and cannot record sales");
     }
 
     let customer: { id: string } | null = null;
@@ -85,15 +96,22 @@ export async function createSale(req: Request, res: Response) {
       if (!product) {
         throw notFound("Product not found");
       }
+      if (product.status !== "ACTIVE") {
+        throw conflict(`Product ${product.name} is archived and cannot be sold`);
+      }
 
-      let variant: { id: string; sellingPrice: Prisma.Decimal; costPrice: Prisma.Decimal } | null = null;
+      let variant: { id: string; sellingPrice: Prisma.Decimal; costPrice: Prisma.Decimal; status: string; name: string } | null =
+        null;
       if (item.variantId) {
         variant = await tx.productVariant.findFirst({
           where: { id: item.variantId, businessId: tenant.businessId, productId: product.id },
-          select: { id: true, sellingPrice: true, costPrice: true },
+          select: { id: true, sellingPrice: true, costPrice: true, status: true, name: true },
         });
         if (!variant) {
           throw notFound("Product variant not found");
+        }
+        if (variant.status !== "ACTIVE") {
+          throw conflict(`Variant ${variant.name} is archived and cannot be sold`);
         }
       }
 
@@ -102,15 +120,20 @@ export async function createSale(req: Request, res: Response) {
       const costPrice = variant ? toDecimal(variant.costPrice) : toDecimal(product.costPrice);
       const taxRate = toDecimal(product.taxRate);
 
-      const rawLineSubtotal = unitPrice.times(quantity);
-      const discountAmount = clampDecimal(toDecimal(item.discountAmount ?? 0), ZERO, rawLineSubtotal);
+      const rawLineSubtotal = unitPrice.times(quantity).toDecimalPlaces(2);
+      const discountAmount = clampDecimal(
+        toDecimal(item.discountAmount ?? 0).toDecimalPlaces(2),
+        ZERO,
+        rawLineSubtotal,
+      );
       const taxableAmount = rawLineSubtotal.minus(discountAmount);
-      const lineTax = taxableAmount.times(taxRate).dividedBy(100);
+      const lineTax = taxableAmount.times(taxRate).dividedBy(100).toDecimalPlaces(2);
       const lineTotal = taxableAmount.plus(lineTax);
 
       lines.push({
         productId: product.id,
         variantId: variant?.id ?? null,
+        trackStock: product.trackStock,
         quantity,
         unitPrice,
         costPrice,
@@ -127,7 +150,11 @@ export async function createSale(req: Request, res: Response) {
     const itemDiscountTotal = lines.reduce((sum, line) => sum.plus(line.discountAmount), ZERO);
     const itemTaxTotal = lines.reduce((sum, line) => sum.plus(line.lineTax), ZERO);
     const remainingAfterItemDiscount = subtotal.minus(itemDiscountTotal);
-    const additionalDiscount = clampDecimal(toDecimal(input.discountAmount ?? 0), ZERO, remainingAfterItemDiscount);
+    const additionalDiscount = clampDecimal(
+      toDecimal(input.discountAmount ?? 0).toDecimalPlaces(2),
+      ZERO,
+      remainingAfterItemDiscount,
+    );
     const totalDiscount = itemDiscountTotal.plus(additionalDiscount);
     const totalAmount = subtotal.minus(totalDiscount).plus(itemTaxTotal);
 
@@ -153,28 +180,46 @@ export async function createSale(req: Request, res: Response) {
     });
 
     // ---- 5. Stock movements + sale items (never sell stock without a ledger row) ----
+    // Products with `trackStock = false` (services, airtime, ...) have no stock to
+    // check or move; their line is saved with `movementId = null`.
+    await lockStockLines(
+      tx,
+      lines
+        .filter((line) => line.trackStock)
+        .map((line) => ({
+          businessId: tenant.businessId,
+          warehouseId: warehouse.id,
+          productId: line.productId,
+          variantId: line.variantId,
+        })),
+    );
+
     const createdItems = [];
     for (const line of lines) {
-      await assertSufficientStock(tx, {
-        businessId: tenant.businessId,
-        warehouseId: warehouse.id,
-        productId: line.productId,
-        variantId: line.variantId,
-        quantity: line.quantity,
-      });
+      let movementId: string | null = null;
+      if (line.trackStock) {
+        await assertSufficientStock(tx, {
+          businessId: tenant.businessId,
+          warehouseId: warehouse.id,
+          productId: line.productId,
+          variantId: line.variantId,
+          quantity: line.quantity,
+        });
 
-      const movement = await applyStockMovement(tx, {
-        businessId: tenant.businessId,
-        warehouseId: warehouse.id,
-        productId: line.productId,
-        variantId: line.variantId,
-        type: "SALE_OUT",
-        quantity: line.quantity.negated(),
-        unitCost: line.costPrice,
-        referenceType: "SALE",
-        referenceId: sale.id,
-        createdById: auth.userId,
-      });
+        const movement = await applyStockMovement(tx, {
+          businessId: tenant.businessId,
+          warehouseId: warehouse.id,
+          productId: line.productId,
+          variantId: line.variantId,
+          type: "SALE_OUT",
+          quantity: line.quantity.negated(),
+          unitCost: line.costPrice,
+          referenceType: "SALE",
+          referenceId: sale.id,
+          createdById: auth.userId,
+        });
+        movementId = movement.id;
+      }
 
       const saleItem = await tx.saleItem.create({
         data: {
@@ -188,7 +233,7 @@ export async function createSale(req: Request, res: Response) {
           taxAmount: line.lineTax,
           totalAmount: line.lineTotal,
           costPriceSnapshot: line.costPrice,
-          movementId: movement.id,
+          movementId,
         },
       });
       createdItems.push(saleItem);

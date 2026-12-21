@@ -1,12 +1,14 @@
 import { createDebtPaymentSchema, listDebtsQuerySchema, remindDebtSchema } from "@daljir/validation";
-import type { DebtStatus, InvoiceStatus } from "@prisma/client";
+import type { DebtStatus, InvoiceStatus, NotificationChannel } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import type { Request, Response } from "express";
 import { writeAudit } from "../../lib/audit.js";
 import { clientIp } from "../../lib/business-setup.js";
-import { conflict, forbidden, notFound } from "../../lib/errors.js";
+import { AppError, badRequest, conflict, forbidden, notFound } from "../../lib/errors.js";
+import { lockInvoice } from "../../lib/locks.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
+import { dispatchNotification, resolveDriver } from "../notifications/service.js";
 import { recalculateCustomerBalance } from "./credit.service.js";
 import { buildDebtListWhere } from "./debt-query.js";
 import { parsePagination, paginationMeta } from "./pagination.js";
@@ -15,6 +17,7 @@ import {
   calendarDaysBetweenInTimezone,
   dayBoundsInTimezone,
   dueTodayDebtWhere,
+  formatDateInTimezone,
   openOutstandingDebtWhere,
   overdueDebtWhere,
   resolveBusinessTimezone,
@@ -115,6 +118,9 @@ export async function getAgingReport(req: Request, res: Response) {
   const { tenant } = assertTenant(req);
   const customerId = typeof req.query.customerId === "string" ? req.query.customerId : undefined;
   const asOf = typeof req.query.asOf === "string" ? new Date(req.query.asOf) : new Date();
+  if (Number.isNaN(asOf.getTime())) {
+    throw badRequest("asOf is not a valid date");
+  }
   const timezone = await resolveBusinessTimezone(tenant.businessId);
 
   const debts = await prisma.customerDebt.findMany({
@@ -202,13 +208,19 @@ export async function recordDebtPayment(req: Request, res: Response) {
   const debtId = req.params.id as string;
 
   const result = await prisma.$transaction(async (tx) => {
-    const debt = await tx.customerDebt.findFirst({
+    const debtRef = await tx.customerDebt.findFirst({
       where: { id: debtId, businessId: tenant.businessId },
-      include: { invoice: true },
+      select: { invoiceId: true },
     });
-    if (!debt) {
+    if (!debtRef) {
       throw notFound("Debt not found");
     }
+    // Same lock as POST /sales/:id/payment, so the two routes exclude each other.
+    await lockInvoice(tx, debtRef.invoiceId);
+    const debt = await tx.customerDebt.findUniqueOrThrow({
+      where: { id: debtId },
+      include: { invoice: true },
+    });
     if (debt.status === "PAID" || debt.status === "CANCELLED") {
       throw conflict("This debt is already settled and cannot accept further payments");
     }
@@ -339,81 +351,104 @@ export async function remindDebt(req: Request, res: Response) {
     throw conflict("This debt has no outstanding balance to remind about");
   }
 
-  const channel = input.channel ?? "IN_APP";
-  const title = `Debt Reminder — ${debt.id}`;
-  const timezone = await resolveBusinessTimezone(tenant.businessId);
-  const { start: today } = dayBoundsInTimezone(new Date(), timezone);
-
-  const result = await prisma.$transaction(async (tx) => {
-    const existing = await tx.notification.findFirst({
-      where: {
-        businessId: tenant.businessId,
-        customerId: debt.customerId,
-        title,
-        createdAt: { gte: today },
-      },
-      include: { logs: true },
-    });
-
-    if (existing) {
-      return { notification: existing, duplicated: true };
-    }
-
-    const body =
-      input.message ??
-      `Reminder: an outstanding balance of ${money(debt.outstandingAmount)} is due on ${debt.dueDate.toISOString().slice(0, 10)}.`;
-
-    const notification = await tx.notification.create({
-      data: {
-        businessId: tenant.businessId,
-        customerId: debt.customerId,
-        channel,
-        title,
-        body,
-        status: "SENT",
-        sentAt: new Date(),
-      },
-    });
-
-    await tx.notificationLog.create({
-      data: {
-        businessId: tenant.businessId,
-        notificationId: notification.id,
-        channel,
-        provider: "internal",
-        status: "SENT",
-        deliveredAt: new Date(),
-      },
-    });
-
-    await tx.customerDebt.update({
-      where: { id: debt.id },
-      data: { remindersSent: { increment: 1 }, lastReminderAt: new Date() },
-    });
-
-    await writeAudit(
-      {
-        businessId: tenant.businessId,
-        userId: auth.userId,
-        action: "debt.reminder_sent",
-        entityType: "CustomerDebt",
-        entityId: debt.id,
-        metadata: { channel },
-        ipAddress: clientIp(req.ip),
-      },
-      tx,
+  const [customer, timezone] = await Promise.all([
+    prisma.customer.findFirstOrThrow({
+      where: { id: debt.customerId, businessId: tenant.businessId },
+      select: { phone: true, email: true },
+    }),
+    resolveBusinessTimezone(tenant.businessId),
+  ]);
+  const channel = input.channel ?? pickReminderChannel(customer);
+  const recipient = recipientFor(channel, customer);
+  if (!recipient) {
+    throw conflict(
+      channel === "EMAIL" ? "This customer has no email address" : "This customer has no phone number",
     );
+  }
 
-    return { notification, duplicated: false };
+  const title = `Debt Reminder — ${debt.id}`;
+  const { start: today } = dayBoundsInTimezone(new Date(), timezone);
+  const existing = await prisma.notification.findFirst({
+    where: {
+      businessId: tenant.businessId,
+      customerId: debt.customerId,
+      title,
+      createdAt: { gte: today },
+      status: { not: "FAILED" },
+    },
+  });
+  if (existing) {
+    return sendData(res, {
+      debtId: debt.id,
+      notificationId: existing.id,
+      duplicated: true,
+      channel: existing.channel,
+      delivered: false,
+    });
+  }
+
+  // Claim before sending: of two simultaneous clicks only one matches the old counter.
+  const claimed = await prisma.customerDebt.updateMany({
+    where: { id: debt.id, remindersSent: debt.remindersSent },
+    data: { remindersSent: { increment: 1 }, lastReminderAt: new Date() },
+  });
+  if (claimed.count === 0) {
+    throw conflict("A reminder for this debt is already being sent");
+  }
+
+  const body =
+    input.message ??
+    `Reminder: an outstanding balance of ${money(debt.outstandingAmount)} is due on ${formatDateInTimezone(debt.dueDate, timezone)}.`;
+
+  const sent = await dispatchNotification({
+    businessId: tenant.businessId,
+    customerId: debt.customerId,
+    channel,
+    to: recipient,
+    title,
+    subject: "Payment reminder",
+    content: body,
+  });
+
+  if (sent.status === "FAILED") {
+    await prisma.customerDebt.update({
+      where: { id: debt.id },
+      data: { remindersSent: { decrement: 1 }, lastReminderAt: debt.lastReminderAt },
+    });
+    throw new AppError(502, "DELIVERY_FAILED", "The reminder could not be delivered. Check the message provider settings.");
+  }
+
+  // The no-op driver only records the message; nothing leaves the system.
+  const delivered = sent.provider !== "noop";
+  await writeAudit({
+    businessId: tenant.businessId,
+    userId: auth.userId,
+    action: "debt.reminder_sent",
+    entityType: "CustomerDebt",
+    entityId: debt.id,
+    metadata: { channel, delivered },
+    ipAddress: clientIp(req.ip),
   });
 
   return sendData(
     res,
-    {
-      debtId: debt.id,
-      notificationId: result.notification.id,
-      duplicated: result.duplicated,
-    },
-    result.duplicated ? 200 : 201,
+    { debtId: debt.id, notificationId: sent.notificationId, duplicated: false, channel, delivered },
+    201,
+  );
+}
+
+type Contact = { phone: string | null; email: string | null };
+
+function recipientFor(channel: NotificationChannel, contact: Contact): string | null {
+  if (channel === "IN_APP") return "in-app";
+  return channel === "EMAIL" ? contact.email : contact.phone;
+}
+
+/** The first channel that has a configured provider AND an address for this customer; otherwise record it in-app. */
+function pickReminderChannel(contact: Contact): NotificationChannel {
+  const preferred: NotificationChannel[] = ["WHATSAPP", "SMS", "EMAIL"];
+  return (
+    preferred.find((channel) => resolveDriver(channel).provider !== "noop" && recipientFor(channel, contact)) ??
+    "IN_APP"
   );
 }

@@ -1,41 +1,15 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { getSession, logout } from "@/lib/auth";
-import { useHasPermission } from "@/lib/permissions";
+import { getCurrentBusiness } from "@/lib/business";
+import { visibleLinks } from "@/lib/navigation";
+import { usePermissions } from "@/lib/permissions";
 import { LanguageSwitcher } from "./language-switcher";
 import { Button } from "./ui/button";
-
-const links = [
-  { href: "/dashboard", key: "dashboard" },
-  { href: "/pos", key: "pos" },
-  { href: "/sales", key: "sales" },
-  { href: "/invoices", key: "invoices" },
-  { href: "/inventory/products", key: "products" },
-  { href: "/inventory/categories", key: "categories" },
-  { href: "/inventory/units", key: "units" },
-  { href: "/inventory/stock-levels", key: "stockLevels" },
-  { href: "/inventory/stock-movements", key: "stockMovements" },
-  { href: "/inventory/stock-adjustments", key: "stockAdjustments" },
-  { href: "/inventory/stock-transfers", key: "stockTransfers" },
-  { href: "/customers", key: "customers" },
-  { href: "/debts", key: "debts" },
-  { href: "/suppliers", key: "suppliers" },
-  { href: "/purchase-orders", key: "purchaseOrders" },
-  { href: "/purchases", key: "purchases" },
-  { href: "/purchases/returns", key: "purchaseReturns" },
-  { href: "/payments", key: "payments" },
-  { href: "/payables", key: "payables" },
-  { href: "/expenses", key: "expenses" },
-  { href: "/expenses/categories", key: "expenseCategories" },
-  { href: "/settings", key: "settings" },
-  { href: "/settings/team", key: "team" },
-  { href: "/settings/roles", key: "roles" },
-  { href: "/settings/locations", key: "locations" },
-] as const;
 
 const reportLinks = [
   { href: "/reports/sales", key: "nav.sales" },
@@ -60,13 +34,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const t = useTranslations("nav");
   const reportsT = useTranslations("reports");
   const meta = useTranslations("meta");
+  const common = useTranslations("common");
   const pathname = usePathname();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const session = useQuery({ queryKey: ["session"], queryFn: getSession });
-  const canReadReports = useHasPermission("reports.read");
+  const permissions = usePermissions();
+  const links = visibleLinks(permissions);
+  const canReadReports = permissions.has("reports.read");
+  // Loading the business also sets the currency that every price is shown in.
+  const business = useQuery({ queryKey: ["business"], queryFn: getCurrentBusiness, staleTime: 60_000 });
 
   async function onLogout() {
-    await logout();
+    try {
+      await logout();
+    } finally {
+      // The next person to sign in on this device must not see cached data.
+      queryClient.clear();
+    }
     router.push("/login");
     router.refresh();
   }
@@ -130,7 +115,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {t("logout")}
           </Button>
         </header>
-        <main className="mx-auto w-full max-w-6xl px-4 py-8">{children}</main>
+        <main key={business.data?.currency} className="mx-auto w-full max-w-6xl px-4 py-8">
+          {business.isLoading ? <p className="text-muted">{common("loading")}</p> : children}
+        </main>
       </div>
     </div>
   );

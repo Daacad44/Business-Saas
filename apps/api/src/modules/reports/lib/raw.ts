@@ -17,6 +17,15 @@ import type { GroupBy } from "./date-range.js";
  * interpolated as raw text.
  */
 
+/**
+ * Start of the day/week/month containing `column`, on the business's own
+ * calendar, returned as a UTC timestamp. Timestamps are stored as UTC without
+ * a zone, hence the two conversions each way.
+ */
+function localBucket(column: Prisma.Sql, groupBy: GroupBy, timeZone: string) {
+  return Prisma.sql`(date_trunc(${groupBy}, ${column} AT TIME ZONE 'UTC' AT TIME ZONE ${timeZone}) AT TIME ZONE ${timeZone} AT TIME ZONE 'UTC')`;
+}
+
 type SalesBucketRow = {
   bucket: Date;
   transaction_count: bigint;
@@ -30,16 +39,17 @@ export async function salesTimeSeries(params: {
   start: Date;
   end: Date;
   groupBy: GroupBy;
+  timeZone: string;
   branchId?: string;
   customerId?: string;
 }) {
-  const { businessId, start, end, groupBy, branchId, customerId } = params;
+  const { businessId, start, end, groupBy, timeZone, branchId, customerId } = params;
   const branchFilter = branchId ? Prisma.sql`AND s."branchId" = ${branchId}` : Prisma.empty;
   const customerFilter = customerId ? Prisma.sql`AND s."customerId" = ${customerId}` : Prisma.empty;
 
   return prisma.$queryRaw<SalesBucketRow[]>`
     SELECT
-      date_trunc(${groupBy}, s."soldAt") AS bucket,
+      ${localBucket(Prisma.sql`s."soldAt"`, groupBy, timeZone)} AS bucket,
       COUNT(*)::bigint AS transaction_count,
       COALESCE(SUM(s."totalAmount"), 0) AS revenue,
       COALESCE(SUM(s."discountAmount"), 0) AS discount,
@@ -56,6 +66,71 @@ export async function salesTimeSeries(params: {
   `;
 }
 
+/**
+ * THE definition of profit. Every profit figure (dashboard, profit report,
+ * profit by product) is built from these rows, so they cannot disagree.
+ *
+ * One row per sold line and one negative row per returned line:
+ *   revenue = what was charged, EXCLUDING tax (tax is owed to the government,
+ *             it is not income) and AFTER both the line discount and the
+ *             line's share of the order-level discount.
+ *   cost    = quantity * cost price at the time of the sale.
+ * A return counts on the day it happened, not on the day of the original sale.
+ */
+function profitEvents(params: { businessId: string; start: Date; end: Date }) {
+  const { businessId, start, end } = params;
+  return Prisma.sql`
+    lines AS (
+      SELECT
+        si."id",
+        si."productId",
+        s."soldAt",
+        si."quantity",
+        si."taxAmount" AS tax,
+        COALESCE(si."costPriceSnapshot", 0) AS unit_cost,
+        (si."totalAmount" - si."taxAmount")
+          - GREATEST(s."discountAmount" - SUM(si."discountAmount") OVER sale, 0)
+            * (si."totalAmount" - si."taxAmount")
+            / COALESCE(NULLIF(SUM(si."totalAmount" - si."taxAmount") OVER sale, 0), 1) AS net
+      FROM "SaleItem" si
+      JOIN "Sale" s ON s."id" = si."saleId" AND s."businessId" = si."businessId"
+      WHERE si."businessId" = ${businessId}
+        AND s."status" = 'COMPLETED'
+        AND s."soldAt" < ${end}
+        AND (
+          s."soldAt" >= ${start}
+          OR EXISTS (
+            SELECT 1 FROM "SalesReturn" r
+            WHERE r."businessId" = ${businessId}
+              AND r."saleId" = s."id"
+              AND r."returnedAt" >= ${start}
+              AND r."returnedAt" < ${end}
+          )
+        )
+      WINDOW sale AS (PARTITION BY s."id")
+    ),
+    events AS (
+      SELECT "productId", "soldAt" AS at, "quantity", net AS revenue, unit_cost * "quantity" AS cost
+      FROM lines
+      WHERE "soldAt" >= ${start}
+      UNION ALL
+      SELECT
+        l."productId",
+        r."returnedAt",
+        -ri."quantity",
+        -(ri."totalAmount" * l.net / COALESCE(NULLIF(l.net + l.tax, 0), 1)),
+        -(l.unit_cost * ri."quantity")
+      FROM "SalesReturnItem" ri
+      JOIN "SalesReturn" r ON r."id" = ri."returnId" AND r."businessId" = ri."businessId"
+      JOIN lines l ON l."id" = ri."saleItemId"
+      WHERE ri."businessId" = ${businessId}
+        AND r."status" = 'COMPLETED'
+        AND r."returnedAt" >= ${start}
+        AND r."returnedAt" < ${end}
+    )
+  `;
+}
+
 type ProfitBucketRow = {
   bucket: Date;
   revenue: Prisma.Decimal;
@@ -67,35 +142,32 @@ export async function profitTimeSeries(params: {
   start: Date;
   end: Date;
   groupBy: GroupBy;
+  timeZone: string;
 }) {
-  const { businessId, start, end, groupBy } = params;
   return prisma.$queryRaw<ProfitBucketRow[]>`
+    WITH ${profitEvents(params)}
     SELECT
-      date_trunc(${groupBy}, s."soldAt") AS bucket,
-      COALESCE(SUM(si."totalAmount"), 0) AS revenue,
-      COALESCE(SUM(COALESCE(si."costPriceSnapshot", 0) * si."quantity"), 0) AS cost
-    FROM "SaleItem" si
-    JOIN "Sale" s ON s.id = si."saleId" AND s."businessId" = si."businessId"
-    WHERE si."businessId" = ${businessId}
-      AND s."businessId" = ${businessId}
-      AND s."status" = 'COMPLETED'
-      AND s."soldAt" >= ${start}
-      AND s."soldAt" < ${end}
+      ${localBucket(Prisma.sql`at`, params.groupBy, params.timeZone)} AS bucket,
+      COALESCE(SUM(revenue), 0) AS revenue,
+      COALESCE(SUM(cost), 0) AS cost
+    FROM events
     GROUP BY bucket
     ORDER BY bucket ASC
   `;
 }
 
-type RevenueCostRow = {
-  revenue: Prisma.Decimal;
-  cost: Prisma.Decimal;
+type PeriodTotalsRow = {
+  sales_total: Prisma.Decimal;
+  returns_total: Prisma.Decimal;
+  gross_profit: Prisma.Decimal;
   transaction_count: bigint;
 };
 
-/** Scalar (single-row) revenue + COGS + transaction count for a business over [start, end). */
-export async function revenueCostForRange(params: { businessId: string; start: Date; end: Date }) {
+/** Money taken (tax included), money given back, gross profit, and number of sales over [start, end). */
+export async function periodTotals(params: { businessId: string; start: Date; end: Date }) {
   const { businessId, start, end } = params;
-  const rows = await prisma.$queryRaw<RevenueCostRow[]>`
+  const rows = await prisma.$queryRaw<PeriodTotalsRow[]>`
+    WITH ${profitEvents(params)}
     SELECT
       COALESCE((
         SELECT SUM(s."totalAmount") FROM "Sale" s
@@ -103,26 +175,24 @@ export async function revenueCostForRange(params: { businessId: string; start: D
           AND s."status" = 'COMPLETED'
           AND s."soldAt" >= ${start}
           AND s."soldAt" < ${end}
-      ), 0) AS revenue,
+      ), 0) AS sales_total,
       COALESCE((
-        SELECT SUM(COALESCE(si."costPriceSnapshot", 0) * si."quantity")
-        FROM "SaleItem" si
-        JOIN "Sale" s ON s.id = si."saleId" AND s."businessId" = si."businessId"
-        WHERE si."businessId" = ${businessId}
-          AND s."businessId" = ${businessId}
-          AND s."status" = 'COMPLETED'
-          AND s."soldAt" >= ${start}
-          AND s."soldAt" < ${end}
-      ), 0) AS cost,
-      COALESCE((
+        SELECT SUM(r."totalAmount") FROM "SalesReturn" r
+        WHERE r."businessId" = ${businessId}
+          AND r."status" = 'COMPLETED'
+          AND r."returnedAt" >= ${start}
+          AND r."returnedAt" < ${end}
+      ), 0) AS returns_total,
+      COALESCE((SELECT SUM(revenue - cost) FROM events), 0) AS gross_profit,
+      (
         SELECT COUNT(*) FROM "Sale" s
         WHERE s."businessId" = ${businessId}
           AND s."status" = 'COMPLETED'
           AND s."soldAt" >= ${start}
           AND s."soldAt" < ${end}
-      ), 0)::bigint AS transaction_count
+      )::bigint AS transaction_count
   `;
-  return rows[0] ?? { revenue: new Prisma.Decimal(0), cost: new Prisma.Decimal(0), transaction_count: 0n };
+  return rows[0]!;
 }
 
 type ProfitByProductRow = {
@@ -140,43 +210,28 @@ export async function profitByProductRows(params: {
   skip: number;
   take: number;
 }) {
-  const { businessId, start, end, skip, take } = params;
+  const { businessId, skip, take } = params;
   return prisma.$queryRaw<ProfitByProductRow[]>`
+    WITH ${profitEvents(params)}
     SELECT
-      si."productId" AS product_id,
+      e."productId" AS product_id,
       p."name" AS product_name,
-      COALESCE(SUM(si."quantity"), 0) AS quantity,
-      COALESCE(SUM(si."totalAmount"), 0) AS revenue,
-      COALESCE(SUM(COALESCE(si."costPriceSnapshot", 0) * si."quantity"), 0) AS cost
-    FROM "SaleItem" si
-    JOIN "Sale" s ON s.id = si."saleId" AND s."businessId" = si."businessId"
-    JOIN "Product" p ON p.id = si."productId" AND p."businessId" = si."businessId"
-    WHERE si."businessId" = ${businessId}
-      AND s."businessId" = ${businessId}
-      AND s."status" = 'COMPLETED'
-      AND s."soldAt" >= ${start}
-      AND s."soldAt" < ${end}
-    GROUP BY si."productId", p."name"
-    ORDER BY revenue DESC
+      COALESCE(SUM(e."quantity"), 0) AS quantity,
+      COALESCE(SUM(e.revenue), 0) AS revenue,
+      COALESCE(SUM(e.cost), 0) AS cost
+    FROM events e
+    JOIN "Product" p ON p."id" = e."productId" AND p."businessId" = ${businessId}
+    GROUP BY e."productId", p."name"
+    ORDER BY revenue DESC, product_id ASC
     LIMIT ${take}
     OFFSET ${skip}
   `;
 }
 
 export async function profitByProductCount(params: { businessId: string; start: Date; end: Date }) {
-  const { businessId, start, end } = params;
   const rows = await prisma.$queryRaw<Array<{ count: bigint }>>`
-    SELECT COUNT(*)::bigint AS count FROM (
-      SELECT si."productId"
-      FROM "SaleItem" si
-      JOIN "Sale" s ON s.id = si."saleId" AND s."businessId" = si."businessId"
-      WHERE si."businessId" = ${businessId}
-        AND s."businessId" = ${businessId}
-        AND s."status" = 'COMPLETED'
-        AND s."soldAt" >= ${start}
-        AND s."soldAt" < ${end}
-      GROUP BY si."productId"
-    ) grouped
+    WITH ${profitEvents(params)}
+    SELECT COUNT(DISTINCT "productId")::bigint AS count FROM events
   `;
   return Number(rows[0]?.count ?? 0n);
 }
@@ -207,6 +262,7 @@ function lowStockWhere(businessId: string, warehouseId?: string) {
   const warehouseFilter = warehouseId ? Prisma.sql`AND sl."warehouseId" = ${warehouseId}` : Prisma.empty;
   return Prisma.sql`
     sl."businessId" = ${businessId}
+    AND p."trackStock" = true
     AND COALESCE(sl."reorderLevel", p."lowStockThreshold") IS NOT NULL
     AND sl."quantity" <= COALESCE(sl."reorderLevel", p."lowStockThreshold")
     ${warehouseFilter}
@@ -264,13 +320,14 @@ export async function purchasesTimeSeries(params: {
   start: Date;
   end: Date;
   groupBy: GroupBy;
+  timeZone: string;
   supplierId?: string;
 }) {
-  const { businessId, start, end, groupBy, supplierId } = params;
+  const { businessId, start, end, groupBy, timeZone, supplierId } = params;
   const supplierFilter = supplierId ? Prisma.sql`AND "supplierId" = ${supplierId}` : Prisma.empty;
   return prisma.$queryRaw<PurchaseBucketRow[]>`
     SELECT
-      date_trunc(${groupBy}, "receivedAt") AS bucket,
+      ${localBucket(Prisma.sql`"receivedAt"`, groupBy, timeZone)} AS bucket,
       COUNT(*)::bigint AS purchase_count,
       COALESCE(SUM("totalAmount"), 0) AS total
     FROM "Purchase"

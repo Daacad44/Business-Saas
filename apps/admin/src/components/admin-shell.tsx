@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   LayoutDashboard,
   Building2,
@@ -28,12 +28,14 @@ const NAV_ITEMS = [
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const session = useQuery({ queryKey: ["session"], queryFn: getSession });
 
   const handleLogout = async () => {
     try {
       await logout();
     } finally {
+      queryClient.clear();
       router.replace("/login");
     }
   };

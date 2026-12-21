@@ -29,6 +29,18 @@ async function findOrderOr404(businessId: string, orderId: string) {
   return order;
 }
 
+/** Changes status only if the order is still in one of `from`, so a cancel cannot race a goods receipt. */
+async function transitionOrder(id: string, from: PurchaseOrderStatus[], to: PurchaseOrderStatus) {
+  const changed = await prisma.purchaseOrder.updateMany({
+    where: { id, status: { in: from } },
+    data: { status: to },
+  });
+  if (changed.count === 0) {
+    throw conflict("The purchase order was changed by someone else. Reload and try again.");
+  }
+  return prisma.purchaseOrder.findUniqueOrThrow({ where: { id } });
+}
+
 export async function listPurchaseOrders(req: Request, res: Response) {
   const { tenant } = assertTenant(req);
   const pagination = parsePagination(req);
@@ -92,7 +104,7 @@ export async function createPurchaseOrder(req: Request, res: Response) {
       await assertProductInBusiness(tx, tenant.businessId, item.productId, item.variantId ?? null);
       const quantity = new Prisma.Decimal(item.quantity);
       const unitCost = new Prisma.Decimal(item.unitCost);
-      const totalCost = quantity.times(unitCost);
+      const totalCost = quantity.times(unitCost).toDecimalPlaces(2);
       subtotal = subtotal.plus(totalCost);
       lineData.push({ productId: item.productId, variantId: item.variantId ?? null, quantity, unitCost, totalCost });
     }
@@ -163,10 +175,7 @@ export async function approvePurchaseOrder(req: Request, res: Response) {
     throw conflict(`Cannot approve a purchase order in status ${order.status}`);
   }
 
-  const updated = await prisma.purchaseOrder.update({
-    where: { id: order.id },
-    data: { status: "SENT" },
-  });
+  const updated = await transitionOrder(order.id, ["DRAFT"], "SENT");
 
   await writeAudit({
     businessId: tenant.businessId,
@@ -188,10 +197,7 @@ export async function cancelPurchaseOrder(req: Request, res: Response) {
     throw conflict(`Cannot cancel a purchase order in status ${order.status}`);
   }
 
-  const updated = await prisma.purchaseOrder.update({
-    where: { id: order.id },
-    data: { status: "CANCELLED" },
-  });
+  const updated = await transitionOrder(order.id, ["DRAFT", "SENT"], "CANCELLED");
 
   await writeAudit({
     businessId: tenant.businessId,

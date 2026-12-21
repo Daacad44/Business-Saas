@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { lockSupplier } from "../../lib/locks.js";
 
 export function toDecimal(value: Prisma.Decimal | string | number) {
   return value instanceof Prisma.Decimal ? value : new Prisma.Decimal(value);
@@ -13,6 +14,8 @@ export async function recalculateSupplierBalance(
   tx: Prisma.TransactionClient,
   args: { businessId: string; supplierId: string },
 ): Promise<{ currentBalance: string }> {
+  // Lock before summing, for the same reason as `recalculateCustomerBalance`.
+  await lockSupplier(tx, args.supplierId);
   const purchases = await tx.purchase.findMany({
     where: {
       businessId: args.businessId,

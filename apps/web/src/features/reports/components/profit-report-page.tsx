@@ -5,14 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Pagination } from "@/components/ui/pagination";
 import { StatCard } from "@/components/ui/stat-card";
-import { formatDate, formatMoney, formatPercent, formatQuantity } from "@/lib/format";
+import { formatMoney, formatPercent, formatQuantity } from "@/lib/format";
 import { DateRangeBar, useReportDateRange, useReportPaging } from "./date-range-bar";
 import { ExportCsvButton } from "./export-button";
 import { ChartSkeleton, QueryPanel, ReportSectionSkeleton } from "./query-panel";
 import { BarChart } from "./svg-charts";
 import { useProfitByProduct, useProfitReport } from "../hooks";
 import { REPORT_MAX_PAGE, REPORT_PAGE_SIZE_OPTIONS } from "../lib/constants";
-import { toRangeQuery } from "../lib/dates";
 import { reportUserFacingError } from "../lib/errors";
 import type { ProfitByProductRow } from "../types";
 
@@ -24,8 +23,7 @@ export function ProfitReportPage() {
   const t = useTranslations("reports");
   const tc = useTranslations("common");
   const err = (error: unknown) => reportUserFacingError(error, tc("error"), tc("forbidden"), t("validationError"));
-  const { range, setRange: setRangeState, groupBy, setGroupBy: setGroupByState, issue, isValid } = useReportDateRange();
-  const query = toRangeQuery(range);
+  const { range, query, bucketLabel, setRange: setRangeState, groupBy, setGroupBy: setGroupByState, issue, isValid } = useReportDateRange();
   const { page, setPage, limit, setLimit } = useReportPaging();
 
   function setRange(next: typeof range) {
@@ -137,7 +135,7 @@ export function ProfitReportPage() {
               emptyLabel={t("emptyProfit")}
               data={(profit.data?.breakdown ?? []).map((bucket) => ({
                 id: bucket.period,
-                label: formatDate(bucket.period),
+                label: bucketLabel(bucket.period),
                 value: bucket.grossProfit,
                 formatted: `${formatMoney(bucket.grossProfit)} (${formatPercent(bucket.marginPercent, { alreadyScaled: true, maximumFractionDigits: 2 })})`,
               }))}

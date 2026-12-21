@@ -6,6 +6,8 @@ import * as warehousesService from "./warehouses.service.js";
 
 export const warehousesRouter = Router();
 
-warehousesRouter.get("/", requireAuth, requireTenant, requirePermission("settings.manage"), asyncHandler(warehousesService.listWarehouses));
+// Any member may READ locations: the POS, stock, purchase and expense screens all need them.
+// Only settings.manage may change them.
+warehousesRouter.get("/", requireAuth, requireTenant, asyncHandler(warehousesService.listWarehouses));
 warehousesRouter.post("/", requireAuth, requireTenant, requirePermission("settings.manage"), asyncHandler(warehousesService.createWarehouse));
 warehousesRouter.patch("/:id", requireAuth, requireTenant, requirePermission("settings.manage"), asyncHandler(warehousesService.updateWarehouse));

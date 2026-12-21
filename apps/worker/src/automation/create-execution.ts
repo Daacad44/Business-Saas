@@ -13,6 +13,8 @@ export type AttemptCreateExecutionResult = {
   /** false when this exact (rule, debt, trigger, dueDate) tuple already has an execution — a safe no-op. */
   created: boolean;
   executionId: string;
+  /** True when an earlier scan recorded this match but it was never picked up (e.g. Redis was down). */
+  stillPending: boolean;
 };
 
 /**
@@ -42,7 +44,7 @@ export async function attemptCreateExecution(
       },
     });
     logger.info("Created automation execution", { businessId, ruleId, debtId: debt.id, idempotencyKey, executionId: execution.id });
-    return { created: true, executionId: execution.id };
+    return { created: true, executionId: execution.id, stillPending: false };
   } catch (error) {
     if (isUniqueConstraintError(error)) {
       const existing = await prisma.automationExecution.findUnique({ where: { idempotencyKey } });
@@ -53,7 +55,7 @@ export async function attemptCreateExecution(
         idempotencyKey,
         executionId: existing?.id,
       });
-      return { created: false, executionId: existing?.id ?? "" };
+      return { created: false, executionId: existing?.id ?? "", stillPending: existing?.status === "PENDING" };
     }
     throw error;
   }
@@ -93,7 +95,7 @@ export async function attemptCreateStockExecution(
       idempotencyKey,
       executionId: execution.id,
     });
-    return { created: true, executionId: execution.id };
+    return { created: true, executionId: execution.id, stillPending: false };
   } catch (error) {
     if (isUniqueConstraintError(error)) {
       const existing = await prisma.automationExecution.findUnique({ where: { idempotencyKey } });
@@ -104,7 +106,7 @@ export async function attemptCreateStockExecution(
         idempotencyKey,
         executionId: existing?.id,
       });
-      return { created: false, executionId: existing?.id ?? "" };
+      return { created: false, executionId: existing?.id ?? "", stillPending: existing?.status === "PENDING" };
     }
     throw error;
   }
