@@ -7,10 +7,15 @@ import {
   DEBT_SCAN_JOB_NAME,
   DEBT_SCAN_SCHEDULER_ID,
   DISPATCH_QUEUE_NAME,
+  INVENTORY_RECONCILIATION_JOB_NAME,
+  INVENTORY_RECONCILIATION_SCHEDULER_ID,
+  RESERVATION_EXPIRY_JOB_NAME,
+  RESERVATION_EXPIRY_SCHEDULER_ID,
   NOTIFICATION_DISPATCH_JOB_NAME,
   SCHEDULER_QUEUE_NAME,
 } from "./queues/names.js";
 import { runDebtScan } from "./jobs/debt-scan.job.js";
+import { runNightlyReconciliation, runReservationExpiry } from "./jobs/inventory-maintenance.job.js";
 import { processNotificationDispatchJob } from "./jobs/notification-dispatch.job.js";
 import { startHealthServer } from "./health/server.js";
 import { registerGracefulShutdown } from "./shutdown.js";
@@ -53,9 +58,35 @@ async function main() {
     },
   );
 
+  await schedulerQueue.upsertJobScheduler(
+    RESERVATION_EXPIRY_SCHEDULER_ID,
+    { every: 5 * 60_000 },
+    {
+      name: RESERVATION_EXPIRY_JOB_NAME,
+      data: {},
+      opts: { removeOnComplete: { count: 50 }, removeOnFail: { count: 50 } },
+    },
+  );
+  // 02:00 Mogadishu time (UTC+3), when stock is quiet.
+  await schedulerQueue.upsertJobScheduler(
+    INVENTORY_RECONCILIATION_SCHEDULER_ID,
+    { pattern: "0 23 * * *", tz: "UTC" },
+    {
+      name: INVENTORY_RECONCILIATION_JOB_NAME,
+      data: {},
+      opts: { removeOnComplete: { count: 30 }, removeOnFail: { count: 30 } },
+    },
+  );
+
   const schedulerWorker = new Worker(
     SCHEDULER_QUEUE_NAME,
     async (job) => {
+      if (job.name === RESERVATION_EXPIRY_JOB_NAME) return runReservationExpiry();
+      if (job.name === INVENTORY_RECONCILIATION_JOB_NAME) {
+        const result = await runNightlyReconciliation();
+        logger.info("Inventory reconciliation finished", { jobId: job.id, ...result });
+        return result;
+      }
       if (job.name !== DEBT_SCAN_JOB_NAME) return;
       logger.info("Running debt scan", { jobId: job.id });
       const result = await runDebtScan(async (executionId) => {

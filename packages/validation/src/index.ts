@@ -385,6 +385,61 @@ export const setBundleItemsSchema = z.object({
     .max(50),
 });
 
+// ---- Stock counts, reservations, locations (Phase 3) ----
+
+export const createStockCountSchema = z.object({
+  warehouseId: z.string().min(1),
+  /** Count only these products. Omit to count every stocked line in the warehouse. */
+  productIds: z.array(z.string().min(1)).min(1).max(2000).optional(),
+  categoryId: z.string().min(1).optional(),
+  notes: z.string().trim().max(500).optional(),
+});
+
+export const updateStockCountItemsSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        countedQuantity: nonNegativeQuantity().nullable().optional(),
+        /** Serial-tracked lines: every serial found on the shelf. */
+        countedSerials: z.array(z.string().trim().min(1).max(100)).max(5000).optional(),
+        notes: z.string().trim().max(300).nullable().optional(),
+      }),
+    )
+    .min(1)
+    .max(5000),
+});
+
+export const createReservationSchema = z.object({
+  warehouseId: z.string().min(1),
+  productId: z.string().min(1),
+  variantId: z.string().min(1).optional(),
+  quantity: quantity(),
+  expiresAt: z.coerce
+    .date()
+    .refine((value) => value.getTime() > Date.now(), "expiresAt must be in the future")
+    .optional(),
+  referenceType: z.string().trim().min(1).max(40).optional(),
+  referenceId: z.string().trim().min(1).max(64).optional(),
+  notes: z.string().trim().max(500).optional(),
+});
+
+export const createWarehouseLocationSchema = z.object({
+  warehouseId: z.string().min(1),
+  parentId: z.string().min(1).optional(),
+  code: z.string().trim().min(1).max(32),
+  name: z.string().trim().min(1).max(120),
+  type: z.enum(["ZONE", "AISLE", "SHELF", "BIN"]).default("BIN"),
+});
+
+export const updateWarehouseLocationSchema = z.object({
+  parentId: z.string().min(1).nullable().optional(),
+  code: z.string().trim().min(1).max(32).optional(),
+  name: z.string().trim().min(1).max(120).optional(),
+  type: z.enum(["ZONE", "AISLE", "SHELF", "BIN"]).optional(),
+  status: z.enum(["ACTIVE", "ARCHIVED"]).optional(),
+});
+
 export const createBatchSchema = z.object({
   warehouseId: z.string().min(1),
   productId: z.string().min(1),

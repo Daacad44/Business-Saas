@@ -1,3 +1,4 @@
+import { stockLineLockKey } from "@daljir/database";
 import { Prisma, type StockMovementType } from "@prisma/client";
 import { badRequest, conflict, notFound } from "../../lib/errors.js";
 import { consumeLayers, currentAverageCost, openLayer, type StockLine } from "./costing.js";
@@ -267,9 +268,8 @@ export async function assertStockItemsInBusiness(
   }
 }
 
-function stockLockKey(key: StockLineKey) {
-  return `stock:${key.businessId}:${key.warehouseId}:${key.productId}:${key.variantId ?? "none"}`;
-}
+/** Shared with the worker (reservation expiry), so both take the same lock. */
+const stockLockKey = (key: StockLineKey) => stockLineLockKey(key);
 
 async function lockStockLine(
   tx: Prisma.TransactionClient,
