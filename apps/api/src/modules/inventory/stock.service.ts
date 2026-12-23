@@ -1,19 +1,47 @@
+import { stockLineLockKey } from "@daljir/database";
 import { Prisma, type StockMovementType } from "@prisma/client";
-import { conflict, notFound } from "../../lib/errors.js";
+import { badRequest, conflict, notFound } from "../../lib/errors.js";
+import { consumeLayers, currentAverageCost, openLayer, type StockLine } from "./costing.js";
+import {
+  applyAllocations,
+  assertTrackingShape,
+  planBatchIssue,
+  planBatchReceipt,
+  planSerials,
+  type PlannedAllocation,
+  type TrackingInput,
+} from "./tracking.js";
+
+export type { TrackingInput } from "./tracking.js";
 
 export type StockMovementInput = {
   businessId: string;
   warehouseId: string;
   productId: string;
   variantId?: string | null;
-  batchId?: string | null;
   type: StockMovementType;
   quantity: Prisma.Decimal | string;
+  /**
+   * Receipts: cost per unit coming in. When omitted, the line's current
+   * average (or the product's reference cost) is used. Issues: ignored; the
+   * valuation method decides what an issue costs.
+   */
   unitCost?: Prisma.Decimal | string | null;
+  /** Batches or serial numbers, for products that track them. */
+  tracking?: TrackingInput | null;
   referenceType: string;
   referenceId: string;
   notes?: string | null;
   createdById: string;
+};
+
+export type AppliedMovement = {
+  id: string;
+  /** Cost per unit, 4 dp. For an issue, what left the stock value. */
+  unitCost: Prisma.Decimal;
+  /** quantity x cost, 4 dp, always positive. */
+  totalCost: Prisma.Decimal;
+  allocations: PlannedAllocation[];
 };
 
 function toDecimal(value: Prisma.Decimal | string | number): Prisma.Decimal {
@@ -21,72 +49,108 @@ function toDecimal(value: Prisma.Decimal | string | number): Prisma.Decimal {
 }
 
 /**
- * SIGN CONVENTION (read this before calling `applyStockMovement`):
+ * The only way stock changes.
  *
- * `quantity` is SIGNED relative to the warehouse's StockLevel.quantity:
- *   - Positive quantity INCREASES stock (PURCHASE_IN, ADJUSTMENT_IN,
- *     TRANSFER_IN, RETURN_IN, OPENING_BALANCE).
- *   - Negative quantity DECREASES stock (SALE_OUT, ADJUSTMENT_OUT,
- *     TRANSFER_OUT, RETURN_OUT).
+ * SIGN CONVENTION: `quantity` is signed. Positive receives stock
+ * (PURCHASE_IN, ADJUSTMENT_IN, TRANSFER_IN, RETURN_IN, OPENING_BALANCE),
+ * negative issues it (SALE_OUT, ADJUSTMENT_OUT, TRANSFER_OUT, RETURN_OUT).
+ * The movement row stores the same signed value, so per stock line
+ * SUM(movements.quantity) = stock_balances.quantity. That is the ledger
+ * invariant reconciliation checks.
  *
- * The `StockMovement.quantity` column always stores this same signed value,
- * so `SUM(quantity)` per `(businessId, warehouseId, productId, variantId)`
- * must always equal the corresponding `StockLevel.quantity` row. This is the
- * ledger invariant: it must be impossible to reach a `StockLevel` value that
- * disagrees with the sum of its `StockMovement` rows, and it must be
- * impossible to create a `StockMovement` without this function updating the
- * matching `StockLevel`.
+ * In one call, under one lock, this writes:
+ *   - the movement (with the cost the valuation method assigns),
+ *   - the stock balance,
+ *   - the cost layer (receipt) or the layer consumption (issue),
+ *   - batch / serial allocations for products that track them.
  *
- * CONCURRENCY STRATEGY: this function takes a Postgres transaction-scoped
- * advisory lock (`pg_advisory_xact_lock`) keyed by a hash of
- * `(businessId, warehouseId, productId, variantId)` before reading/writing
- * the `StockLevel` row. This serializes concurrent movements against the
- * exact same stock line (regardless of whether the `StockLevel` row already
- * exists), which closes both the "two concurrent decrements drive stock
- * negative" race and the "two concurrent first-time inserts create duplicate
- * StockLevel rows" race, without requiring a stricter table/database-wide
- * isolation level. The lock is automatically released when the enclosing
- * `prisma.$transaction` commits or rolls back.
+ * CONCURRENCY: a transaction-scoped advisory lock on
+ * (business, warehouse, product, variant) serialises every movement on the
+ * same line, which also covers its batches and cost layers. Operations that
+ * touch several lines call `lockStockLines` first, in sorted order.
  */
 export async function applyStockMovement(
   tx: Prisma.TransactionClient,
   input: StockMovementInput,
-): Promise<{ id: string }> {
+): Promise<AppliedMovement> {
   const quantity = toDecimal(input.quantity);
-  const unitCost = input.unitCost != null ? toDecimal(input.unitCost) : null;
-  const variantId = input.variantId ?? null;
-  const batchId = input.batchId ?? null;
-
-  await lockStockLine(tx, {
+  if (quantity.isZero()) {
+    throw badRequest("A stock movement needs a quantity other than zero");
+  }
+  const line: StockLine = {
     businessId: input.businessId,
     warehouseId: input.warehouseId,
     productId: input.productId,
-    variantId,
+    variantId: input.variantId ?? null,
+  };
+
+  await lockStockLine(tx, line);
+
+  const product = await tx.product.findFirst({
+    where: { id: line.productId, businessId: line.businessId },
+    select: { id: true, name: true, trackingMethod: true, warrantyMonths: true, costPrice: true, isBundle: true },
   });
+  if (!product) throw notFound("Product not found");
+  if (product.isBundle) throw conflict(`${product.name} is a bundle and holds no stock of its own`);
+  const variant = line.variantId
+    ? await tx.productVariant.findFirst({
+        where: { id: line.variantId, productId: line.productId, businessId: line.businessId },
+        select: { costPrice: true },
+      })
+    : null;
+  if (line.variantId && !variant) throw notFound("Product variant not found");
+  const referenceCost = variant?.costPrice ?? product.costPrice;
 
-  const existing = await tx.stockLevel.findFirst({
-    where: {
-      businessId: input.businessId,
-      warehouseId: input.warehouseId,
-      productId: input.productId,
-      variantId,
-    },
-  });
-
-  const currentQuantity = existing?.quantity ?? new Prisma.Decimal(0);
-  const nextQuantity = currentQuantity.add(quantity);
-
+  const existing = await tx.stockLevel.findFirst({ where: line });
+  const nextQuantity = (existing?.quantity ?? new Prisma.Decimal(0)).add(quantity);
   if (nextQuantity.isNegative()) {
     throw conflict("This movement would drive stock below zero");
   }
 
+  // ---- tracking plan (validated before anything is written) ----
+  assertTrackingShape(product, quantity, input.tracking);
+  let plan: PlannedAllocation[] = [];
+  if (product.trackingMethod === "BATCH") {
+    plan = quantity.isPositive()
+      ? await planBatchReceipt(tx, line, product, quantity, input.tracking?.batches)
+      : await planBatchIssue(tx, line, product, quantity.abs(), input.type, input.tracking?.batches);
+  } else if (product.trackingMethod === "SERIAL") {
+    plan = await planSerials(
+      tx,
+      line,
+      product,
+      quantity.isPositive() ? "in" : "out",
+      input.type,
+      input.tracking!.serials!,
+    );
+  }
+
+  // ---- cost ----
+  let unitCost: Prisma.Decimal;
+  let totalCost: Prisma.Decimal;
+  if (quantity.isPositive()) {
+    unitCost = (
+      input.unitCost != null ? toDecimal(input.unitCost) : ((await currentAverageCost(tx, line)) ?? referenceCost)
+    ).toDecimalPlaces(4);
+    totalCost = quantity.times(unitCost).toDecimalPlaces(4);
+  } else {
+    const settings = await tx.businessSettings.findUnique({
+      where: { businessId: line.businessId },
+      select: { inventoryValuationMethod: true },
+    });
+    totalCost = await consumeLayers(tx, line, {
+      quantity: quantity.abs(),
+      method: settings?.inventoryValuationMethod ?? "WEIGHTED_AVERAGE",
+      fallbackUnitCost: referenceCost,
+    });
+    unitCost = totalCost.dividedBy(quantity.abs()).toDecimalPlaces(4);
+  }
+
+  const batchIds = [...new Set(plan.map((item) => item.batchId).filter(Boolean))];
   const movement = await tx.stockMovement.create({
     data: {
-      businessId: input.businessId,
-      warehouseId: input.warehouseId,
-      productId: input.productId,
-      variantId,
-      batchId,
+      ...line,
+      batchId: batchIds.length === 1 ? batchIds[0] : null,
       type: input.type,
       quantity,
       unitCost,
@@ -98,24 +162,20 @@ export async function applyStockMovement(
     select: { id: true },
   });
 
-  if (existing) {
-    await tx.stockLevel.update({
-      where: { id: existing.id },
-      data: { quantity: nextQuantity },
-    });
-  } else {
-    await tx.stockLevel.create({
-      data: {
-        businessId: input.businessId,
-        warehouseId: input.warehouseId,
-        productId: input.productId,
-        variantId,
-        quantity: nextQuantity,
-      },
-    });
+  if (quantity.isPositive()) {
+    await openLayer(tx, line, { movementId: movement.id, quantity, unitCost });
+  }
+  if (plan.length) {
+    await applyAllocations(tx, line, product, { movementId: movement.id, type: input.type, plan });
   }
 
-  return { id: movement.id };
+  if (existing) {
+    await tx.stockLevel.update({ where: { id: existing.id }, data: { quantity: nextQuantity } });
+  } else {
+    await tx.stockLevel.create({ data: { ...line, quantity: nextQuantity } });
+  }
+
+  return { id: movement.id, unitCost, totalCost, allocations: plan };
 }
 
 /**
@@ -208,9 +268,8 @@ export async function assertStockItemsInBusiness(
   }
 }
 
-function stockLockKey(key: StockLineKey) {
-  return `stock:${key.businessId}:${key.warehouseId}:${key.productId}:${key.variantId ?? "none"}`;
-}
+/** Shared with the worker (reservation expiry), so both take the same lock. */
+const stockLockKey = (key: StockLineKey) => stockLineLockKey(key);
 
 async function lockStockLine(
   tx: Prisma.TransactionClient,

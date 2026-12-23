@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, FieldError, Input, Label } from "@/components/ui/form";
 import { api, ApiError } from "@/lib/api";
 import { getCurrentBusiness } from "@/lib/business";
+import { SelectField } from "@/components/ui/form-field";
 
 const OPTIONAL_FIELDS = ["legalName", "taxNumber", "address", "logoUrl"] as const;
 
@@ -37,9 +38,14 @@ export default function SettingsPage() {
           ),
         }),
       });
+      const valuationMethod = String(formData.get("inventoryValuationMethod") || "");
       await api("/businesses/current/settings", {
         method: "PATCH",
         body: JSON.stringify({
+          // Sent only when changed: the API refuses a change after the first stock movement.
+          ...(valuationMethod && valuationMethod !== business.data?.settings?.inventoryValuationMethod
+            ? { inventoryValuationMethod: valuationMethod }
+            : {}),
           lowStockAlerts: formData.get("lowStockAlerts") === "on",
           enabledModules: MODULE_KEYS.filter((key) => formData.get(`module.${key}`) === "on"),
           quietHoursStart: String(formData.get("quietHoursStart") || "") || null,
@@ -130,6 +136,15 @@ export default function SettingsPage() {
               ))}
             </div>
           </fieldset>
+          <SelectField
+            label={t("valuationMethod")}
+            name="inventoryValuationMethod"
+            description={t("valuationBody")}
+            defaultValue={business.data?.settings?.inventoryValuationMethod ?? "WEIGHTED_AVERAGE"}
+          >
+            <option value="WEIGHTED_AVERAGE">{t("valuationAverage")}</option>
+            <option value="FIFO">{t("valuationFifo")}</option>
+          </SelectField>
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"

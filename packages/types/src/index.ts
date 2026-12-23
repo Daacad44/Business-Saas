@@ -173,8 +173,80 @@ export type ProductSummary = {
   taxRate: string;
   trackStock: boolean;
   hasVariants: boolean;
+  trackingMethod: TrackingMethod;
+  isBundle: boolean;
+  warrantyMonths: number | null;
+  brandId: string | null;
   lowStockThreshold: string | null;
   status: ProductStatus;
+};
+
+export type TrackingMethod = "NONE" | "BATCH" | "SERIAL";
+export type InventoryValuationMethod = "FIFO" | "WEIGHTED_AVERAGE";
+
+export type BrandSummary = {
+  id: string;
+  name: string;
+  description: string | null;
+  status: "ACTIVE" | "ARCHIVED";
+  productCount?: number;
+};
+
+export type StockCountStatus = "DRAFT" | "POSTED" | "CANCELLED";
+
+export type StockCountListItem = {
+  id: string;
+  countNumber: string;
+  status: StockCountStatus;
+  warehouse: { id: string; name: string };
+  itemCount: number;
+  createdAt: string;
+  postedAt: string | null;
+};
+
+export type StockCountLine = {
+  id: string;
+  productId: string;
+  variantId: string | null;
+  batchId: string | null;
+  expectedQuantity: string;
+  countedQuantity: string | null;
+  countedSerials: string[];
+  postedSystemQuantity: string | null;
+  variance: string | null;
+  notes: string | null;
+  product: { id: string; name: string; sku: string; trackingMethod: TrackingMethod };
+  variant: { id: string; name: string; sku: string } | null;
+  batch: { id: string; batchNumber: string; expiryDate: string | null } | null;
+};
+
+export type StockCountDetail = Omit<StockCountListItem, "itemCount" | "warehouse"> & {
+  warehouse: { id: string; name: string; code: string };
+  notes: string | null;
+  adjustmentId: string | null;
+  items: StockCountLine[];
+};
+
+export type ReconciliationIssueSummary = {
+  check: string;
+  warehouseId: string | null;
+  productId: string | null;
+  variantId: string | null;
+  batchId: string | null;
+  expected: string;
+  actual: string;
+  productName: string | null;
+  productSku: string | null;
+  warehouseName: string | null;
+  batchNumber: string | null;
+};
+
+export type ReconciliationRunSummary = {
+  id: string;
+  status: "OK" | "MISMATCH";
+  issueCount: number;
+  issues: ReconciliationIssueSummary[];
+  createdAt: string;
 };
 
 export type ProductVariantSummary = {

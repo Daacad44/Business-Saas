@@ -256,6 +256,7 @@ describe("inventory catalog: batches", () => {
       name: "Milk",
       sku: "MILK-1",
       sellingPrice: 2,
+      trackingMethod: "BATCH",
     });
     const productId = product.body.data.id as string;
 
@@ -274,6 +275,24 @@ describe("inventory catalog: batches", () => {
     const list = await tenant.agent.get("/api/v1/batches").query({ productId });
     expect(list.status).toBe(200);
     expect(list.body.data.length).toBe(1);
+
+    // The opening quantity is real stock: one OPENING_BALANCE movement, one stock level.
+    const movements = await prisma.stockMovement.findMany({ where: { businessId: tenant.businessId, productId } });
+    expect(movements.map((m) => [m.type, m.quantity.toFixed(3)])).toEqual([["OPENING_BALANCE", "50.000"]]);
+    const level = await prisma.stockLevel.findFirst({ where: { businessId: tenant.businessId, productId } });
+    expect(level?.quantity.toFixed(3)).toBe("50.000");
+  });
+
+  it("only takes batches for batch-tracked products", async () => {
+    const tenant = await registerAndOnboard("BatchUntracked");
+    const product = await tenant.agent.post("/api/v1/products").send({ name: "Soap", sku: "SOAP-1", sellingPrice: 1 });
+    const create = await tenant.agent.post("/api/v1/batches").send({
+      warehouseId: tenant.warehouseId,
+      productId: product.body.data.id,
+      batchNumber: "B-1",
+      quantity: 5,
+    });
+    expect(create.status).toBe(409);
   });
 });
 

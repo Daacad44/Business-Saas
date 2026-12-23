@@ -8,6 +8,13 @@ import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { canSeeCosts, paginationParams, serializeProduct, withoutCost } from "./mappers.js";
 import { assertWithinPlan } from "../subscriptions/index.js";
+import {
+  assertBarcodeFree,
+  assertBrandInBusiness,
+  assertProductShape,
+  assertStockFlagsChangeAllowed,
+  setPrimaryBarcode,
+} from "./catalog-rules.js";
 
 function assertTenant(req: Request) {
   if (!req.tenant || !req.auth) {
@@ -39,6 +46,7 @@ export async function listProducts(req: Request, res: Response) {
             { name: { contains: search, mode: "insensitive" } },
             { sku: { contains: search, mode: "insensitive" } },
             { barcode: { contains: search, mode: "insensitive" } },
+            { barcodes: { some: { code: search } } },
           ],
         }
       : {}),
@@ -113,12 +121,23 @@ export async function createProduct(req: Request, res: Response) {
     throw conflict("A product with this barcode already exists");
   }
 
+  const trackStock = input.isBundle ? false : input.trackStock;
+  assertProductShape({
+    trackStock,
+    isBundle: input.isBundle,
+    hasVariants: input.hasVariants,
+    trackingMethod: input.trackingMethod,
+  });
+
   const product = await prisma.$transaction(async (tx) => {
     await assertWithinPlan(tx, tenant.businessId, "products");
-    return tx.product.create({
+    if (input.brandId) await assertBrandInBusiness(tx, tenant.businessId, input.brandId);
+    if (input.barcode) await assertBarcodeFree(tx, { businessId: tenant.businessId, code: input.barcode });
+    const created = await tx.product.create({
       data: {
         businessId: tenant.businessId,
         categoryId: input.categoryId ?? null,
+        brandId: input.brandId ?? null,
         unitId: input.unitId ?? null,
         name: input.name,
         sku: input.sku,
@@ -127,11 +146,23 @@ export async function createProduct(req: Request, res: Response) {
         costPrice: input.costPrice,
         sellingPrice: input.sellingPrice,
         taxRate: input.taxRate,
-        trackStock: input.trackStock,
+        trackStock,
         hasVariants: input.hasVariants,
+        trackingMethod: input.trackingMethod,
+        isBundle: input.isBundle,
+        warrantyMonths: input.warrantyMonths ?? null,
         lowStockThreshold: input.lowStockThreshold ?? null,
       },
     });
+    if (input.barcode) {
+      await setPrimaryBarcode(tx, {
+        businessId: tenant.businessId,
+        productId: created.id,
+        variantId: null,
+        code: input.barcode,
+      });
+    }
+    return created;
   });
 
   await writeAudit({
@@ -188,23 +219,48 @@ export async function updateProduct(req: Request, res: Response) {
     }
   }
 
-  const updated = await prisma.product.update({
-    where: { id: product.id },
-    data: {
-      categoryId: input.categoryId === undefined ? undefined : input.categoryId,
-      unitId: input.unitId === undefined ? undefined : input.unitId,
-      name: input.name,
-      sku: input.sku,
-      barcode: input.barcode === undefined ? undefined : input.barcode,
-      description: input.description === undefined ? undefined : input.description,
-      costPrice: input.costPrice,
-      sellingPrice: input.sellingPrice,
-      taxRate: input.taxRate,
-      trackStock: input.trackStock,
-      hasVariants: input.hasVariants,
-      lowStockThreshold: input.lowStockThreshold === undefined ? undefined : input.lowStockThreshold,
-      status: input.status,
-    },
+  const isBundle = input.isBundle ?? product.isBundle;
+  const shape = {
+    isBundle,
+    trackStock: isBundle ? false : (input.trackStock ?? product.trackStock),
+    hasVariants: input.hasVariants ?? product.hasVariants,
+    trackingMethod: input.trackingMethod ?? product.trackingMethod,
+  };
+  assertProductShape(shape);
+
+  const updated = await prisma.$transaction(async (tx) => {
+    await assertStockFlagsChangeAllowed(tx, tenant.businessId, product, shape);
+    if (input.brandId) await assertBrandInBusiness(tx, tenant.businessId, input.brandId);
+    if (input.barcode !== undefined && input.barcode !== product.barcode) {
+      await setPrimaryBarcode(tx, {
+        businessId: tenant.businessId,
+        productId: product.id,
+        variantId: null,
+        code: input.barcode,
+      });
+    }
+    return tx.product.update({
+      where: { id: product.id },
+      data: {
+        categoryId: input.categoryId === undefined ? undefined : input.categoryId,
+        brandId: input.brandId === undefined ? undefined : input.brandId,
+        unitId: input.unitId === undefined ? undefined : input.unitId,
+        name: input.name,
+        sku: input.sku,
+        barcode: input.barcode === undefined ? undefined : input.barcode,
+        description: input.description === undefined ? undefined : input.description,
+        costPrice: input.costPrice,
+        sellingPrice: input.sellingPrice,
+        taxRate: input.taxRate,
+        trackStock: shape.trackStock,
+        hasVariants: shape.hasVariants,
+        trackingMethod: shape.trackingMethod,
+        isBundle: shape.isBundle,
+        warrantyMonths: input.warrantyMonths === undefined ? undefined : input.warrantyMonths,
+        lowStockThreshold: input.lowStockThreshold === undefined ? undefined : input.lowStockThreshold,
+        status: input.status,
+      },
+    });
   });
 
   await writeAudit({

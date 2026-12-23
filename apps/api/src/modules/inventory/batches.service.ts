@@ -7,6 +7,7 @@ import { conflict, forbidden, notFound } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { paginationParams, serializeBatch } from "./mappers.js";
+import { applyStockMovement, lockStockLines } from "./stock.service.js";
 
 function assertTenant(req: Request) {
   if (!req.tenant || !req.auth) {
@@ -65,49 +66,72 @@ export async function createBatch(req: Request, res: Response) {
   const { tenant, auth } = assertTenant(req);
   const input = createBatchSchema.parse(req.body);
 
-  const [warehouse, product, variant] = await Promise.all([
-    prisma.warehouse.findFirst({ where: { id: input.warehouseId, businessId: tenant.businessId } }),
-    prisma.product.findFirst({ where: { id: input.productId, businessId: tenant.businessId } }),
-    input.variantId
-      ? prisma.productVariant.findFirst({
-          where: { id: input.variantId, businessId: tenant.businessId, productId: input.productId },
-        })
-      : null,
-  ]);
-  if (!warehouse) {
-    throw notFound("Warehouse not found");
-  }
-  if (!product) {
-    throw notFound("Product not found");
-  }
-  if (input.variantId && !variant) {
-    throw notFound("Variant not found");
-  }
+  const batch = await prisma.$transaction(async (tx) => {
+    const [warehouse, product, variant] = await Promise.all([
+      tx.warehouse.findFirst({ where: { id: input.warehouseId, businessId: tenant.businessId } }),
+      tx.product.findFirst({ where: { id: input.productId, businessId: tenant.businessId } }),
+      input.variantId
+        ? tx.productVariant.findFirst({
+            where: { id: input.variantId, businessId: tenant.businessId, productId: input.productId },
+          })
+        : null,
+    ]);
+    if (!warehouse) throw notFound("Warehouse not found");
+    if (!product) throw notFound("Product not found");
+    if (input.variantId && !variant) throw notFound("Variant not found");
+    if (product.trackingMethod !== "BATCH") {
+      throw conflict(`${product.name} is not tracked by batch. Turn on batch tracking for it first.`);
+    }
 
-  const exists = await prisma.batch.findFirst({
-    where: {
+    const line = {
       businessId: tenant.businessId,
       warehouseId: input.warehouseId,
       productId: input.productId,
       variantId: input.variantId ?? null,
-      batchNumber: input.batchNumber,
-    },
-  });
-  if (exists) {
-    throw conflict("A batch with this number already exists for this product and warehouse");
-  }
+    };
+    await lockStockLines(tx, [line]);
+    const exists = await tx.batch.findFirst({ where: { ...line, batchNumber: input.batchNumber } });
+    if (exists) {
+      throw conflict("A batch with this number already exists for this product and warehouse");
+    }
 
-  const batch = await prisma.batch.create({
-    data: {
-      businessId: tenant.businessId,
-      warehouseId: input.warehouseId,
-      productId: input.productId,
-      variantId: input.variantId ?? null,
-      batchNumber: input.batchNumber,
-      expiryDate: input.expiryDate ?? null,
-      quantity: input.quantity,
-      costPrice: input.costPrice ?? null,
-    },
+    if (input.quantity > 0) {
+      // Opening stock goes through the ledger like every other receipt.
+      const movement = await applyStockMovement(tx, {
+        ...line,
+        type: "OPENING_BALANCE",
+        quantity: String(input.quantity),
+        unitCost: input.costPrice != null ? String(input.costPrice) : null,
+        tracking: {
+          batches: [
+            {
+              batchNumber: input.batchNumber,
+              expiryDate: input.expiryDate ?? null,
+              manufactureDate: input.manufactureDate ?? null,
+              quantity: input.quantity,
+            },
+          ],
+        },
+        referenceType: "Batch",
+        referenceId: input.batchNumber,
+        createdById: auth.userId,
+      });
+      const batchId = movement.allocations[0]!.batchId!;
+      return tx.batch.update({
+        where: { id: batchId },
+        data: { costPrice: input.costPrice ?? null },
+      });
+    }
+    return tx.batch.create({
+      data: {
+        ...line,
+        batchNumber: input.batchNumber,
+        expiryDate: input.expiryDate ?? null,
+        manufactureDate: input.manufactureDate ?? null,
+        quantity: 0,
+        costPrice: input.costPrice ?? null,
+      },
+    });
   });
 
   await writeAudit({
@@ -116,6 +140,7 @@ export async function createBatch(req: Request, res: Response) {
     action: "batch.create",
     entityType: "Batch",
     entityId: batch.id,
+    metadata: { openingQuantity: input.quantity },
     ipAddress: clientIp(req.ip),
   });
   return sendData(res, serializeBatch(batch), 201);

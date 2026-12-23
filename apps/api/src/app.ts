@@ -30,6 +30,8 @@ import {
   stockTransfersRouter,
   unitsRouter,
 } from "./modules/inventory/index.js";
+import { catalogRouter } from "./modules/catalog/index.js";
+import { inventoryControlRouter } from "./modules/inventory-control/index.js";
 import { expenseCategoriesRouter } from "./modules/expenses/expense-categories.routes.js";
 import { expensesRouter } from "./modules/expenses/expenses.routes.js";
 import { payablesRouter } from "./modules/purchases/payables.routes.js";
@@ -77,11 +79,13 @@ export function createApp() {
   app.use("/api/v1/units", unitsRouter);
   app.use("/api/v1/categories", categoriesRouter);
   app.use("/api/v1/products", productsRouter);
+  app.use("/api/v1/catalog", catalogRouter);
   app.use("/api/v1/batches", batchesRouter);
   app.use("/api/v1/inventory/stock-levels", stockLevelsRouter);
   app.use("/api/v1/inventory/movements", stockMovementsRouter);
   app.use("/api/v1/inventory/adjustments", stockAdjustmentsRouter);
   app.use("/api/v1/inventory/transfers", stockTransfersRouter);
+  app.use("/api/v1/inventory", inventoryControlRouter);
   app.use("/api/v1/customers", customersRouter);
   app.use("/api/v1/debts", debtsRouter);
   app.use("/api/v1/sales", salesRouter);

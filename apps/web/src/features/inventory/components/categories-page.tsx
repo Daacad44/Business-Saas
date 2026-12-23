@@ -61,7 +61,10 @@ function CategoryFormModal({
   const form = useForm<CategoryFormValues>({
     resolver: withBlankAsUndefined(
       zodResolver(
-        (isEdit ? updateCategorySchema : createCategorySchema) as unknown as ZodType<CategoryFormValues>,
+        (isEdit ? updateCategorySchema : createCategorySchema) as unknown as ZodType<
+          CategoryFormValues,
+          CategoryFormValues
+        >,
       ) as Resolver<CategoryFormValues>,
     ),
     defaultValues: {

@@ -5,7 +5,7 @@ import type { Request, Response } from "express";
 import { writeAudit } from "../../lib/audit.js";
 import { provisionBusinessRoles, uniqueSlug, clientIp } from "../../lib/business-setup.js";
 import { setBusinessCookie } from "../../lib/cookies.js";
-import { forbidden, notFound, unauthorized } from "../../lib/errors.js";
+import { conflict, forbidden, notFound, unauthorized } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { applyTemplate } from "../business-templates/index.js";
@@ -175,6 +175,17 @@ export async function updateSettings(req: Request, res: Response) {
   }
   const input = updateBusinessSettingsSchema.parse(req.body);
   const before = await prisma.businessSettings.findUniqueOrThrow({ where: { businessId: req.tenant.businessId } });
+  if (input.inventoryValuationMethod && input.inventoryValuationMethod !== before.inventoryValuationMethod) {
+    // One method for the life of the stock records: changing it later would
+    // cost old and new issues on different bases (blueprint 12.4).
+    const moved = await prisma.stockMovement.findFirst({
+      where: { businessId: req.tenant.businessId },
+      select: { id: true },
+    });
+    if (moved) {
+      throw conflict("The valuation method can only be chosen before the first stock movement");
+    }
+  }
   const settings = await prisma.businessSettings.update({
     where: { businessId: req.tenant.businessId },
     data: input,

@@ -46,7 +46,10 @@
     "reportInventory": "Kaydka",
     "reportReceivables": "Lacagaha la sugayo",
     "reportPurchases": "Iibsiga",
-    "reportPayables": "Lacagaha lagu leeyahay"
+    "reportPayables": "Lacagaha lagu leeyahay",
+    "brands": "Calaamadaha",
+    "stockCounts": "Tirinta alaabta",
+    "reconciliation": "Isbarbardhig"
   },
   "landing": {
     "eyebrow": "Software ganacsi oo multi-tenant ah",
@@ -145,7 +148,11 @@
       "expenses": "Kharashyada",
       "reports": "Warbixinnada",
       "automation": "Automation"
-    }
+    },
+    "valuationMethod": "Habka qiimeynta kaydka",
+    "valuationAverage": "Celceliska kharashka",
+    "valuationFifo": "FIFO (kii hore soo galay, kii hore baxa)",
+    "valuationBody": "Sida loo xisaabiyo kharashka alaabta la iibiyay. Waxaa la dooran karaa oo kaliya ka hor dhaqdhaqaaqa kaydka ee ugu horreeya."
   },
   "team": {
     "title": "Kooxda",
@@ -277,7 +284,16 @@
     "warehouse": "Bakhaarka",
     "quantity": "Tirada",
     "reservedQuantity": "La qabsaday",
-    "noStock": "Stock looma diiwaan gelinin alaabtan."
+    "noStock": "Stock looma diiwaan gelinin alaabtan.",
+    "brand": "Calaamad",
+    "noBrand": "Calaamad la'aan",
+    "trackingMethod": "Raadraaca alaabta",
+    "trackingNone": "Tiro kaliya",
+    "trackingBatch": "Dufcad (taariikhda dhicitaanka)",
+    "trackingSerial": "Lambar taxane",
+    "warrantyMonths": "Dammaanad (bilo)",
+    "isBundle": "Xirmo alaabo kale ah",
+    "trackingHint": "Raadraaca dufcadda ama lambarka taxanaha waxaa la beddeli karaa oo kaliya marka alaabtu kayd ma leh. Xirmadu kayd ma leh: marka la iibiyo qaybaheeda ayaa kaydka laga qaadaa."
   },
   "stockLevels": {
     "title": "Heerka Stock-ga",
@@ -1028,7 +1044,14 @@
       "ALREADY_PAID": "Qaansheeggan horey ayaa si buuxda loo bixiyay.",
       "VOID_INVOICE": "Qaansheeggan waa buray, lacag lama qaadi karo.",
       "PAYMENT_EXCEEDS_DUE": "Lacag bixintu way ka badan tahay hadhaaga la leeyahay."
-    }
+    },
+    "scan": "Ku dar",
+    "scanLabel": "Akhri barcode",
+    "scanPlaceholder": "Akhri ama qor barcode",
+    "scanNotFound": "Ma jiro alaab leh barcode-kan",
+    "serialsFor": "Lambarada taxanaha ee {name}",
+    "serialsPlaceholder": "Lambarada taxanaha, hakad ku kala saar",
+    "serialsRequired": "Geli lambarada taxanaha ee {name}"
   },
   "sales": {
     "title": "Iibka",
@@ -1221,6 +1244,113 @@
     "access": {
       "GRACE": "Lacag-bixintu way dib dhacday. Dhowaan cusboonaysii si aad u sii isticmaasho.",
       "READ_ONLY": "Rukunku wuu dhammaaday. Xogtaada waad arki kartaa; cusboonaysii si aad wax uga beddesho."
+    }
+  },
+  "tracking": {
+    "batchNumber": "Lambarka dufcadda",
+    "expiryDate": "Taariikhda dhicitaanka",
+    "batchOutHint": "Bannaan u daa si loo qaato dufcadda ugu horraysa ee dhacaysa",
+    "serials": "Lambarada taxanaha",
+    "serialsHint": "Mid sadarkiiba. Tiradu waa inay la mid noqotaa."
+  },
+  "brands": {
+    "title": "Calaamadaha",
+    "add": "Ku dar calaamad",
+    "createTitle": "Ku dar calaamad",
+    "editTitle": "Wax ka beddel calaamadda",
+    "name": "Magac",
+    "description": "Faahfaahin",
+    "products": "Alaabo",
+    "status": "Xaalad",
+    "statusActive": "Firfircoon",
+    "statusArchived": "Kaydsan",
+    "archive": "Kaydi",
+    "archived": "Calaamadda waa la kaydiyay",
+    "archiveTitle": "Kaydi calaamadda",
+    "archiveBody": "Kaydi \"{name}\"? Alaabooyinka hadda leh way sii hayaan, laakiin alaab cusub looma doorto.",
+    "created": "Calaamadda waa la daray",
+    "updated": "Calaamadda waa la cusboonaysiiyay",
+    "nameRequired": "Geli magac",
+    "empty": "Weli calaamad ma jirto",
+    "emptyDescription": "Ku dar calaamadaha aad iibiso si aad ugu shaandhayso ugana warbixiso."
+  },
+  "stockCounts": {
+    "title": "Tirinta alaabta",
+    "newCount": "Tirin cusub",
+    "newCountBody": "Tirintu waxay liis gareynaysaa alaab kasta oo bakhaarka ku jirta iyo tirada nidaamku filayo. Tiri khaanadda, geli waxa aad hesho, kadib dir: farqiyadu waxay noqonayaan hal hagaajin dib-u-tirin ah.",
+    "start": "Bilow tirinta",
+    "warehouse": "Bakhaar",
+    "category": "Qayb",
+    "allProducts": "Dhammaan alaabta",
+    "notes": "Qoraal",
+    "number": "Tirin",
+    "status": "Xaalad",
+    "lines": "Sadarro",
+    "opened": "La furay",
+    "posted": "La diray",
+    "allWarehouses": "Dhammaan bakhaarada",
+    "allStatuses": "Dhammaan xaaladaha",
+    "statusName": {
+      "DRAFT": "Tirin socota",
+      "POSTED": "La diray",
+      "CANCELLED": "La joojiyay"
+    },
+    "empty": "Weli tirin ma jirto",
+    "emptyDescription": "Bilow tirin si aad khaanadda ugu barbardhigto nidaamka.",
+    "back": "Ku noqo tirinta alaabta",
+    "product": "Alaab",
+    "batch": "Dufcad",
+    "expected": "La filayo",
+    "counted": "La tiriyay",
+    "variance": "Farqi",
+    "systemAtPosting": "Nidaamka markii la diray",
+    "serialsFor": "Lambarada taxanaha ee la helay {name}",
+    "serialsPlaceholder": "Akhri ama qor hal lambar sadarkiiba",
+    "serialCount": "{count} lambar",
+    "countedFor": "Tirada la tiriyay ee {name}",
+    "save": "Kaydi tirinta",
+    "saved": "Tirinta waa la kaydiyay",
+    "post": "Dir tirinta",
+    "cancelCount": "Jooji tirinta",
+    "postTitle": "Ma dirtaa tirintan?",
+    "postBody": "Farqi kasta waxaa kaydka lagu dabaqayaa hagaajin dib-u-tirin ah. Tan dib looma celin karo.",
+    "postUncounted": "{count} sadar weli lama tirin. Marka hore sadar kasta tirin geli.",
+    "cancelTitle": "Ma joojinaysaa tirintan?",
+    "cancelBody": "Kaydka waxba lagama beddelayo. Tirinta dib looma furi karo.",
+    "postedToast": "Tirinta waa la diray",
+    "cancelledToast": "Tirinta waa la joojiyay",
+    "invalidQuantity": "Tirada la tiriyay waa inay noqotaa eber ama ka badan",
+    "howTo": "Geli tirada la helay sadar kasta. Alaabta lambarka taxanaha leh, akhri unug kasta oo la helay. Dirista waxay tirintaada la barbardhigaysaa tirada nidaamka xilligaas, sidaa darteed iibka inta tirintu socotay laba jeer lama tiriyo.",
+    "noLines": "Tirintan sadar ma leh"
+  },
+  "reconciliation": {
+    "title": "Isbarbardhig",
+    "intro": "Wuxuu hubiyaa in haraaga kayd kastaa la jaanqaado diiwaanka dhaqdhaqaaqa kaydka, iyo in dufcadaha, lambarada taxanaha, lakabyada kharashka iyo boos-celintu la jaanqaadaan diiwaannadooda. Habeen kasta ayuu shaqeeyaa, waqti kastana waad shaqeysiin kartaa. Waligiis kaydka ma beddelo.",
+    "runNow": "Hadda hubi",
+    "running": "Waa la hubinayaa…",
+    "okToast": "Wax walba way is waafaqsan yihiin",
+    "mismatchToast": "{count} farqi ayaa la helay",
+    "statusOk": "Wax walba way is waafaqsan yihiin",
+    "statusMismatch": "{count} farqi",
+    "lastRun": "Hubintii ugu dambaysay",
+    "never": "Weli hubin lama samayn.",
+    "issues": "Farqiyada",
+    "issuesBody": "Kaydka dhaqaaqay isagoon diiwaanka marin halkan ayuu ka muuqdaa. Raadi waxa beddelay, kadib ku sax hagaajin kayd.",
+    "history": "Hubinihii hore",
+    "check": "Hubin",
+    "product": "Alaab",
+    "where": "Halka",
+    "batch": "Dufcad",
+    "expected": "Waa inay ahaato",
+    "actual": "Waxay muujinaysaa",
+    "checkName": {
+      "BALANCE_VS_LEDGER": "Haraaga iyo diiwaanka",
+      "NEGATIVE_BALANCE": "Kayd ka hooseeya eber",
+      "BATCH_VS_ALLOCATIONS": "Dufcadda iyo dhaqdhaqaaqyadeeda",
+      "BALANCE_VS_BATCHES": "Haraaga iyo dufcadaha",
+      "BALANCE_VS_SERIALS": "Haraaga iyo lambarada taxanaha",
+      "BALANCE_VS_COST_LAYERS": "Haraaga iyo lakabyada kharashka",
+      "RESERVED_VS_RESERVATIONS": "La xijiyay iyo boos-celinta"
     }
   }
 }

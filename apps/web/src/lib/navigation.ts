@@ -27,6 +27,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { href: "/inventory/products", key: "products", permission: "inventory.read", module: "products" },
       { href: "/inventory/categories", key: "categories", permission: "inventory.read", module: "products" },
       { href: "/inventory/units", key: "units", permission: "inventory.read", module: "products" },
+      { href: "/inventory/brands", key: "brands", permission: "inventory.read", module: "products" },
     ],
   },
   {
@@ -41,6 +42,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         module: "inventory",
       },
       { href: "/inventory/stock-transfers", key: "stockTransfers", permission: "inventory.read", module: "inventory" },
+      { href: "/inventory/stock-counts", key: "stockCounts", permission: "inventory.read", module: "inventory" },
+      { href: "/inventory/reconciliation", key: "reconciliation", permission: "inventory.read", module: "inventory" },
     ],
   },
   {

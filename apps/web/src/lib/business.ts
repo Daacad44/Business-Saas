@@ -16,6 +16,7 @@ export type CurrentBusiness = {
   financialYearStartMonth: number;
   settings: {
     lowStockAlerts: boolean;
+    inventoryValuationMethod: "FIFO" | "WEIGHTED_AVERAGE";
     enabledModules: ModuleKey[];
     quietHoursStart: string | null;
     quietHoursEnd: string | null;

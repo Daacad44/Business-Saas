@@ -57,7 +57,10 @@ export function ExpenseFormPage({ expenseId }: { expenseId?: string }) {
   const form = useForm<ExpenseFormValues>({
     resolver: withBlankAsUndefined(
       zodResolver(
-        (isEdit ? updateExpenseSchema : createExpenseSchema) as unknown as ZodType<ExpenseFormValues>,
+        (isEdit ? updateExpenseSchema : createExpenseSchema) as unknown as ZodType<
+          ExpenseFormValues,
+          ExpenseFormValues
+        >,
       ) as Resolver<ExpenseFormValues>,
     ),
     defaultValues: {

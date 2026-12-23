@@ -5,7 +5,7 @@ import { writeAudit } from "../../lib/audit.js";
 import { clientIp } from "../../lib/business-setup.js";
 import { conflict, forbidden, notFound } from "../../lib/errors.js";
 import { lockPurchaseOrder } from "../../lib/locks.js";
-import { applyStockMovement, lockStockLines } from "../inventory/stock.service.js";
+import { applyStockMovement, lockStockLines, type TrackingInput } from "../inventory/stock.service.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { recalculateSupplierBalance } from "./balance.service.js";
@@ -131,6 +131,7 @@ export async function createPurchase(req: Request, res: Response) {
       productId: string;
       variantId: string | null;
       trackStock: boolean;
+      tracking: TrackingInput | null;
       quantity: Prisma.Decimal;
       unitCost: Prisma.Decimal;
       totalCost: Prisma.Decimal;
@@ -146,10 +147,15 @@ export async function createPurchase(req: Request, res: Response) {
         productId: item.productId,
         variantId: item.variantId ?? null,
         trackStock: product.trackStock,
+        tracking:
+          item.batches?.length || item.serials?.length ? { batches: item.batches, serials: item.serials } : null,
         quantity,
         unitCost,
         totalCost,
       });
+      if (!product.trackStock && (item.batches?.length || item.serials?.length)) {
+        throw conflict("Batch or serial details were given for a product that does not track stock");
+      }
     }
 
     const taxAmount = new Prisma.Decimal(0);
@@ -211,6 +217,7 @@ export async function createPurchase(req: Request, res: Response) {
             type: "PURCHASE_IN",
             quantity: line.quantity,
             unitCost: line.unitCost,
+            tracking: line.tracking,
             referenceType: "purchase",
             referenceId: purchase.id,
             createdById: auth.userId,

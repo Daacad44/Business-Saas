@@ -97,6 +97,7 @@ describe("inventory serialization: money is 2dp, quantity is 3dp", () => {
       name: "Milk",
       sku: "SER-BATCH-1",
       sellingPrice: 2,
+      trackingMethod: "BATCH",
     });
     const productId = product.body.data.id as string;
 

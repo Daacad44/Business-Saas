@@ -7,6 +7,10 @@ Multi-tenant SaaS for inventory, POS, customers, credit/debt, and automated remi
 **Company:** Daljir Technology  
 **CEO:** Abdishakur Botan Warsame
 
+## Production
+
+Live at **daljirone.com**. Domains, DNS and settings: `docs/engineering/domain-daljirone.md`.
+
 ## Where things stand
 
 - What is built and what is not: `docs/engineering/blueprint-status.md`

@@ -79,7 +79,7 @@ describe("platform admin bootstrap", () => {
         ADMIN_BOOTSTRAP_EMAIL: email,
         ADMIN_BOOTSTRAP_PASSWORD: "shortpwd1",
       }),
-    ).rejects.toThrow(/password: String must contain at least 10 character\(s\)/);
+    ).rejects.toThrow(/password: Too small: expected string to have >=10 characters/);
     expect(await prisma.user.findUnique({ where: { email } })).toBeNull();
   });
 

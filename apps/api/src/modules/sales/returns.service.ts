@@ -8,7 +8,9 @@ import { lockInvoice } from "../../lib/locks.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { recalculateCustomerBalance } from "../customers/credit.service.js";
+import { reversalTracking } from "../inventory/reversal.js";
 import { applyStockMovement, lockStockLines } from "../inventory/stock.service.js";
+import { BUNDLE_SALE_REFERENCE } from "./sales.service.js";
 import { assertTenant, clampDecimal, toDecimal, ZERO } from "./helpers.js";
 import { nextSequenceNumber } from "./numbering.js";
 import { serializeDebt, serializeInvoice, serializeSalesReturn } from "./serialize.js";
@@ -48,7 +50,11 @@ export async function createSalesReturn(req: Request, res: Response) {
 
     // The same line may be listed twice; add it up before checking the limit.
     const requestedByItem = new Map<string, Prisma.Decimal>();
+    const serialsByItem = new Map<string, string[]>();
     for (const item of input.items) {
+      if (item.serials?.length) {
+        serialsByItem.set(item.saleItemId, [...(serialsByItem.get(item.saleItemId) ?? []), ...item.serials]);
+      }
       requestedByItem.set(
         item.saleItemId,
         (requestedByItem.get(item.saleItemId) ?? ZERO).plus(toDecimal(item.quantity)),
@@ -109,6 +115,8 @@ export async function createSalesReturn(req: Request, res: Response) {
 
       lines.push({
         saleItemId: saleItem.id,
+        saleMovementId: saleItem.movementId,
+        soldQuantity,
         productId: saleItem.productId,
         variantId: saleItem.variantId,
         movesStock: saleItem.movementId !== null,
@@ -146,9 +154,44 @@ export async function createSalesReturn(req: Request, res: Response) {
       },
     });
 
-    await lockStockLines(
-      tx,
-      lines
+    // Bundle lines have no movement of their own: their parts were issued
+    // with movements that point at the sale item.
+    const bundleParts = new Map(
+      await Promise.all(
+        lines
+          .filter((line) => !line.movesStock)
+          .map(async (line) => {
+            const parts = await tx.stockMovement.findMany({
+              where: {
+                businessId: tenant.businessId,
+                referenceType: BUNDLE_SALE_REFERENCE,
+                referenceId: line.saleItemId,
+              },
+              orderBy: { createdAt: "asc" },
+            });
+            return [line.saleItemId, parts] as const;
+          }),
+      ),
+    );
+    const products = new Map(
+      (
+        await tx.product.findMany({
+          where: {
+            businessId: tenant.businessId,
+            id: {
+              in: [
+                ...lines.map((line) => line.productId),
+                ...[...bundleParts.values()].flat().map((part) => part.productId),
+              ],
+            },
+          },
+          select: { id: true, name: true, trackingMethod: true },
+        })
+      ).map((product) => [product.id, product]),
+    );
+
+    await lockStockLines(tx, [
+      ...lines
         .filter((line) => line.movesStock)
         .map((line) => ({
           businessId: tenant.businessId,
@@ -156,10 +199,22 @@ export async function createSalesReturn(req: Request, res: Response) {
           productId: line.productId,
           variantId: line.variantId,
         })),
-    );
+      ...[...bundleParts.values()].flat().map((part) => ({
+        businessId: tenant.businessId,
+        warehouseId: part.warehouseId,
+        productId: part.productId,
+        variantId: part.variantId,
+      })),
+    ]);
 
     const createdItems = [];
     for (const line of lines) {
+      const product = products.get(line.productId)!;
+      const priorItems = await tx.salesReturnItem.findMany({
+        where: { businessId: tenant.businessId, saleItemId: line.saleItemId, return: { status: { not: "CANCELLED" } } },
+        select: { id: true, movementId: true },
+      });
+
       // A line sold without a stock movement comes back without one.
       const movement = !line.movesStock
         ? null
@@ -171,10 +226,21 @@ export async function createSalesReturn(req: Request, res: Response) {
             type: "RETURN_IN",
             quantity: line.quantity,
             unitCost: line.unitCost,
+            tracking: await reversalTracking(tx, {
+              trackingMethod: product.trackingMethod,
+              productName: product.name,
+              originalMovementIds: [line.saleMovementId!],
+              priorReversalMovementIds: priorItems.flatMap((item) => (item.movementId ? [item.movementId] : [])),
+              quantity: line.quantity,
+              serials: serialsByItem.get(line.saleItemId),
+            }),
             referenceType: "SALES_RETURN",
             referenceId: salesReturn.id,
             createdById: auth.userId,
           });
+      if (!line.movesStock && serialsByItem.has(line.saleItemId)) {
+        throw conflict("Serial numbers were given for a line that did not move stock");
+      }
 
       const item = await tx.salesReturnItem.create({
         data: {
@@ -190,6 +256,42 @@ export async function createSalesReturn(req: Request, res: Response) {
         },
       });
       createdItems.push(item);
+
+      // Bundle: bring back the same share of every part, at the cost it left with.
+      for (const part of bundleParts.get(line.saleItemId) ?? []) {
+        const partProduct = products.get(part.productId)!;
+        const partQuantity = part.quantity.abs().times(line.quantity).dividedBy(line.soldQuantity).toDecimalPlaces(3);
+        if (partQuantity.lte(0)) continue;
+        const priorPartMovements = await tx.stockMovement.findMany({
+          where: {
+            businessId: tenant.businessId,
+            referenceType: BUNDLE_RETURN_REFERENCE,
+            referenceId: { in: priorItems.map((prior) => prior.id) },
+            productId: part.productId,
+            variantId: part.variantId,
+          },
+          select: { id: true },
+        });
+        await applyStockMovement(tx, {
+          businessId: tenant.businessId,
+          warehouseId: part.warehouseId,
+          productId: part.productId,
+          variantId: part.variantId,
+          type: "RETURN_IN",
+          quantity: partQuantity,
+          unitCost: part.unitCost,
+          tracking: await reversalTracking(tx, {
+            trackingMethod: partProduct.trackingMethod,
+            productName: partProduct.name,
+            originalMovementIds: [part.id],
+            priorReversalMovementIds: priorPartMovements.map((prior) => prior.id),
+            quantity: partQuantity,
+          }),
+          referenceType: BUNDLE_RETURN_REFERENCE,
+          referenceId: item.id,
+          createdById: auth.userId,
+        });
+      }
     }
 
     let updatedInvoice = invoice;
@@ -276,3 +378,6 @@ export async function createSalesReturn(req: Request, res: Response) {
     201,
   );
 }
+
+/** `referenceType` of part movements returned with a bundle line; `referenceId` is the return item. */
+export const BUNDLE_RETURN_REFERENCE = "SALES_RETURN_BUNDLE_ITEM";

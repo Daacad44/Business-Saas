@@ -99,11 +99,12 @@ export function Modal({ open, onClose, title, description, children, footer, cla
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={cn(
-          "relative z-10 w-full max-w-lg rounded-3xl border border-line bg-paper p-6 shadow-xl focus:outline-none",
+          // Never taller than the screen: the body scrolls, the title and buttons stay in view.
+          "relative z-10 flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col rounded-3xl border border-line bg-paper p-6 shadow-xl focus:outline-none",
           className,
         )}
       >
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex shrink-0 items-start justify-between gap-4">
           <div>
             <h2 id={titleId} className="font-display text-2xl text-ink">
               {title}
@@ -124,8 +125,8 @@ export function Modal({ open, onClose, title, description, children, footer, cla
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-        <div className="mt-4">{children}</div>
-        {footer ? <div className="mt-6 flex justify-end gap-3">{footer}</div> : null}
+        <div className="-mx-1 mt-4 min-h-0 overflow-y-auto px-1">{children}</div>
+        {footer ? <div className="mt-6 flex shrink-0 justify-end gap-3">{footer}</div> : null}
       </div>
     </div>,
     document.body,

@@ -9,9 +9,9 @@ import { prisma } from "../../lib/prisma.js";
  * aggregation), mirroring how sales/purchases import
  * `inventory/stock.service.ts`.
  *
- * Valuation of a stock line = `StockLevel.quantity * unitCost`, where
- * `unitCost` prefers the variant's own `costPrice` and falls back to the
- * parent product's `costPrice` when the line does not track a variant.
+ * Valuation of a stock line = the remaining value of its open cost layers
+ * (see costing.ts), i.e. what the stock cost under the business's
+ * valuation method (FIFO or weighted average), not today's price list.
  * Zero-quantity lines are included in the aggregation (they simply
  * contribute `0` to the total) rather than filtered out, so a valuation
  * total always reflects every `StockLevel` row that exists for the
@@ -43,26 +43,40 @@ export async function computeStockValuation(params: {
   warehouseId?: string;
 }): Promise<StockValuationResult> {
   const { businessId, warehouseId } = params;
+  const scope = { businessId, ...(warehouseId ? { warehouseId } : {}) };
 
-  const levels = await prisma.stockLevel.findMany({
-    where: {
-      businessId,
-      ...(warehouseId ? { warehouseId } : {}),
-    },
-    include: {
-      product: { select: { costPrice: true } },
-      variant: { select: { costPrice: true } },
-      warehouse: { select: { id: true, name: true } },
-    },
-  });
+  const [levels, layers] = await Promise.all([
+    prisma.stockLevel.findMany({
+      where: scope,
+      include: {
+        product: { select: { costPrice: true } },
+        variant: { select: { costPrice: true } },
+        warehouse: { select: { id: true, name: true } },
+      },
+    }),
+    prisma.inventoryValuationLayer.groupBy({
+      by: ["warehouseId", "productId", "variantId"],
+      where: { ...scope, remainingQuantity: { gt: 0 } },
+      _sum: { remainingQuantity: true, remainingValue: true },
+    }),
+  ]);
+  const layerByLine = new Map(
+    layers.map((row) => [`${row.warehouseId}:${row.productId}:${row.variantId ?? ""}`, row._sum]),
+  );
 
   const perWarehouse = new Map<string, WarehouseValuation>();
   let totalValue = new Prisma.Decimal(0);
   let totalQuantity = new Prisma.Decimal(0);
 
   for (const level of levels) {
-    const unitCost = level.variant?.costPrice ?? level.product.costPrice;
-    const lineValue = level.quantity.mul(unitCost);
+    // Value = what the open cost layers hold. Quantity the layers do not
+    // cover (only possible if the ledger was bypassed; reconciliation reports
+    // it) is valued at the reference cost so it is not silently worth zero.
+    const layer = layerByLine.get(`${level.warehouseId}:${level.productId}:${level.variantId ?? ""}`);
+    const layerQuantity = layer?.remainingQuantity ?? new Prisma.Decimal(0);
+    const uncovered = Prisma.Decimal.max(level.quantity.minus(layerQuantity), 0);
+    const referenceCost = level.variant?.costPrice ?? level.product.costPrice;
+    const lineValue = (layer?.remainingValue ?? new Prisma.Decimal(0)).add(uncovered.mul(referenceCost));
 
     totalValue = totalValue.add(lineValue);
     totalQuantity = totalQuantity.add(level.quantity);

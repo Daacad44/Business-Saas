@@ -4,6 +4,7 @@ import type { Request, Response } from "express";
 import { writeAudit } from "../../lib/audit.js";
 import { clientIp } from "../../lib/business-setup.js";
 import { badRequest, conflict, forbidden, notFound } from "../../lib/errors.js";
+import { assertBarcodeFree, assertVariantAttributes, setPrimaryBarcode } from "./catalog-rules.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { canSeeCosts, serializeVariant, withoutCost } from "./mappers.js";
@@ -75,7 +76,13 @@ export async function createVariant(req: Request, res: Response) {
     throw conflict("A variant with this barcode already exists");
   }
 
+  if (product.isBundle) {
+    throw conflict("A bundle cannot have variants");
+  }
+
   const variant = await prisma.$transaction(async (tx) => {
+    await assertVariantAttributes(tx, tenant.businessId, input.attributes);
+    if (input.barcode) await assertBarcodeFree(tx, { businessId: tenant.businessId, code: input.barcode });
     const created = await tx.productVariant.create({
       data: {
         businessId: tenant.businessId,
@@ -90,6 +97,14 @@ export async function createVariant(req: Request, res: Response) {
     });
     if (!product.hasVariants) {
       await tx.product.update({ where: { id: product.id }, data: { hasVariants: true } });
+    }
+    if (input.barcode) {
+      await setPrimaryBarcode(tx, {
+        businessId: tenant.businessId,
+        productId: product.id,
+        variantId: created.id,
+        code: input.barcode,
+      });
     }
     return created;
   });
@@ -133,17 +148,28 @@ export async function updateVariant(req: Request, res: Response) {
     }
   }
 
-  const updated = await prisma.productVariant.update({
-    where: { id: variant.id },
-    data: {
-      name: input.name,
-      sku: input.sku,
-      barcode: input.barcode === undefined ? undefined : input.barcode,
-      costPrice: input.costPrice,
-      sellingPrice: input.sellingPrice,
-      attributes: input.attributes as Prisma.InputJsonValue | undefined,
-      status: input.status,
-    },
+  const updated = await prisma.$transaction(async (tx) => {
+    await assertVariantAttributes(tx, tenant.businessId, input.attributes);
+    if (input.barcode !== undefined && input.barcode !== variant.barcode) {
+      await setPrimaryBarcode(tx, {
+        businessId: tenant.businessId,
+        productId: variant.productId,
+        variantId: variant.id,
+        code: input.barcode,
+      });
+    }
+    return tx.productVariant.update({
+      where: { id: variant.id },
+      data: {
+        name: input.name,
+        sku: input.sku,
+        barcode: input.barcode === undefined ? undefined : input.barcode,
+        costPrice: input.costPrice,
+        sellingPrice: input.sellingPrice,
+        attributes: input.attributes as Prisma.InputJsonValue | undefined,
+        status: input.status,
+      },
+    });
   });
 
   await writeAudit({

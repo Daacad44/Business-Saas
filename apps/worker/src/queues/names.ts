@@ -5,3 +5,9 @@ export const DEBT_SCAN_JOB_NAME = "debt-scan";
 export const DEBT_SCAN_SCHEDULER_ID = "debt-scan-repeat";
 
 export const NOTIFICATION_DISPATCH_JOB_NAME = "dispatch-actions";
+
+export const RESERVATION_EXPIRY_JOB_NAME = "reservation-expiry";
+export const RESERVATION_EXPIRY_SCHEDULER_ID = "reservation-expiry-repeat";
+
+export const INVENTORY_RECONCILIATION_JOB_NAME = "inventory-reconciliation";
+export const INVENTORY_RECONCILIATION_SCHEDULER_ID = "inventory-reconciliation-nightly";
