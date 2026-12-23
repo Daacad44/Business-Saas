@@ -40,6 +40,8 @@ export interface DashboardReport {
 
 export interface SalesReportTotals {
   revenue: string;
+  returns: string;
+  netRevenue: string;
   discount: string;
   tax: string;
   transactionCount: number;

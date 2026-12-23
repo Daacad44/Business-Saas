@@ -34,8 +34,12 @@ export function DebtDetailPage({ debtId }: { debtId: string }) {
     try {
       const result = await remindDebt.mutateAsync({ id: debtId, input: {} });
       toast({
-        title: result.duplicated ? t("reminderAlreadySent") : t("reminderSent"),
-        variant: result.duplicated ? "info" : "success",
+        title: result.duplicated
+          ? t("reminderAlreadySent")
+          : result.delivered
+            ? t("reminderSent")
+            : t("reminderRecordedOnly"),
+        variant: result.duplicated || !result.delivered ? "info" : "success",
       });
     } catch (error) {
       toast({ title: userFacingError(error, tc("error"), tc("forbidden")), variant: "error" });
@@ -52,7 +56,12 @@ export function DebtDetailPage({ debtId }: { debtId: string }) {
   }
 
   if (debt.isError || !debt.data) {
-    return <ErrorState description={userFacingError(debt.error, tc("error"), tc("forbidden"))} onRetry={() => debt.refetch()} />;
+    return (
+      <ErrorState
+        description={userFacingError(debt.error, tc("error"), tc("forbidden"))}
+        onRetry={() => debt.refetch()}
+      />
+    );
   }
 
   const data = debt.data;

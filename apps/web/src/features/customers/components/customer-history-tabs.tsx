@@ -21,7 +21,11 @@ export function CustomerSalesTab({ customerId }: { customerId: string }) {
   const columns: DataTableColumn<SaleSummary>[] = [
     { id: "saleNumber", header: t("saleNumber"), accessor: (row) => row.saleNumber },
     { id: "soldAt", header: t("date"), accessor: (row) => formatDateTime(row.soldAt) },
-    { id: "type", header: t("saleType"), accessor: (row) => (row.type === "CREDIT" ? t("saleTypeCredit") : t("saleTypeCash")) },
+    {
+      id: "type",
+      header: t("saleType"),
+      accessor: (row) => (row.type === "CREDIT" ? t("saleTypeCredit") : t("saleTypeCash")),
+    },
     { id: "totalAmount", header: t("total"), align: "end", accessor: (row) => formatMoney(row.totalAmount) },
   ];
 

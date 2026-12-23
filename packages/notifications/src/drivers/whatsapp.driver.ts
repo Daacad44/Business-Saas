@@ -13,7 +13,10 @@ export type WhatsAppDriverConfig = {
  * injected explicitly (dependency injection) rather than read from
  * `process.env`, since each consuming app owns its own env schema.
  */
-export function createWhatsAppDriver(config: WhatsAppDriverConfig, logger: NotificationsLogger): NotificationChannelDriver {
+export function createWhatsAppDriver(
+  config: WhatsAppDriverConfig,
+  logger: NotificationsLogger,
+): NotificationChannelDriver {
   return {
     channel: "WHATSAPP",
     provider: "whatsapp",

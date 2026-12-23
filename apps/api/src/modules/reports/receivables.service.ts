@@ -2,7 +2,11 @@ import { reportAgingQuerySchema, reportCollectionsQuerySchema } from "@daljir/va
 import type { Request, Response } from "express";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
-import { calendarDaysBetweenInTimezone, openOutstandingDebtWhere, resolveBusinessTimezone } from "../customers/timezone.js";
+import {
+  calendarDaysBetweenInTimezone,
+  openOutstandingDebtWhere,
+  resolveBusinessTimezone,
+} from "../customers/timezone.js";
 import { moneyStr, sumMoney } from "./lib/decimal.js";
 import { resolveRange } from "./lib/date-range.js";
 import { paginationMeta } from "./lib/pagination.js";
@@ -46,7 +50,14 @@ export async function getReceivablesAging(req: Request, res: Response) {
 
   const byCustomer = new Map<
     string,
-    { customerId: string; customerName: string; customerPhone: string | null; outstanding: ReturnType<typeof sumMoney>; count: number; maxDaysOverdue: number }
+    {
+      customerId: string;
+      customerName: string;
+      customerPhone: string | null;
+      outstanding: ReturnType<typeof sumMoney>;
+      count: number;
+      maxDaysOverdue: number;
+    }
   >();
 
   for (const debt of debts) {
@@ -79,9 +90,7 @@ export async function getReceivablesAging(req: Request, res: Response) {
     }
   }
 
-  const byCustomerList = Array.from(byCustomer.values()).sort((a, b) =>
-    b.outstanding.comparedTo(a.outstanding),
-  );
+  const byCustomerList = Array.from(byCustomer.values()).sort((a, b) => b.outstanding.comparedTo(a.outstanding));
   const total = byCustomerList.length;
   const skip = (query.page - 1) * query.limit;
   const paged = byCustomerList.slice(skip, skip + query.limit);

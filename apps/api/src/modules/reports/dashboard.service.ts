@@ -4,14 +4,14 @@ import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { openOutstandingDebtWhere, overdueDebtWhere, resolveBusinessTimezone } from "../customers/timezone.js";
 import { moneyStr, subtractMoney } from "./lib/decimal.js";
-import { dayStartUTC, exclusiveUpperBound, monthStartUTC, weekStartUTC } from "./lib/date-range.js";
-import { lowStockCount, revenueCostForRange } from "./lib/raw.js";
+import { dayStart, exclusiveUpperBound, monthStart, weekStart } from "./lib/date-range.js";
+import { lowStockCount, periodTotals } from "./lib/raw.js";
 import { assertTenant } from "./lib/tenant.js";
 import { parseReportQuery } from "./lib/validate.js";
 
 async function periodSummary(businessId: string, start: Date, end: Date) {
-  const [{ revenue, cost, transaction_count: transactionCount }, cashCollected] = await Promise.all([
-    revenueCostForRange({ businessId, start, end }),
+  const [totals, cashCollected] = await Promise.all([
+    periodTotals({ businessId, start, end }),
     prisma.payment.aggregate({
       where: { businessId, status: "COMPLETED", paidAt: { gte: start, lt: end } },
       _sum: { amount: true },
@@ -19,9 +19,9 @@ async function periodSummary(businessId: string, start: Date, end: Date) {
   ]);
 
   return {
-    revenue: moneyStr(revenue),
-    transactionCount: Number(transactionCount),
-    grossProfit: moneyStr(subtractMoney(revenue, cost)),
+    revenue: moneyStr(subtractMoney(totals.sales_total, totals.returns_total)),
+    transactionCount: Number(totals.transaction_count),
+    grossProfit: moneyStr(totals.gross_profit),
     cashCollected: moneyStr(cashCollected._sum.amount),
   };
 }
@@ -34,9 +34,9 @@ export async function getDashboard(req: Request, res: Response) {
   const timezone = await resolveBusinessTimezone(tenant.businessId);
 
   const [today, thisWeek, thisMonth, outstanding, lowStock, overdueDebtCount] = await Promise.all([
-    periodSummary(tenant.businessId, dayStartUTC(asOf), end),
-    periodSummary(tenant.businessId, weekStartUTC(asOf), end),
-    periodSummary(tenant.businessId, monthStartUTC(asOf), end),
+    periodSummary(tenant.businessId, dayStart(asOf, timezone), end),
+    periodSummary(tenant.businessId, weekStart(asOf, timezone), end),
+    periodSummary(tenant.businessId, monthStart(asOf, timezone), end),
     prisma.customerDebt.aggregate({
       // Same open-debt predicate as GET /debts/aging and
       // GET /reports/receivables/aging — cancelled (or paid) rows that

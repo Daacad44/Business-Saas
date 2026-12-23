@@ -2,6 +2,7 @@ import { reportExpensesQuerySchema, reportPurchasesQuerySchema } from "@daljir/v
 import type { Request, Response } from "express";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
+import { resolveBusinessTimezone } from "../customers/timezone.js";
 import { moneyStr } from "./lib/decimal.js";
 import { resolveRange } from "./lib/date-range.js";
 import { paginate, paginationMeta } from "./lib/pagination.js";
@@ -24,6 +25,7 @@ export async function getPurchasesReport(req: Request, res: Response) {
     ...(query.supplierId ? { supplierId: query.supplierId } : {}),
   };
 
+  const timeZone = await resolveBusinessTimezone(tenant.businessId);
   const [totals, buckets, bySupplierGrouped, distinctSuppliers] = await Promise.all([
     prisma.purchase.aggregate({ where, _sum: { totalAmount: true }, _count: true }),
     purchasesTimeSeries({
@@ -31,6 +33,7 @@ export async function getPurchasesReport(req: Request, res: Response) {
       start,
       end,
       groupBy: query.groupBy,
+      timeZone,
       supplierId: query.supplierId,
     }),
     prisma.purchase.groupBy({

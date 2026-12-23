@@ -6,7 +6,7 @@ import { clientIp } from "../../lib/business-setup.js";
 import { badRequest, conflict, forbidden, notFound } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
-import { serializeVariant } from "./mappers.js";
+import { canSeeCosts, serializeVariant, withoutCost } from "./mappers.js";
 
 function assertTenant(req: Request) {
   if (!req.tenant || !req.auth) {
@@ -33,7 +33,8 @@ export async function listVariants(req: Request, res: Response) {
     where: { businessId: tenant.businessId, productId: req.params.productId },
     orderBy: { name: "asc" },
   });
-  return sendData(res, variants.map(serializeVariant));
+  const rows = variants.map(serializeVariant);
+  return sendData(res, canSeeCosts(req) ? rows : rows.map(withoutCost));
 }
 
 export async function getVariant(req: Request, res: Response) {
@@ -45,7 +46,8 @@ export async function getVariant(req: Request, res: Response) {
   if (!variant) {
     throw notFound("Variant not found");
   }
-  return sendData(res, serializeVariant(variant));
+  const row = serializeVariant(variant);
+  return sendData(res, canSeeCosts(req) ? row : withoutCost(row));
 }
 
 export async function createVariant(req: Request, res: Response) {

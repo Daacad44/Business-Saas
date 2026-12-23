@@ -96,7 +96,10 @@ export function useInventoryValuation(params: reportsApi.PageParams & { warehous
   });
 }
 
-export function useStockMovementSummary(params: reportsApi.DateRangeParams & { warehouseId?: string }, enabled: boolean) {
+export function useStockMovementSummary(
+  params: reportsApi.DateRangeParams & { warehouseId?: string },
+  enabled: boolean,
+) {
   return useQuery({
     queryKey: reportKeys.inventoryMovements(params),
     queryFn: () => reportsApi.getStockMovementSummary(params),

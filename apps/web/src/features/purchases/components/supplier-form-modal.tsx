@@ -127,10 +127,24 @@ export function SupplierFormModal({
           {...form.register("name")}
           error={form.formState.errors.name?.message}
         />
-        <TextField label={t("contactPerson")} {...form.register("contactPerson")} error={form.formState.errors.contactPerson?.message} />
+        <TextField
+          label={t("contactPerson")}
+          {...form.register("contactPerson")}
+          error={form.formState.errors.contactPerson?.message}
+        />
         <TextField label={t("phone")} {...form.register("phone")} error={form.formState.errors.phone?.message} />
-        <TextField label={t("email")} type="email" {...form.register("email")} error={form.formState.errors.email?.message} />
-        <TextField label={t("address")} wrapperClassName="sm:col-span-2" {...form.register("address")} error={form.formState.errors.address?.message} />
+        <TextField
+          label={t("email")}
+          type="email"
+          {...form.register("email")}
+          error={form.formState.errors.email?.message}
+        />
+        <TextField
+          label={t("address")}
+          wrapperClassName="sm:col-span-2"
+          {...form.register("address")}
+          error={form.formState.errors.address?.message}
+        />
         {isEdit ? (
           <SelectField label={t("status")} {...form.register("status")}>
             <option value="ACTIVE">{t("statusActive")}</option>

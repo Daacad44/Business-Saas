@@ -6,14 +6,13 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Pagination } from "@/components/ui/pagination";
 import { StatCard } from "@/components/ui/stat-card";
 import { TabPanel, Tabs } from "@/components/ui/tabs";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { DateRangeBar, useReportDateRange, useReportPaging } from "./date-range-bar";
 import { ExportCsvButton } from "./export-button";
 import { ChartSkeleton, QueryPanel, ReportSectionSkeleton } from "./query-panel";
 import { BarChart, LineChart, patternForIndex } from "./svg-charts";
 import { useExpensesReport, usePurchasesReport } from "../hooks";
 import { REPORT_MAX_PAGE, REPORT_PAGE_SIZE_OPTIONS } from "../lib/constants";
-import { toRangeQuery } from "../lib/dates";
 import { reportUserFacingError } from "../lib/errors";
 import type { ExpensesByCategoryRow, PurchasesBySupplierRow } from "../types";
 
@@ -21,8 +20,16 @@ export function PurchasesReportPage() {
   const t = useTranslations("reports");
   const tc = useTranslations("common");
   const err = (error: unknown) => reportUserFacingError(error, tc("error"), tc("forbidden"), t("validationError"));
-  const { range, setRange: setRangeState, groupBy, setGroupBy: setGroupByState, issue, isValid } = useReportDateRange();
-  const query = toRangeQuery(range);
+  const {
+    range,
+    query,
+    bucketLabel,
+    setRange: setRangeState,
+    groupBy,
+    setGroupBy: setGroupByState,
+    issue,
+    isValid,
+  } = useReportDateRange();
   const [tab, setTabState] = React.useState("purchases");
   const { page, setPage, limit, setLimit } = useReportPaging();
 
@@ -67,7 +74,10 @@ export function PurchasesReportPage() {
           issue={issue}
         />
         {issue ? (
-          <p role="alert" className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p
+            role="alert"
+            className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          >
             {issue === "tooLong" ? t("rangeTooLong") : t("rangeInverted")}
           </p>
         ) : null}
@@ -120,7 +130,7 @@ export function PurchasesReportPage() {
                 emptyLabel={t("emptyPurchases")}
                 data={(purchases.data?.data.breakdown ?? []).map((bucket) => ({
                   id: bucket.period,
-                  label: formatDate(bucket.period),
+                  label: bucketLabel(bucket.period),
                   value: bucket.totalSpend,
                   formatted: formatMoney(bucket.totalSpend),
                 }))}

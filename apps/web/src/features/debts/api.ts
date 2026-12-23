@@ -66,6 +66,8 @@ export interface RemindDebtResult {
   debtId: string;
   notificationId: string;
   duplicated: boolean;
+  /** False when no WhatsApp/SMS/email provider is set up: the reminder was only recorded. */
+  delivered: boolean;
 }
 
 export function remindDebt(id: string, input: RemindDebtInput) {

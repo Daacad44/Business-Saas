@@ -69,7 +69,11 @@ export function CustomersPage() {
       ),
     },
     { id: "phone", header: t("phone"), accessor: (row) => row.phone ?? "—" },
-    { id: "type", header: t("type"), accessor: (row) => (row.type === "BUSINESS" ? t("typeBusiness") : t("typeIndividual")) },
+    {
+      id: "type",
+      header: t("type"),
+      accessor: (row) => (row.type === "BUSINESS" ? t("typeBusiness") : t("typeIndividual")),
+    },
     {
       id: "currentBalance",
       header: t("currentBalance"),

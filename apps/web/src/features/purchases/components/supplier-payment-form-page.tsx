@@ -49,9 +49,7 @@ export function SupplierPaymentFormPage() {
   const createPayment = useCreateSupplierPayment();
 
   const form = useForm<PaymentFormValues>({
-    resolver: withBlankAsUndefined(
-      zodResolver(paymentFormSchema) as unknown as Resolver<PaymentFormValues>,
-    ),
+    resolver: withBlankAsUndefined(zodResolver(paymentFormSchema) as unknown as Resolver<PaymentFormValues>),
     defaultValues: {
       supplierId: preselectedSupplierId,
       purchaseId: preselectedPurchaseId,

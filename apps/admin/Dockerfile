@@ -9,6 +9,7 @@ RUN apk add --no-cache libc6-compat
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json tsconfig.base.json .npmrc ./
 COPY apps/admin/package.json ./apps/admin/
 COPY packages/config/package.json ./packages/config/
+COPY packages/eslint-config/package.json ./packages/eslint-config/
 COPY packages/types/package.json ./packages/types/
 COPY packages/validation/package.json ./packages/validation/
 COPY packages/database/package.json ./packages/database/
@@ -22,6 +23,12 @@ RUN apk add --no-cache libc6-compat
 COPY --from=deps /app ./
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
+# Next.js writes the /api/v1 proxy target into the build output. Setting
+# API_ORIGIN only at runtime has no effect, so it is a required build argument.
+# In Coolify: tick "Build Variable" (available at build time) for API_ORIGIN.
+ARG API_ORIGIN
+RUN test -n "$API_ORIGIN" || (echo "Missing build argument API_ORIGIN, e.g. https://api.example.com" && exit 1)
+ENV API_ORIGIN=$API_ORIGIN
 RUN pnpm --filter @daljir/admin build
 
 FROM node:22-alpine AS runner

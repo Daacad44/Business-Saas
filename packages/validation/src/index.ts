@@ -1,4 +1,20 @@
+import { MODULE_KEYS } from "@daljir/types";
 import { z } from "zod";
+
+/** An unknown timezone would make every date-based screen of that business fail. */
+const timezoneSchema = z
+  .string()
+  .trim()
+  .min(3)
+  .max(64)
+  .refine((value) => {
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: value });
+      return true;
+    } catch {
+      return false;
+    }
+  }, "Unknown timezone");
 
 export const businessTypeSchema = z.enum([
   "RETAIL",
@@ -11,6 +27,10 @@ export const businessTypeSchema = z.enum([
   "MOBILE",
   "AUTO_PARTS",
   "GENERAL_TRADING",
+  "RESTAURANT",
+  "MANUFACTURING",
+  "AGRICULTURE",
+  "DISTRIBUTION",
   "OTHER",
 ]);
 
@@ -33,8 +53,8 @@ export const createBusinessSchema = z.object({
   phone: z.string().trim().min(7).max(32).optional(),
   email: z.string().trim().email().toLowerCase().optional(),
   currency: z.string().trim().length(3).default("USD"),
-  timezone: z.string().trim().min(3).max(64).default("Africa/Mogadishu"),
-  locale: z.enum(["en", "so"]).default("en"),
+  timezone: timezoneSchema.default("Africa/Mogadishu"),
+  locale: z.enum(["en", "so"]).default("so"),
   branch: z.object({
     name: z.string().trim().min(2).max(120),
     code: z.string().trim().min(1).max(32),
@@ -53,14 +73,66 @@ export const updateBusinessSchema = z.object({
   phone: z.string().trim().min(7).max(32).nullable().optional(),
   email: z.string().trim().email().toLowerCase().nullable().optional(),
   currency: z.string().trim().length(3).optional(),
-  timezone: z.string().trim().min(3).max(64).optional(),
+  timezone: timezoneSchema.optional(),
   locale: z.enum(["en", "so"]).optional(),
+  legalName: z.string().trim().min(2).max(200).nullable().optional(),
+  taxNumber: z.string().trim().min(2).max(64).nullable().optional(),
+  address: z.string().trim().min(2).max(300).nullable().optional(),
+  country: z.string().trim().length(2).toUpperCase().optional(),
+  logoUrl: z.string().url().startsWith("https://").max(500).nullable().optional(),
+  financialYearStartMonth: z.number().int().min(1).max(12).optional(),
+});
+
+export const forgotPasswordSchema = z.object({ email: z.string().trim().email().toLowerCase() });
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(16).max(200),
+  password: z.string().min(10).max(128),
+});
+
+export const switchBusinessSchema = z.object({ businessId: z.string().uuid() });
+
+export const subscriptionPlanSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9-]{2,40}$/, "Use lowercase letters, digits and dashes"),
+  name: z.string().trim().min(2).max(80),
+  description: z.string().trim().max(300).optional(),
+  monthlyPrice: z.number().finite().nonnegative().multipleOf(0.01),
+  currency: z.string().trim().length(3).toUpperCase().default("USD"),
+  trialDays: z.number().int().min(0).max(365).default(0),
+  graceDays: z.number().int().min(0).max(90).default(7),
+  maxUsers: z.number().int().positive().nullable().default(null),
+  maxBranches: z.number().int().positive().nullable().default(null),
+  maxWarehouses: z.number().int().positive().nullable().default(null),
+  maxProducts: z.number().int().positive().nullable().default(null),
+  isActive: z.boolean().default(true),
+  sortOrder: z.number().int().default(0),
+  features: z.array(z.enum(MODULE_KEYS)).min(1),
+});
+
+export const changeSubscriptionSchema = z.object({
+  planCode: z.string().min(2).max(40),
+  /** Paid-until date. Omit for a plan without an end date. */
+  currentPeriodEnd: z.coerce.date().optional(),
+  startTrial: z.boolean().default(false),
+  reason: z.string().trim().min(3).max(300),
 });
 
 export const updateBusinessSettingsSchema = z.object({
   lowStockAlerts: z.boolean().optional(),
-  quietHoursStart: z.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
-  quietHoursEnd: z.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
+  enabledModules: z.array(z.enum(MODULE_KEYS)).min(1).optional(),
+  quietHoursStart: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/)
+    .nullable()
+    .optional(),
+  quietHoursEnd: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/)
+    .nullable()
+    .optional(),
 });
 
 export const inviteUserSchema = z.object({
@@ -125,10 +197,16 @@ export const acceptInvitationSchema = z.object({
 // PHASE 2 — INVENTORY
 // =====================================================================
 
-const money = () => z.number().finite().nonnegative();
-const positiveMoney = () => z.number().finite().positive();
-const quantity = () => z.number().finite().positive();
-const nonNegativeQuantity = () => z.number().finite().nonnegative();
+/**
+ * Limits match the database columns: money is Decimal(18,2), quantity is
+ * Decimal(18,3). Without them Postgres rounds silently (a payment of 0.001
+ * becomes a payment of 0.00) or fails on overflow.
+ */
+const MAX_AMOUNT = 9_999_999_999_999;
+const money = () => z.number().finite().nonnegative().max(MAX_AMOUNT).multipleOf(0.01);
+const positiveMoney = () => z.number().finite().positive().max(MAX_AMOUNT).multipleOf(0.01);
+const quantity = () => z.number().finite().positive().max(MAX_AMOUNT).multipleOf(0.001);
+const nonNegativeQuantity = () => z.number().finite().nonnegative().max(MAX_AMOUNT).multipleOf(0.001);
 
 export const createUnitSchema = z.object({
   name: z.string().trim().min(1).max(60),
@@ -217,7 +295,13 @@ export const createBatchSchema = z.object({
 export const stockAdjustmentItemSchema = z.object({
   productId: z.string().min(1),
   variantId: z.string().min(1).optional(),
-  quantityDelta: z.number().finite().refine((value) => value !== 0, "quantityDelta must not be zero"),
+  quantityDelta: z
+    .number()
+    .finite()
+    .max(MAX_AMOUNT)
+    .min(-MAX_AMOUNT)
+    .multipleOf(0.001)
+    .refine((value) => value !== 0, "quantityDelta must not be zero"),
   unitCost: money().optional(),
 });
 
@@ -338,22 +422,25 @@ export const saleItemInputSchema = z.object({
   taxAmount: money().default(0),
 });
 
-export const createSaleSchema = z.object({
-  branchId: z.string().min(1),
-  warehouseId: z.string().min(1),
-  customerId: z.string().min(1).optional(),
-  type: z.enum(["CASH", "CREDIT"]).default("CASH"),
-  items: z.array(saleItemInputSchema).min(1),
-  discountAmount: money().default(0),
-  notes: z.string().trim().max(500).optional(),
-  dueDate: z.coerce.date().optional(),
-}).refine((data) => data.type !== "CREDIT" || Boolean(data.customerId), {
-  message: "customerId is required for credit sales",
-  path: ["customerId"],
-}).refine((data) => data.type !== "CREDIT" || Boolean(data.dueDate), {
-  message: "dueDate is required for credit sales",
-  path: ["dueDate"],
-});
+export const createSaleSchema = z
+  .object({
+    branchId: z.string().min(1),
+    warehouseId: z.string().min(1),
+    customerId: z.string().min(1).optional(),
+    type: z.enum(["CASH", "CREDIT"]).default("CASH"),
+    items: z.array(saleItemInputSchema).min(1),
+    discountAmount: money().default(0),
+    notes: z.string().trim().max(500).optional(),
+    dueDate: z.coerce.date().optional(),
+  })
+  .refine((data) => data.type !== "CREDIT" || Boolean(data.customerId), {
+    message: "customerId is required for credit sales",
+    path: ["customerId"],
+  })
+  .refine((data) => data.type !== "CREDIT" || Boolean(data.dueDate), {
+    message: "dueDate is required for credit sales",
+    path: ["dueDate"],
+  });
 
 export const salesReturnItemInputSchema = z.object({
   saleItemId: z.string().min(1),
@@ -381,14 +468,7 @@ export const createSalePaymentSchema = z.object({
  * (dueDate + timezone + amountDue > 0, status not in PAID/VOID) — it is
  * NEVER stored. Application code never writes `InvoiceStatus.OVERDUE`.
  */
-export const invoiceListStatusSchema = z.enum([
-  "DRAFT",
-  "ISSUED",
-  "PARTIALLY_PAID",
-  "PAID",
-  "OVERDUE",
-  "VOID",
-]);
+export const invoiceListStatusSchema = z.enum(["DRAFT", "ISSUED", "PARTIALLY_PAID", "PAID", "OVERDUE", "VOID"]);
 
 export const listInvoicesQuerySchema = z.object({
   status: invoiceListStatusSchema.optional(),
@@ -627,10 +707,7 @@ const REPORT_DEFAULT_LIMIT = 50;
 const REPORT_MAX_PAGE = 10000;
 const REPORT_MAX_TOP_N = 100;
 
-function validateReportDateRange(
-  data: { startDate?: Date; endDate?: Date },
-  ctx: z.RefinementCtx,
-) {
+function validateReportDateRange(data: { startDate?: Date; endDate?: Date }, ctx: z.RefinementCtx) {
   if (!data.startDate || !data.endDate) return;
   if (data.startDate.getTime() > data.endDate.getTime()) {
     ctx.addIssue({

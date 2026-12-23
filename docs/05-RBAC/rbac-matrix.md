@@ -75,6 +75,14 @@ code actually checks today** — not what it should check.
 | All automation rule and execution actions (list/create/update/delete/activate/deactivate/test rules; list/get executions) | every route under `/automation/*` | `automation.manage` | No sub-keys for read-only vs. mutating actions, or for rules vs. executions. |
 | All notification actions (templates, history, logs, test send) | every route under `/notifications/*` | `automation.manage` | Notifications share automation's single key entirely — there is no `notifications.*` family at all, not even a reused-but-distinct one. A role that can manage automation rules can also read every customer's notification history and send arbitrary test notifications. |
 
+## Reads open to more than one role
+
+- `GET /branches` and `GET /warehouses` need only an active membership: the
+  POS, stock, purchase and expense screens cannot work without them.
+  Creating or changing a location still needs `settings.manage`.
+- `GET /products*` also accepts `sales.create` or `sales.update`, so cashiers
+  and sales staff can sell. They receive `costPrice: null`.
+
 ## Rules
 1. Permissions are checked on the server.
 2. UI hiding is not security.

@@ -67,8 +67,7 @@ export function useCreateSupplier() {
 export function useUpdateSupplier() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, input }: { id: string; input: UpdateSupplierInput }) =>
-      purchasesApi.updateSupplier(id, input),
+    mutationFn: ({ id, input }: { id: string; input: UpdateSupplierInput }) => purchasesApi.updateSupplier(id, input),
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["purchases", "suppliers"] });
       queryClient.invalidateQueries({ queryKey: purchaseKeys.supplier(variables.id) });
@@ -297,8 +296,7 @@ export function useCreateExpense() {
 export function useUpdateExpense() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, input }: { id: string; input: UpdateExpenseInput }) =>
-      purchasesApi.updateExpense(id, input),
+    mutationFn: ({ id, input }: { id: string; input: UpdateExpenseInput }) => purchasesApi.updateExpense(id, input),
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["expenses"] });
       queryClient.invalidateQueries({ queryKey: purchaseKeys.expense(variables.id) });

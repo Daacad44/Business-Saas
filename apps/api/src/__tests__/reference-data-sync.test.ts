@@ -92,7 +92,7 @@ describe("reference data sync", () => {
 
     const sales = await agent.get("/api/v1/sales");
     expect(sales.status).toBe(200);
-    expect(sales.body.error).toBeNull();
+    expect(sales.body.success).toBe(true);
 
     const branches = await agent.get("/api/v1/branches");
     expect(branches.status).toBe(200);
@@ -110,8 +110,10 @@ describe("reference data sync", () => {
       select: { roleId: true, permissionId: true },
     });
     expect(grantsAfter.length).toBe(grants.length);
+    // A Set: comparing against an array was quadratic and timed out on a well-used test database.
+    const grantSetAfter = new Set(grantsAfter.map(grantKey));
     for (const key of grantSet) {
-      expect(grantsAfter.map(grantKey)).toContain(key);
+      expect(grantSetAfter.has(key)).toBe(true);
     }
   });
 });

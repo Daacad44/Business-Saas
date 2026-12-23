@@ -1,26 +1,17 @@
 import { Router } from "express";
 import { asyncHandler } from "../../lib/async.js";
 import { requireAuth } from "../../middleware/auth.js";
-import { requirePermission, requireTenant } from "../../middleware/tenant.js";
+import { requireAnyPermission, requirePermission, requireTenant } from "../../middleware/tenant.js";
 import * as productsService from "./products.service.js";
 import * as variantsService from "./variants.service.js";
 
 export const productsRouter = Router();
 
-productsRouter.get(
-  "/",
-  requireAuth,
-  requireTenant,
-  requirePermission("inventory.read"),
-  asyncHandler(productsService.listProducts),
-);
-productsRouter.get(
-  "/:id",
-  requireAuth,
-  requireTenant,
-  requirePermission("inventory.read"),
-  asyncHandler(productsService.getProduct),
-);
+/** People who sell need the catalogue too. Cost prices are withheld from them; see `canSeeCosts`. */
+const catalogueRead = requireAnyPermission("inventory.read", "sales.create", "sales.update");
+
+productsRouter.get("/", requireAuth, requireTenant, catalogueRead, asyncHandler(productsService.listProducts));
+productsRouter.get("/:id", requireAuth, requireTenant, catalogueRead, asyncHandler(productsService.getProduct));
 productsRouter.post(
   "/",
   requireAuth,
@@ -47,14 +38,14 @@ productsRouter.get(
   "/:productId/variants",
   requireAuth,
   requireTenant,
-  requirePermission("inventory.read"),
+  catalogueRead,
   asyncHandler(variantsService.listVariants),
 );
 productsRouter.get(
   "/:productId/variants/:id",
   requireAuth,
   requireTenant,
-  requirePermission("inventory.read"),
+  catalogueRead,
   asyncHandler(variantsService.getVariant),
 );
 productsRouter.post(

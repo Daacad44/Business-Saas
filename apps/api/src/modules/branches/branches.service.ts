@@ -5,6 +5,7 @@ import { clientIp } from "../../lib/business-setup.js";
 import { conflict, forbidden, notFound } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
+import { assertWithinPlan } from "../subscriptions/index.js";
 
 function assertTenant(req: Request) {
   if (!req.tenant || !req.auth) {
@@ -35,6 +36,7 @@ export async function createBranch(req: Request, res: Response) {
   }
 
   const branch = await prisma.$transaction(async (tx) => {
+    await assertWithinPlan(tx, tenant.businessId, "branches");
     if (input.isDefault) {
       await tx.branch.updateMany({
         where: { businessId: tenant.businessId, isDefault: true },

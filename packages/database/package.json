@@ -21,7 +21,8 @@
     "seed": "tsx src/seed.ts",
     "seed:demo": "tsx src/seed-demo.ts",
     "studio": "prisma studio --schema ../../prisma/schema.prisma",
-    "lint": "tsc -p tsconfig.json --noEmit"
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "prisma": {
     "schema": "../../prisma/schema.prisma",
@@ -29,12 +30,15 @@
   },
   "dependencies": {
     "@daljir/types": "workspace:*",
-    "@prisma/client": "^6.19.3"
+    "@prisma/client": "^6.19.3",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@types/node": "^24.5.2",
     "prisma": "^6.19.3",
     "tsx": "^4.20.5",
-    "typescript": "^5.9.2"
+    "typescript": "^5.9.2",
+    "@daljir/eslint-config": "workspace:*",
+    "eslint": "^9"
   }
 }

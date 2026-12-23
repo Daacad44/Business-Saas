@@ -39,9 +39,7 @@ export default function AdminUsersPage() {
   const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: ["admin-users", { search, status, platformRole, page, pageSize }],
     queryFn: () =>
-      apiPaginated<UserListItem>(
-        `/admin/users${buildQuery({ search, status, platformRole, page, pageSize })}`,
-      ),
+      apiPaginated<UserListItem>(`/admin/users${buildQuery({ search, status, platformRole, page, pageSize })}`),
     placeholderData: (previous) => previous,
   });
 
@@ -85,7 +83,9 @@ export default function AdminUsersPage() {
     {
       id: "lastLoginAt",
       header: "Last Login",
-      accessor: (row) => <span className="text-xs text-muted">{row.lastLoginAt ? formatDateTime(row.lastLoginAt) : "Never"}</span>,
+      accessor: (row) => (
+        <span className="text-xs text-muted">{row.lastLoginAt ? formatDateTime(row.lastLoginAt) : "Never"}</span>
+      ),
     },
   ];
 
@@ -152,7 +152,11 @@ export default function AdminUsersPage() {
         error={isError && !isUnauthenticated ? apiErrorMessage(error) : undefined}
         onRetry={() => refetch()}
         emptyTitle="No users found"
-        emptyDescription={search || status !== "ALL" || platformRole !== "ALL" ? "Try adjusting your filters." : "No users have registered yet."}
+        emptyDescription={
+          search || status !== "ALL" || platformRole !== "ALL"
+            ? "Try adjusting your filters."
+            : "No users have registered yet."
+        }
         onRowClick={(row) => router.push(`/users/${row.id}`)}
         className={isFetching && !isLoading ? "opacity-70" : undefined}
       />

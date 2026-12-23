@@ -197,9 +197,7 @@ export function SaleReturnPage({ saleId }: { saleId: string }) {
                     inputMode="decimal"
                     value={requested}
                     error={over ? t("returnExceedsRemaining") : undefined}
-                    onChange={(event) =>
-                      setQuantities((current) => ({ ...current, [item.id]: event.target.value }))
-                    }
+                    onChange={(event) => setQuantities((current) => ({ ...current, [item.id]: event.target.value }))}
                   />
                 </div>
               );

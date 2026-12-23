@@ -180,7 +180,11 @@ export function PurchaseOrderFormPage() {
               </option>
             ))}
           </SelectField>
-          <DateField label={t("expectedAt")} {...form.register("expectedAt")} error={form.formState.errors.expectedAt?.message} />
+          <DateField
+            label={t("expectedAt")}
+            {...form.register("expectedAt")}
+            error={form.formState.errors.expectedAt?.message}
+          />
           <TextareaField label={t("notes")} wrapperClassName="sm:col-span-2" {...form.register("notes")} />
         </Card>
 
@@ -200,7 +204,10 @@ export function PurchaseOrderFormPage() {
 
           <div className="mt-4 space-y-4">
             {itemsArray.fields.map((field, index) => (
-              <div key={field.id} className="grid gap-3 rounded-2xl border border-line p-4 sm:grid-cols-[2fr_1fr_1fr_auto]">
+              <div
+                key={field.id}
+                className="grid gap-3 rounded-2xl border border-line p-4 sm:grid-cols-[2fr_1fr_1fr_auto]"
+              >
                 <SelectField
                   label={t("product")}
                   required

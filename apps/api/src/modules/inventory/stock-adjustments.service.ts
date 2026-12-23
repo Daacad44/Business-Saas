@@ -7,7 +7,7 @@ import { forbidden, notFound } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { paginationParams, serializeAdjustmentItem } from "./mappers.js";
-import { applyStockMovement } from "./stock.service.js";
+import { applyStockMovement, assertStockItemsInBusiness, lockStockLines } from "./stock.service.js";
 
 function assertTenant(req: Request) {
   if (!req.tenant || !req.auth) {
@@ -22,9 +22,7 @@ function serializeAdjustment<T extends { items?: unknown[] }>(adjustment: T) {
   }
   return {
     ...adjustment,
-    items: (adjustment.items as Array<Parameters<typeof serializeAdjustmentItem>[0]>).map(
-      serializeAdjustmentItem,
-    ),
+    items: (adjustment.items as Array<Parameters<typeof serializeAdjustmentItem>[0]>).map(serializeAdjustmentItem),
   };
 }
 
@@ -83,31 +81,18 @@ export async function createAdjustment(req: Request, res: Response) {
     throw notFound("Warehouse not found");
   }
 
-  const productIds = [...new Set(input.items.map((item) => item.productId))];
-  const products = await prisma.product.findMany({
-    where: { id: { in: productIds }, businessId: tenant.businessId },
-  });
-  const productById = new Map(products.map((product) => [product.id, product]));
-  for (const item of input.items) {
-    if (!productById.has(item.productId)) {
-      throw notFound(`Product ${item.productId} not found`);
-    }
-  }
-
-  const variantIds = [...new Set(input.items.map((item) => item.variantId).filter((id): id is string => Boolean(id)))];
-  if (variantIds.length > 0) {
-    const variants = await prisma.productVariant.findMany({
-      where: { id: { in: variantIds }, businessId: tenant.businessId },
-    });
-    const variantIdSet = new Set(variants.map((variant) => variant.id));
-    for (const item of input.items) {
-      if (item.variantId && !variantIdSet.has(item.variantId)) {
-        throw notFound(`Variant ${item.variantId} not found`);
-      }
-    }
-  }
-
   const adjustment = await prisma.$transaction(async (tx) => {
+    await assertStockItemsInBusiness(tx, tenant.businessId, input.items);
+    await lockStockLines(
+      tx,
+      input.items.map((item) => ({
+        businessId: tenant.businessId,
+        warehouseId: warehouse.id,
+        productId: item.productId,
+        variantId: item.variantId,
+      })),
+    );
+
     const created = await tx.stockAdjustment.create({
       data: {
         businessId: tenant.businessId,

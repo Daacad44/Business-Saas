@@ -4,7 +4,8 @@ import type { Request, Response } from "express";
 import { writeAudit } from "../../lib/audit.js";
 import { clientIp } from "../../lib/business-setup.js";
 import { conflict, forbidden, notFound } from "../../lib/errors.js";
-import { applyStockMovement, assertSufficientStock } from "../inventory/stock.service.js";
+import { lockSupplier } from "../../lib/locks.js";
+import { applyStockMovement, assertSufficientStock, lockStockLines } from "../inventory/stock.service.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { recalculateSupplierBalance, toDecimal } from "./balance.service.js";
@@ -82,12 +83,19 @@ export async function createPurchaseReturn(req: Request, res: Response) {
   const purchaseId = req.params.id as string;
 
   const result = await prisma.$transaction(async (tx) => {
-    const purchase = await tx.purchase.findFirst({
+    const purchaseRef = await tx.purchase.findFirst({
       where: { id: purchaseId, businessId: tenant.businessId },
+      select: { supplierId: true },
     });
-    if (!purchase) {
+    if (!purchaseRef) {
       throw notFound("Purchase not found");
     }
+    // Supplier before purchase, matching createSupplierPayment.
+    await lockSupplier(tx, purchaseRef.supplierId);
+    const purchase = await tx.purchase.findUniqueOrThrow({
+      where: { id: purchaseId },
+      include: { items: { select: { id: true, productId: true, variantId: true } } },
+    });
 
     let totalAmount = new Prisma.Decimal(0);
     const returnNumber = await nextSequenceNumber(tx, {
@@ -109,6 +117,19 @@ export async function createPurchaseReturn(req: Request, res: Response) {
         returnedAt: new Date(),
       },
     });
+
+    const returnedIds = new Set(input.items.map((item) => item.purchaseItemId));
+    await lockStockLines(
+      tx,
+      purchase.items
+        .filter((item) => returnedIds.has(item.id))
+        .map((item) => ({
+          businessId: tenant.businessId,
+          warehouseId: purchase.warehouseId,
+          productId: item.productId,
+          variantId: item.variantId,
+        })),
+    );
 
     const createdItems = [];
     for (const item of input.items) {
@@ -137,28 +158,33 @@ export async function createPurchaseReturn(req: Request, res: Response) {
         );
       }
 
-      await assertSufficientStock(tx, {
-        businessId: tenant.businessId,
-        warehouseId: purchase.warehouseId,
-        productId: purchaseItem.productId,
-        variantId: purchaseItem.variantId,
-        quantity: requestedQuantity,
-      });
+      // A receipt line without a movement belongs to a product that does not track stock.
+      let movementId: string | null = null;
+      if (purchaseItem.movementId) {
+        await assertSufficientStock(tx, {
+          businessId: tenant.businessId,
+          warehouseId: purchase.warehouseId,
+          productId: purchaseItem.productId,
+          variantId: purchaseItem.variantId,
+          quantity: requestedQuantity,
+        });
 
-      const movement = await applyStockMovement(tx, {
-        businessId: tenant.businessId,
-        warehouseId: purchase.warehouseId,
-        productId: purchaseItem.productId,
-        variantId: purchaseItem.variantId,
-        type: "RETURN_OUT",
-        quantity: requestedQuantity.negated(),
-        unitCost: purchaseItem.unitCost,
-        referenceType: "purchase_return",
-        referenceId: purchaseReturn.id,
-        createdById: auth.userId,
-      });
+        const movement = await applyStockMovement(tx, {
+          businessId: tenant.businessId,
+          warehouseId: purchase.warehouseId,
+          productId: purchaseItem.productId,
+          variantId: purchaseItem.variantId,
+          type: "RETURN_OUT",
+          quantity: requestedQuantity.negated(),
+          unitCost: purchaseItem.unitCost,
+          referenceType: "purchase_return",
+          referenceId: purchaseReturn.id,
+          createdById: auth.userId,
+        });
+        movementId = movement.id;
+      }
 
-      const lineTotal = requestedQuantity.times(purchaseItem.unitCost);
+      const lineTotal = requestedQuantity.times(purchaseItem.unitCost).toDecimalPlaces(2);
       totalAmount = totalAmount.plus(lineTotal);
 
       const returnItem = await tx.purchaseReturnItem.create({
@@ -171,7 +197,7 @@ export async function createPurchaseReturn(req: Request, res: Response) {
           quantity: requestedQuantity,
           unitCost: purchaseItem.unitCost,
           totalAmount: lineTotal,
-          movementId: movement.id,
+          movementId,
         },
       });
       createdItems.push(returnItem);

@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { lockCustomer } from "../../lib/locks.js";
 import { overdueDebtWhere, resolveBusinessTimezone } from "./timezone.js";
 
 export type CreditCheckResult = {
@@ -20,6 +21,8 @@ export async function checkCreditEligibility(
   tx: Prisma.TransactionClient,
   args: { businessId: string; customerId: string; amount: Prisma.Decimal | string },
 ): Promise<CreditCheckResult> {
+  // Two credit sales for one customer must not both spend the same available credit.
+  await lockCustomer(tx, args.customerId);
   const customer = await tx.customer.findFirst({
     where: { id: args.customerId, businessId: args.businessId },
   });
@@ -91,6 +94,9 @@ export async function recalculateCustomerBalance(
   tx: Prisma.TransactionClient,
   args: { businessId: string; customerId: string },
 ): Promise<{ currentBalance: string }> {
+  // Lock before summing: a concurrent payment on ANOTHER debt of this customer
+  // would otherwise be missing from our sum, and we would overwrite its result.
+  await lockCustomer(tx, args.customerId);
   const debts = await tx.customerDebt.findMany({
     where: {
       businessId: args.businessId,
@@ -100,10 +106,7 @@ export async function recalculateCustomerBalance(
     select: { outstandingAmount: true },
   });
 
-  const total = debts.reduce(
-    (sum, debt) => sum.plus(toDecimal(debt.outstandingAmount)),
-    new Prisma.Decimal(0),
-  );
+  const total = debts.reduce((sum, debt) => sum.plus(toDecimal(debt.outstandingAmount)), new Prisma.Decimal(0));
 
   const customer = await tx.customer.update({
     where: { id: args.customerId },

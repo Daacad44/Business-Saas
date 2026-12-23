@@ -63,7 +63,11 @@ export default function AdminBusinessDetailPage() {
   const isUnauthenticated = useRedirectOnUnauthenticated(error);
 
   const suspendMutation = useMutation({
-    mutationFn: () => api(`/admin/businesses/${params.id}/suspend`, { method: "POST", body: JSON.stringify({ reason: reason || undefined }) }),
+    mutationFn: () =>
+      api(`/admin/businesses/${params.id}/suspend`, {
+        method: "POST",
+        body: JSON.stringify({ reason: reason || undefined }),
+      }),
     onSuccess: async () => {
       toast({ title: "Business suspended", variant: "success" });
       setConfirmAction(null);
@@ -150,9 +154,13 @@ export default function AdminBusinessDetailPage() {
 
           {data.status === "SUSPENDED" ? (
             <Card className="border-red-200 bg-red-50 text-red-900">
-              <p className="text-sm font-semibold">This business is suspended. Owner and staff cannot access tenant operations until it is reactivated.</p>
+              <p className="text-sm font-semibold">
+                This business is suspended. Owner and staff cannot access tenant operations until it is reactivated.
+              </p>
               {data.suspendedReason ? <p className="mt-1 text-sm">Reason: {data.suspendedReason}</p> : null}
-              {data.suspendedAt ? <p className="mt-1 text-xs opacity-80">Since {formatDateTime(data.suspendedAt)}</p> : null}
+              {data.suspendedAt ? (
+                <p className="mt-1 text-xs opacity-80">Since {formatDateTime(data.suspendedAt)}</p>
+              ) : null}
             </Card>
           ) : null}
 
@@ -164,7 +172,10 @@ export default function AdminBusinessDetailPage() {
             <StatCard label="Customers" value={data.counts.customers} />
             <StatCard label="Sales" value={data.counts.sales} />
             <StatCard label="Purchases" value={data.counts.purchases} />
-            <StatCard label="Outstanding Debt" value={formatMoney(data.outstandingDebtTotal, { currency: data.currency })} />
+            <StatCard
+              label="Outstanding Debt"
+              value={formatMoney(data.outstandingDebtTotal, { currency: data.currency })}
+            />
           </div>
 
           <Card>

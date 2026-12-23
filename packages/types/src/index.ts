@@ -1,7 +1,10 @@
+/** The one response contract (blueprint 10.6). Extra `meta` keys are endpoint-specific totals. */
+export type ApiMeta = { page?: number; limit?: number; total?: number; [extra: string]: unknown };
+
 export type ApiSuccess<T> = {
+  success: true;
   data: T;
-  error: null;
-  meta?: Record<string, unknown>;
+  meta?: ApiMeta;
 };
 
 export type ApiErrorBody = {
@@ -11,7 +14,7 @@ export type ApiErrorBody = {
 };
 
 export type ApiFailure = {
-  data: null;
+  success: false;
   error: ApiErrorBody;
   meta?: Record<string, unknown>;
 };
@@ -31,6 +34,10 @@ export type BusinessType =
   | "MOBILE"
   | "AUTO_PARTS"
   | "GENERAL_TRADING"
+  | "RESTAURANT"
+  | "MANUFACTURING"
+  | "AGRICULTURE"
+  | "DISTRIBUTION"
   | "OTHER";
 
 export type PermissionKey =
@@ -89,7 +96,26 @@ export type MembershipSummary = {
   roleName: string;
   roleSlug: string;
   permissions: PermissionKey[];
+  logoUrl: string | null;
+  /** Modules this tenant switched on AND its plan includes. Navigation is built from this. */
+  modules: ModuleKey[];
 };
+
+/** Business modules a tenant can switch on or off, subject to its plan. */
+export const MODULE_KEYS = [
+  "products",
+  "inventory",
+  "sales",
+  "pos",
+  "purchases",
+  "customers",
+  "expenses",
+  "reports",
+  "automation",
+] as const;
+export type ModuleKey = (typeof MODULE_KEYS)[number];
+
+export type SubscriptionStatus = "TRIALING" | "ACTIVE" | "PAST_DUE" | "CANCELLED" | "EXPIRED";
 
 export type SessionPayload = {
   user: AuthUser;
@@ -255,14 +281,7 @@ export type StockTransferItemSummary = {
 
 export type CustomerType = "INDIVIDUAL" | "BUSINESS";
 export type CustomerStatus = "ACTIVE" | "ARCHIVED";
-export type DebtStatus =
-  | "PENDING"
-  | "DUE_SOON"
-  | "DUE_TODAY"
-  | "OVERDUE"
-  | "PARTIALLY_PAID"
-  | "PAID"
-  | "CANCELLED";
+export type DebtStatus = "PENDING" | "DUE_SOON" | "DUE_TODAY" | "OVERDUE" | "PARTIALLY_PAID" | "PAID" | "CANCELLED";
 
 export type CustomerSummary = {
   id: string;
@@ -564,17 +583,8 @@ export type ExpenseSummary = {
 // =====================================================================
 
 export type AutomationTriggerType =
-  | "INVOICE_DUE_SOON"
-  | "INVOICE_DUE_TODAY"
-  | "INVOICE_OVERDUE"
-  | "LOW_STOCK"
-  | "MANUAL";
-export type AutomationActionType =
-  | "SEND_WHATSAPP"
-  | "SEND_SMS"
-  | "SEND_EMAIL"
-  | "CREATE_NOTIFICATION"
-  | "WEBHOOK";
+  "INVOICE_DUE_SOON" | "INVOICE_DUE_TODAY" | "INVOICE_OVERDUE" | "LOW_STOCK" | "MANUAL";
+export type AutomationActionType = "SEND_WHATSAPP" | "SEND_SMS" | "SEND_EMAIL" | "CREATE_NOTIFICATION" | "WEBHOOK";
 export type AutomationExecutionStatus = "PENDING" | "RUNNING" | "SUCCESS" | "FAILED" | "SKIPPED";
 export type ScheduledJobStatus = "PENDING" | "RUNNING" | "COMPLETED" | "FAILED" | "CANCELLED";
 export type NotificationChannel = "WHATSAPP" | "SMS" | "EMAIL" | "IN_APP";

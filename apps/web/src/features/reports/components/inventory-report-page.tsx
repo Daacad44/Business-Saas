@@ -22,16 +22,20 @@ import {
   useStockMovementSummary,
 } from "../hooks";
 import { REPORT_MAX_PAGE, REPORT_PAGE_SIZE_OPTIONS } from "../lib/constants";
-import { toRangeQuery } from "../lib/dates";
 import { reportUserFacingError } from "../lib/errors";
-import type { ExpiringBatchRow, InventoryValuationWarehouseRow, LowStockRow, SlowMovingRow, StockMovementTypeRow } from "../types";
+import type {
+  ExpiringBatchRow,
+  InventoryValuationWarehouseRow,
+  LowStockRow,
+  SlowMovingRow,
+  StockMovementTypeRow,
+} from "../types";
 
 export function InventoryReportPage() {
   const t = useTranslations("reports");
   const tc = useTranslations("common");
   const err = (error: unknown) => reportUserFacingError(error, tc("error"), tc("forbidden"), t("validationError"));
-  const { range, setRange: setRangeState, issue, isValid } = useReportDateRange();
-  const query = toRangeQuery(range);
+  const { range, query, setRange: setRangeState, issue, isValid } = useReportDateRange();
   const [tab, setTabState] = React.useState("valuation");
   const [warehouseId, setWarehouseIdState] = React.useState("");
   const { page, setPage, limit, setLimit } = useReportPaging();
@@ -65,7 +69,10 @@ export function InventoryReportPage() {
     limit,
     warehouseId: warehouseId || undefined,
   });
-  const movements = useStockMovementSummary({ ...query, warehouseId: warehouseId || undefined }, isValid && tab === "movements");
+  const movements = useStockMovementSummary(
+    { ...query, warehouseId: warehouseId || undefined },
+    isValid && tab === "movements",
+  );
   const lowStock = useLowStockReport({ page, limit, warehouseId: warehouseId || undefined });
   const expiring = useExpiringBatches({
     page,
@@ -108,12 +115,16 @@ export function InventoryReportPage() {
     },
   ];
   const expiringColumns: DataTableColumn<ExpiringBatchRow>[] = [
-    { id: "batch", header: t("batchNumber"), accessor: (row) => (
-      <span className={row.isExpired ? "font-semibold text-red-800" : undefined}>
-        {row.isExpired ? `${t("expired")} · ` : null}
-        {row.batchNumber}
-      </span>
-    ) },
+    {
+      id: "batch",
+      header: t("batchNumber"),
+      accessor: (row) => (
+        <span className={row.isExpired ? "font-semibold text-red-800" : undefined}>
+          {row.isExpired ? `${t("expired")} · ` : null}
+          {row.batchNumber}
+        </span>
+      ),
+    },
     { id: "product", header: t("product"), accessor: (row) => row.productName },
     { id: "warehouse", header: t("warehouse"), accessor: (row) => row.warehouseName },
     { id: "qty", header: t("quantity"), align: "end", accessor: (row) => formatQuantity(row.quantity) },
@@ -184,7 +195,10 @@ export function InventoryReportPage() {
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <StatCard label={t("totalValuation")} value={formatMoney(valuation.data?.data.totalValuation ?? "0.00")} />
-            <StatCard label={t("totalQuantity")} value={formatQuantity(valuation.data?.data.totalQuantity ?? "0.000")} />
+            <StatCard
+              label={t("totalQuantity")}
+              value={formatQuantity(valuation.data?.data.totalQuantity ?? "0.000")}
+            />
           </div>
         </QueryPanel>
         <div className="mt-4 mb-3 flex justify-end">
@@ -227,7 +241,10 @@ export function InventoryReportPage() {
       <TabPanel value="movements" activeValue={tab} className="mt-6">
         <DateRangeBar range={range} onRangeChange={setRange} issue={issue} />
         {issue ? (
-          <p role="alert" className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p
+            role="alert"
+            className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          >
             {issue === "tooLong" ? t("rangeTooLong") : t("rangeInverted")}
           </p>
         ) : null}

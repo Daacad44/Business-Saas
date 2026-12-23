@@ -81,9 +81,7 @@ export async function computeStockValuation(params: {
     }
   }
 
-  const byWarehouse = Array.from(perWarehouse.values()).sort((a, b) =>
-    a.warehouseName.localeCompare(b.warehouseName),
-  );
+  const byWarehouse = Array.from(perWarehouse.values()).sort((a, b) => a.warehouseName.localeCompare(b.warehouseName));
 
   return { totalValue, totalQuantity, byWarehouse };
 }

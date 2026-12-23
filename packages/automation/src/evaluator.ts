@@ -155,9 +155,7 @@ export async function findLowStockMatches(
  */
 export function createTriggerEvaluator(deps: TriggerEvaluatorDeps): TriggerEvaluator {
   return {
-    findMatchingDebts: (businessId, trigger, debtId) =>
-      findMatchingDebts(deps.prisma, businessId, trigger, debtId),
-    findLowStockMatches: (businessId, stockLevelId) =>
-      findLowStockMatches(deps.prisma, businessId, stockLevelId),
+    findMatchingDebts: (businessId, trigger, debtId) => findMatchingDebts(deps.prisma, businessId, trigger, debtId),
+    findLowStockMatches: (businessId, stockLevelId) => findLowStockMatches(deps.prisma, businessId, stockLevelId),
   };
 }

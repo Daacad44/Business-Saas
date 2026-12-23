@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -8,12 +9,14 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { Button } from "@/components/ui/button";
 import { Card, FieldError, Input, Label } from "@/components/ui/form";
 import { ApiError } from "@/lib/api";
+import { homePath } from "@/lib/navigation";
 import { register } from "@/lib/auth";
 
 function RegisterForm() {
   const t = useTranslations("auth");
   const nav = useTranslations("nav");
   const router = useRouter();
+  const queryClient = useQueryClient();
   const search = useSearchParams();
   const invitationToken = search.get("invite") ?? undefined;
   const [error, setError] = useState<string>();
@@ -30,7 +33,10 @@ function RegisterForm() {
         phone: String(formData.get("phone") || "") || undefined,
         invitationToken,
       });
-      router.push(session.currentMembership ? "/dashboard" : "/onboarding");
+      queryClient.clear();
+      queryClient.setQueryData(["session"], session);
+      const membership = session.currentMembership;
+      router.push(membership ? homePath(membership) : "/onboarding");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Unable to register");
     } finally {
@@ -67,7 +73,10 @@ function RegisterForm() {
       </form>
       <p className="mt-4 text-sm text-muted">
         {t("haveAccount")}{" "}
-        <Link href="/login" className="font-semibold text-teal">
+        <Link
+          href={invitationToken ? `/login?invite=${encodeURIComponent(invitationToken)}` : "/login"}
+          className="font-semibold text-teal"
+        >
           {nav("login")}
         </Link>
       </p>
@@ -80,7 +89,7 @@ export default function RegisterPage() {
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
       <div className="mb-6 flex items-center justify-between">
         <Link href="/" className="font-display text-2xl text-teal">
-          Daljir
+          Daljir One
         </Link>
         <LanguageSwitcher />
       </div>

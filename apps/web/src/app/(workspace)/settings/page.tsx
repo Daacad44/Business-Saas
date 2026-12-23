@@ -1,24 +1,15 @@
 "use client";
 
+import { MODULE_KEYS } from "@daljir/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, FieldError, Input, Label } from "@/components/ui/form";
 import { api, ApiError } from "@/lib/api";
+import { getCurrentBusiness } from "@/lib/business";
 
-type Business = {
-  id: string;
-  name: string;
-  type: string;
-  currency: string;
-  timezone: string;
-  settings: {
-    lowStockAlerts: boolean;
-    quietHoursStart: string | null;
-    quietHoursEnd: string | null;
-  } | null;
-};
+const OPTIONAL_FIELDS = ["legalName", "taxNumber", "address", "logoUrl"] as const;
 
 export default function SettingsPage() {
   const t = useTranslations("settings");
@@ -28,7 +19,7 @@ export default function SettingsPage() {
 
   const business = useQuery({
     queryKey: ["business"],
-    queryFn: () => api<Business>("/businesses/current"),
+    queryFn: getCurrentBusiness,
   });
 
   const mutation = useMutation({
@@ -39,12 +30,18 @@ export default function SettingsPage() {
           name: String(formData.get("name")),
           currency: String(formData.get("currency")),
           timezone: String(formData.get("timezone")),
+          country: String(formData.get("country")),
+          financialYearStartMonth: Number(formData.get("financialYearStartMonth")),
+          ...Object.fromEntries(
+            OPTIONAL_FIELDS.map((field) => [field, String(formData.get(field) ?? "").trim() || null]),
+          ),
         }),
       });
       await api("/businesses/current/settings", {
         method: "PATCH",
         body: JSON.stringify({
           lowStockAlerts: formData.get("lowStockAlerts") === "on",
+          enabledModules: MODULE_KEYS.filter((key) => formData.get(`module.${key}`) === "on"),
           quietHoursStart: String(formData.get("quietHoursStart") || "") || null,
           quietHoursEnd: String(formData.get("quietHoursEnd") || "") || null,
         }),
@@ -83,9 +80,56 @@ export default function SettingsPage() {
             <Input id="currency" name="currency" defaultValue={business.data?.currency} maxLength={3} />
           </div>
           <div>
-            <Label htmlFor="timezone">Timezone</Label>
+            <Label htmlFor="timezone">{t("timezone")}</Label>
             <Input id="timezone" name="timezone" defaultValue={business.data?.timezone} />
           </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {OPTIONAL_FIELDS.map((field) => (
+              <div key={field}>
+                <Label htmlFor={field}>{t(field)}</Label>
+                <Input id={field} name={field} defaultValue={business.data?.[field] ?? ""} />
+              </div>
+            ))}
+            <div>
+              <Label htmlFor="country">{t("country")}</Label>
+              <Input
+                id="country"
+                name="country"
+                defaultValue={business.data?.country}
+                minLength={2}
+                maxLength={2}
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="financialYearStartMonth">{t("financialYearStartMonth")}</Label>
+              <Input
+                id="financialYearStartMonth"
+                name="financialYearStartMonth"
+                type="number"
+                min={1}
+                max={12}
+                defaultValue={business.data?.financialYearStartMonth}
+                required
+              />
+            </div>
+          </div>
+          <fieldset>
+            <legend className="text-sm font-medium">{t("modules")}</legend>
+            <p className="text-xs text-muted">{t("modulesBody")}</p>
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {MODULE_KEYS.map((key) => (
+                <label key={key} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    name={`module.${key}`}
+                    defaultChecked={business.data?.settings?.enabledModules.includes(key) ?? true}
+                  />
+                  {t(`module.${key}`)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"

@@ -19,10 +19,7 @@ export type TimezoneDbClient = {
  * and automation trigger matching must resolve and use this field rather
  * than the server process's local time or a hardcoded UTC assumption.
  */
-export async function resolveBusinessTimezone(
-  businessId: string,
-  db: TimezoneDbClient,
-): Promise<string> {
+export async function resolveBusinessTimezone(businessId: string, db: TimezoneDbClient): Promise<string> {
   const business = await db.business.findUnique({
     where: { id: businessId },
     select: { timezone: true },
@@ -76,6 +73,12 @@ export function startOfDayInTimezone(date: Date, timeZone: string): Date {
   const local = new Date(date.getTime() + offset);
   const localMidnightUTC = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate());
   return new Date(localMidnightUTC - offset);
+}
+
+/** `YYYY-MM-DD` of `date` as seen on a calendar in `timeZone`. Never use `toISOString().slice(0, 10)` for a due date. */
+export function formatDateInTimezone(date: Date, timeZone: string): string {
+  const local = new Date(date.getTime() + timezoneOffsetMs(date, timeZone));
+  return local.toISOString().slice(0, 10);
 }
 
 /** `[start, end)` bounds of the calendar day containing `date`, in `timeZone`. */
@@ -154,11 +157,7 @@ export function dueTodayDebtWhere(asOf: Date, timeZone: string): Prisma.Customer
  * This is a live calendar window, not a column match on stored
  * `DebtStatus.DUE_SOON` — that enum member is retained but never written.
  */
-export function dueSoonDebtWhere(
-  asOf: Date,
-  timeZone: string,
-  offsetDays: number,
-): Prisma.CustomerDebtWhereInput {
+export function dueSoonDebtWhere(asOf: Date, timeZone: string, offsetDays: number): Prisma.CustomerDebtWhereInput {
   const start = startOfDayInTimezone(asOf, timeZone);
   const targetStart = new Date(start.getTime() + offsetDays * DAY_MS);
   const targetEnd = new Date(targetStart.getTime() + DAY_MS);

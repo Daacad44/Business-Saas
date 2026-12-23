@@ -209,7 +209,10 @@ describe("notification history + send-test endpoint", () => {
           isSystem: false,
         },
       });
-      await prisma.membership.updateMany({ where: { businessId: tenant.businessId, userId: tenant.userId }, data: { roleId: role.id } });
+      await prisma.membership.updateMany({
+        where: { businessId: tenant.businessId, userId: tenant.userId },
+        data: { roleId: role.id },
+      });
 
       const attempt = await tenant.agent.get("/api/v1/notifications");
       expect(attempt.status).toBe(403);

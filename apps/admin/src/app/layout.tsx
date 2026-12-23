@@ -14,8 +14,8 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Daljir Platform Admin",
-  description: "Platform Administration and Monitoring for Daljir SaaS",
+  title: "Daljir One Admin",
+  description: "Platform Administration and Monitoring for Daljir One",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -174,7 +174,10 @@ export function StockAdjustmentFormPage() {
 
           <div className="mt-4 space-y-4">
             {itemsArray.fields.map((field, index) => (
-              <div key={field.id} className="grid gap-3 rounded-2xl border border-line p-4 sm:grid-cols-[2fr_1fr_1fr_auto]">
+              <div
+                key={field.id}
+                className="grid gap-3 rounded-2xl border border-line p-4 sm:grid-cols-[2fr_1fr_1fr_auto]"
+              >
                 <SelectField
                   label={t("product")}
                   required

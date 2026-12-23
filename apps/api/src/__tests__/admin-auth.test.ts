@@ -191,7 +191,7 @@ describe("Full authorization matrix across every platform admin endpoint", () =>
         endpoint.body?.(localCtx),
       );
       expect(asSuperAdmin.status, `${endpoint.name} should succeed for a super admin`).toBeLessThan(300);
-      expect(asSuperAdmin.body.error).toBeNull();
+      expect(asSuperAdmin.body.success).toBe(true);
     }
   });
 });

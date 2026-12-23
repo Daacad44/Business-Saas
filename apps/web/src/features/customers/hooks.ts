@@ -110,7 +110,8 @@ export function useCreateNote() {
   return useMutation({
     mutationFn: ({ customerId, input }: { customerId: string; input: CreateCustomerNoteInput }) =>
       customersApi.createNote(customerId, input),
-    onSuccess: (_data, variables) => queryClient.invalidateQueries({ queryKey: customerKeys.notes(variables.customerId) }),
+    onSuccess: (_data, variables) =>
+      queryClient.invalidateQueries({ queryKey: customerKeys.notes(variables.customerId) }),
   });
 }
 

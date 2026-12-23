@@ -1,8 +1,9 @@
 "use client";
 
+import type { SessionPayload } from "@daljir/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { AuthGate } from "@/components/auth-gate";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -21,19 +22,26 @@ const types = [
   "MOBILE",
   "AUTO_PARTS",
   "GENERAL_TRADING",
+  "RESTAURANT",
+  "MANUFACTURING",
+  "AGRICULTURE",
+  "DISTRIBUTION",
   "OTHER",
 ] as const;
 
 export default function OnboardingPage() {
   const t = useTranslations("onboarding");
+  const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [error, setError] = useState<string>();
 
   const mutation = useMutation({
-    mutationFn: (body: unknown) => api("/businesses", { method: "POST", body: JSON.stringify(body) }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["session"] });
+    mutationFn: (body: unknown) =>
+      api<{ session: SessionPayload }>("/businesses", { method: "POST", body: JSON.stringify(body) }),
+    onSuccess: ({ session }) => {
+      queryClient.clear();
+      queryClient.setQueryData(["session"], session);
       router.push("/dashboard");
     },
     onError: (err) => {
@@ -47,7 +55,7 @@ export default function OnboardingPage() {
       name: String(formData.get("name")),
       type: String(formData.get("type")),
       currency: String(formData.get("currency") || "USD"),
-      locale: "en",
+      locale,
       branch: {
         name: String(formData.get("branchName")),
         code: String(formData.get("branchCode")),

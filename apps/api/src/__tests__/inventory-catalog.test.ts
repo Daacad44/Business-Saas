@@ -69,7 +69,7 @@ describe("inventory catalog: units", () => {
 
   it("rejects deleting a unit still referenced by a product", async () => {
     const tenant = await registerAndOnboard("UnitInUse");
-    const unit = await tenant.agent.post("/api/v1/units").send({ name: "Piece", symbol: "pc" });
+    const unit = await tenant.agent.post("/api/v1/units").send({ name: "Test piece", symbol: "tpc" });
     const product = await tenant.agent.post("/api/v1/products").send({
       unitId: unit.body.data.id,
       name: "Widget",
@@ -107,9 +107,7 @@ describe("inventory catalog: categories", () => {
     const tenant = await registerAndOnboard("CategoryCycle");
 
     const parent = await tenant.agent.post("/api/v1/categories").send({ name: "Parent" });
-    const child = await tenant.agent
-      .post("/api/v1/categories")
-      .send({ name: "Child", parentId: parent.body.data.id });
+    const child = await tenant.agent.post("/api/v1/categories").send({ name: "Child", parentId: parent.body.data.id });
     expect(child.status).toBe(201);
 
     const grandchild = await tenant.agent
@@ -212,7 +210,7 @@ describe("inventory catalog: products", () => {
     expect(paged.status).toBe(200);
     expect(paged.body.data.length).toBe(2);
     expect(paged.body.meta.total).toBe(3);
-    expect(paged.body.meta.totalPages).toBe(2);
+    expect(paged.body.meta.limit).toBe(2);
   });
 
   it("supports nested product variant CRUD", async () => {

@@ -15,13 +15,24 @@ async function main() {
   });
 
   const app = createApp();
-  app.listen(env.PORT, () => {
-    console.log(`Daljir API listening on ${env.API_ORIGIN}`);
+  const server = app.listen(env.PORT, () => {
+    logger.info("Daljir API listening", { port: env.PORT, origin: env.API_ORIGIN });
   });
+
+  // Let in-flight sales and payments finish when a deploy replaces this container.
+  const shutdown = (signal: string) => {
+    logger.info("Shutting down", { signal });
+    server.close(() => {
+      void prisma.$disconnect().finally(() => process.exit(0));
+    });
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
+  process.once("SIGINT", () => shutdown("SIGINT"));
 }
 
 main().catch((error: unknown) => {
-  logger.error("Fatal: reference data sync failed; refusing to listen", {
+  logger.error("Fatal: API failed to start", {
     error: error instanceof Error ? error.message : "unknown error",
   });
   console.error(error);

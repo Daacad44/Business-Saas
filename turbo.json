@@ -14,7 +14,9 @@
     "ADMIN_ORIGIN",
     "COOKIE_DOMAIN",
     "COOKIE_SECURE",
-    "INVITATION_TTL_DAYS"
+    "INVITATION_TTL_DAYS",
+    "TRUST_PROXY_HOPS",
+    "AUTH_RATE_LIMIT_MAX"
   ],
   "tasks": {
     "build": {
@@ -33,6 +35,9 @@
     },
     "generate": {
       "cache": false
+    },
+    "typecheck": {
+      "dependsOn": ["^build"]
     }
   }
 }

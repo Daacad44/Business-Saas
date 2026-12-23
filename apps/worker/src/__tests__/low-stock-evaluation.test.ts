@@ -38,7 +38,9 @@ describe("findLowStockMatches", () => {
     const tenant = await createTestTenant("LowStockVariant");
     const product = await createTestProduct(tenant.businessId, { lowStockThreshold: 8 });
     const variant = await createTestVariant(tenant.businessId, product.id);
-    const level = await createStockLevel(tenant.businessId, tenant.warehouseId, product.id, 2, { variantId: variant.id });
+    const level = await createStockLevel(tenant.businessId, tenant.warehouseId, product.id, 2, {
+      variantId: variant.id,
+    });
 
     const matches = await findLowStockMatches(tenant.businessId);
     const match = matches.find((m) => m.stockLevelId === level.id);

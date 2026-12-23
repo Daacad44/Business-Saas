@@ -82,11 +82,7 @@ export default function AdminUserDetailPage() {
     },
   });
 
-  const nextRole: PlatformRole | null = data
-    ? data.platformRole === "SUPER_ADMIN"
-      ? "USER"
-      : "SUPER_ADMIN"
-    : null;
+  const nextRole: PlatformRole | null = data ? (data.platformRole === "SUPER_ADMIN" ? "USER" : "SUPER_ADMIN") : null;
 
   const blockSelfDemotion = isSelf && data?.platformRole === "SUPER_ADMIN";
 
@@ -168,7 +164,9 @@ export default function AdminUserDetailPage() {
               </div>
               <div>
                 <dt className="text-xs uppercase text-muted">Email verified</dt>
-                <dd className="mt-1 text-ink">{data.emailVerifiedAt ? formatDateTime(data.emailVerifiedAt) : "Not verified"}</dd>
+                <dd className="mt-1 text-ink">
+                  {data.emailVerifiedAt ? formatDateTime(data.emailVerifiedAt) : "Not verified"}
+                </dd>
               </div>
             </dl>
           </Card>
@@ -199,7 +197,9 @@ export default function AdminUserDetailPage() {
                         </td>
                         <td className="px-6 py-3 text-xs">{membership.role.name}</td>
                         <td className="px-6 py-3">
-                          <Badge variant={membership.status === "ACTIVE" ? "success" : "warning"}>{membership.status}</Badge>
+                          <Badge variant={membership.status === "ACTIVE" ? "success" : "warning"}>
+                            {membership.status}
+                          </Badge>
                         </td>
                         <td className="px-6 py-3 text-xs text-muted">{formatDateTime(membership.createdAt)}</td>
                       </tr>

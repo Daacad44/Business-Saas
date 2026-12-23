@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { asyncHandler } from "../../lib/async.js";
 import { requireAuth } from "../../middleware/auth.js";
+import { idempotent } from "../../middleware/idempotency.js";
 import { requirePermission, requireTenant } from "../../middleware/tenant.js";
 import * as customersService from "./customers.service.js";
 import * as debtsService from "./debts.service.js";
@@ -147,13 +148,7 @@ debtsRouter.get(
   requirePermission("debts.read"),
   asyncHandler(debtsService.getAgingReport),
 );
-debtsRouter.get(
-  "/",
-  requireAuth,
-  requireTenant,
-  requirePermission("debts.read"),
-  asyncHandler(debtsService.listDebts),
-);
+debtsRouter.get("/", requireAuth, requireTenant, requirePermission("debts.read"), asyncHandler(debtsService.listDebts));
 debtsRouter.get(
   "/:id",
   requireAuth,
@@ -166,6 +161,7 @@ debtsRouter.post(
   requireAuth,
   requireTenant,
   requirePermission("debts.collect"),
+  idempotent,
   asyncHandler(debtsService.recordDebtPayment),
 );
 debtsRouter.post(

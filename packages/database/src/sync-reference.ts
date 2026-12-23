@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { syncPlatformData } from "./sync-platform.js";
 import { PERMISSION_CATALOG, SYSTEM_ROLE_TEMPLATES } from "./rbac.js";
 
 /**
@@ -93,6 +94,8 @@ export async function syncReferenceData(client: PrismaClient): Promise<Reference
           }),
         );
       }
+
+      await syncPlatformData(tx);
 
       const [permissionCount, rolePermissionCount] = await Promise.all([
         tx.permission.count(),

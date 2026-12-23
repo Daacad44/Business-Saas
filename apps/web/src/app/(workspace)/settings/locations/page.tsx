@@ -102,7 +102,10 @@ export default function LocationsPage() {
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <div className="rounded-3xl border border-line bg-paper">
           {(branches.data ?? []).map((branch) => (
-            <div key={branch.id} className="flex items-center justify-between border-b border-line px-4 py-3 last:border-0">
+            <div
+              key={branch.id}
+              className="flex items-center justify-between border-b border-line px-4 py-3 last:border-0"
+            >
               <div>
                 <p className="font-semibold">{branch.name}</p>
                 <p className="text-xs text-muted">
@@ -120,11 +123,15 @@ export default function LocationsPage() {
         </div>
         <div className="rounded-3xl border border-line bg-paper">
           {(warehouses.data ?? []).map((warehouse) => (
-            <div key={warehouse.id} className="flex items-center justify-between border-b border-line px-4 py-3 last:border-0">
+            <div
+              key={warehouse.id}
+              className="flex items-center justify-between border-b border-line px-4 py-3 last:border-0"
+            >
               <div>
                 <p className="font-semibold">{warehouse.name}</p>
                 <p className="text-xs text-muted">
-                  {warehouse.code} · {warehouse.branch.name} {warehouse.isDefault ? `· ${t("default")}` : ""} · {warehouse.status}
+                  {warehouse.code} · {warehouse.branch.name} {warehouse.isDefault ? `· ${t("default")}` : ""} ·{" "}
+                  {warehouse.status}
                 </p>
               </div>
               {warehouse.status === "ACTIVE" ? (

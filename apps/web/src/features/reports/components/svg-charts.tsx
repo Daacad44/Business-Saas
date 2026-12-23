@@ -29,7 +29,13 @@ const FILL_CLASS: Record<ChartPatternId, string> = {
 function ChartPatterns({ prefix }: { prefix: string }) {
   return (
     <defs>
-      <pattern id={`${prefix}-stripes`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <pattern
+        id={`${prefix}-stripes`}
+        width="6"
+        height="6"
+        patternUnits="userSpaceOnUse"
+        patternTransform="rotate(45)"
+      >
         <rect width="6" height="6" className="fill-copper/20" />
         <line x1="0" y1="0" x2="0" y2="6" className="stroke-copper" strokeWidth="3" />
       </pattern>
@@ -119,17 +125,16 @@ export function BarChart({
   const barWidth = data.length > 0 ? Math.min(48, (width - padX * 2) / data.length - 8) : 0;
 
   if (data.length === 0) {
-    return <p className="rounded-3xl border border-dashed border-line px-4 py-12 text-center text-sm text-muted">{emptyLabel}</p>;
+    return (
+      <p className="rounded-3xl border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+        {emptyLabel}
+      </p>
+    );
   }
 
   return (
     <div>
-      <svg
-        role="img"
-        aria-label={ariaLabel}
-        viewBox={`0 0 ${width} ${height}`}
-        className="h-64 w-full text-teal"
-      >
+      <svg role="img" aria-label={ariaLabel} viewBox={`0 0 ${width} ${height}`} className="h-64 w-full text-teal">
         <ChartPatterns prefix={uid} />
         <line x1={padX} y1={baseline} x2={width - padX} y2={baseline} className="stroke-line" strokeWidth="1" />
         {data.map((item, index) => {
@@ -155,7 +160,12 @@ export function BarChart({
                 {item.label.length > 12 ? `${item.label.slice(0, 11)}…` : item.label}
               </text>
               {negative ? (
-                <text x={x + barWidth / 2} y={y + barH + 12} textAnchor="middle" className="fill-red-800 text-[9px] font-semibold">
+                <text
+                  x={x + barWidth / 2}
+                  y={y + barH + 12}
+                  textAnchor="middle"
+                  className="fill-red-800 text-[9px] font-semibold"
+                >
                   {t("loss")}
                 </text>
               ) : null}
@@ -197,7 +207,11 @@ export function LineChart({
   const max = Math.max(1, maxChartUnit(data.map((d) => d.value)));
 
   if (data.length === 0) {
-    return <p className="rounded-3xl border border-dashed border-line px-4 py-12 text-center text-sm text-muted">{emptyLabel}</p>;
+    return (
+      <p className="rounded-3xl border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+        {emptyLabel}
+      </p>
+    );
   }
 
   const points = data.map((item, index) => {
@@ -212,8 +226,22 @@ export function LineChart({
   return (
     <div>
       <svg role="img" aria-label={ariaLabel} viewBox={`0 0 ${width} ${height}`} className="h-64 w-full">
-        <line x1={padX} y1={padTop + innerHeight} x2={width - padX} y2={padTop + innerHeight} className="stroke-line" strokeWidth="1" />
-        <polyline points={polyline} fill="none" className="stroke-teal" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+        <line
+          x1={padX}
+          y1={padTop + innerHeight}
+          x2={width - padX}
+          y2={padTop + innerHeight}
+          className="stroke-line"
+          strokeWidth="1"
+        />
+        <polyline
+          points={polyline}
+          fill="none"
+          className="stroke-teal"
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
         {points.map((point, index) => (
           <g key={point.item.id}>
             <circle cx={point.x} cy={point.y} r="4" className="fill-teal" />
@@ -269,7 +297,11 @@ export function StackedBarChart({
   const legendItems = bars[0]?.segments ?? [];
 
   if (bars.length === 0) {
-    return <p className="rounded-3xl border border-dashed border-line px-4 py-12 text-center text-sm text-muted">{emptyLabel}</p>;
+    return (
+      <p className="rounded-3xl border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+        {emptyLabel}
+      </p>
+    );
   }
 
   const tableHeaders = [categoryHeader, ...legendItems.map((seg) => seg.label)];
@@ -316,7 +348,12 @@ export function StackedBarChart({
               <span className="inline-flex h-3 w-5 overflow-hidden rounded-sm border border-line" aria-hidden="true">
                 <svg width="20" height="12" className="block">
                   <ChartPatterns prefix={`${uid}-lg`} />
-                  <rect width="20" height="12" fill={patternFill(`${uid}-lg`, seg.pattern)} className={FILL_CLASS[seg.pattern]} />
+                  <rect
+                    width="20"
+                    height="12"
+                    fill={patternFill(`${uid}-lg`, seg.pattern)}
+                    className={FILL_CLASS[seg.pattern]}
+                  />
                 </svg>
               </span>
               <span>

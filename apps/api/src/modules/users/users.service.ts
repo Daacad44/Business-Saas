@@ -8,6 +8,7 @@ import { badRequest, conflict, forbidden, notFound } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { hashToken } from "../../lib/tokens.js";
+import { assertWithinPlan } from "../subscriptions/index.js";
 
 function assertTenant(req: Request) {
   if (!req.tenant || !req.auth) {
@@ -53,11 +54,13 @@ export async function inviteUser(req: Request, res: Response) {
   }
 
   const pending = await prisma.invitation.findFirst({
-    where: { businessId: tenant.businessId, email: input.email, status: "PENDING" },
+    where: { businessId: tenant.businessId, email: input.email, status: "PENDING", expiresAt: { gt: new Date() } },
   });
   if (pending) {
     throw conflict("An invitation is already pending for this email");
   }
+
+  await prisma.$transaction((tx) => assertWithinPlan(tx, tenant.businessId, "users"));
 
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date();
@@ -98,7 +101,9 @@ export async function updateUser(req: Request, res: Response) {
   if (!membership) {
     throw notFound("Member not found");
   }
-  if (membership.role.slug === "owner" && membership.userId !== auth.userId) {
+  // Applies to the owner themself too: demoting or disabling the only owner
+  // would leave a business that nobody can administer.
+  if (membership.role.slug === "owner") {
     throw forbidden("Owner membership cannot be changed this way");
   }
   if (input.roleId) {

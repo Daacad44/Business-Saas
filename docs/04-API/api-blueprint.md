@@ -2,6 +2,16 @@
 
 Base: `/api/v1`
 
+
+## Conventions (Daljir One)
+
+- Success: `{ "success": true, "data": ..., "meta"?: { "page", "limit", "total" } }`. Error: `{ "success": false, "error": { "code", "message", "details"? } }`.
+- Lists take `page` and `limit` (the older name `pageSize` still works).
+- Every response carries `X-Correlation-Id`; the same id is in the logs and the audit log.
+- `Idempotency-Key` is accepted by every POST that moves money or stock (ADR-0005).
+- 402 `SUBSCRIPTION_INACTIVE` / `PLAN_LIMIT_REACHED`; 403 `MODULE_DISABLED`.
+- Added: `GET /business-templates`, `GET /subscriptions/current`, `POST /auth/password/forgot|reset`, `GET /auth/sessions`, `DELETE /auth/sessions/:id`, `GET|POST /admin/subscription-plans`, `POST /admin/businesses/:id/subscription`.
+
 ## Conventions
 
 These conventions apply across every domain below and are established by
@@ -148,8 +158,8 @@ Source verified: `apps/api/src/modules/inventory/*` on
 
 | Method | Path | Permission |
 |---|---|---|
-| GET | `/products` | `inventory.read` |
-| GET | `/products/:id` | `inventory.read` |
+| GET | `/products` | any of `inventory.read`, `sales.create`, `sales.update` (`costPrice` is `null` without `inventory.read`) |
+| GET | `/products/:id` | same as `GET /products` |
 | POST | `/products` | `inventory.create` |
 | PATCH | `/products/:id` | `inventory.create` |
 | DELETE | `/products/:id` | `inventory.create` |
@@ -185,8 +195,8 @@ Source verified: `apps/api/src/modules/inventory/*` on
 
 | Method | Path | Permission |
 |---|---|---|
-| GET | `/products/:productId/variants` | `inventory.read` |
-| GET | `/products/:productId/variants/:id` | `inventory.read` |
+| GET | `/products/:productId/variants` | same as `GET /products` |
+| GET | `/products/:productId/variants/:id` | same as `GET /products` |
 | POST | `/products/:productId/variants` | `inventory.create` |
 | PATCH | `/products/:productId/variants/:id` | `inventory.create` |
 | DELETE | `/products/:productId/variants/:id` | `inventory.create` |
@@ -533,17 +543,21 @@ Source verified: `apps/api/src/modules/customers/*` on
   already `PAID`/`CANCELLED`, or overpaying. Response (201):
   `{ payment, debt, invoice, customerCurrentBalance }`.
 - `POST /debts/:id/remind` body: `remindDebtSchema` —
-  `{ channel?: "WHATSAPP"|"SMS"|"EMAIL"|"IN_APP" (default IN_APP), message?: string (max 1000) }`.
-  Rejected **409** if `outstandingAmount <= 0`. **Idempotent per calendar
+  `{ channel?: "WHATSAPP"|"SMS"|"EMAIL"|"IN_APP", message?: string (max 1000) }`.
+  Without `channel`, the first of WhatsApp, SMS, email that has both a
+  configured provider and an address for the customer is used, else IN_APP.
+  Rejected **409** if `outstandingAmount <= 0` or the customer has no phone
+  or email for the chosen channel; **502** if the provider fails (nothing is
+  counted as sent). **Idempotent per calendar
   day**: if a `Notification` with the same computed `title` already exists
   for this customer created today, the existing one is returned unchanged
   (`duplicated: true`, HTTP 200) rather than sending a second reminder;
-  otherwise creates the `Notification` + `NotificationLog` row (channel
-  `"internal"` provider — this manual-remind path does **not** go through
-  `dispatchNotification`/the channel driver pipeline used by automation;
-  it writes directly with `status: SENT`) and increments
+  otherwise sends through the same `dispatchNotification` pipeline as
+  automation and increments
   `CustomerDebt.remindersSent`/`lastReminderAt`. Response:
-  `{ debtId, notificationId, duplicated }`, status 201 (new) or 200
+  `{ debtId, notificationId, duplicated, channel, delivered }` (`delivered`
+  is `false` when no provider is configured and the reminder was only
+  recorded), status 201 (new) or 200
   (duplicate).
 - Errors: 401, 403, 404 (debt not found), 409 (already settled, overpayment,
   no outstanding balance to remind about).
@@ -873,11 +887,13 @@ same guard: `requireAuth, requireTenant, requirePermission("reports.read")`.
   `{ asOf, today, thisWeek, thisMonth, outstandingReceivables, lowStockCount, overdueDebtCount }`
   where each of `today`/`thisWeek`/`thisMonth` is
   `{ revenue, transactionCount, grossProfit, cashCollected }` (money
-  strings). Week starts Monday UTC; month starts the 1st UTC.
+  strings). Day, week (Monday) and month boundaries follow
+  `Business.timezone`. `revenue` is money charged including tax, minus
+  returns; `grossProfit` is defined under `GET /reports/profit`.
 - `GET /reports/sales` query: `startDate?`, `endDate?`, `groupBy?`
   (`day`/`week`/`month`, default `day`), `branchId?`, `customerId?`,
   `page`, `limit`. Response:
-  `{ range, totals: { revenue, discount, tax, transactionCount, averageBasketValue }, breakdown: [{ period, revenue, discount, tax, transactionCount }] }`.
+  `{ range, totals: { revenue, returns, netRevenue, discount, tax, transactionCount, averageBasketValue }, breakdown: [{ period, revenue, discount, tax, transactionCount }] }`.
 - `GET /reports/sales/by-branch|by-customer|by-product` query:
   `startDate?`, `endDate?`, `page`, `limit`. Grouped/paginated breakdown
   by that dimension, `meta` total = distinct-group count (not row count).
@@ -914,6 +930,10 @@ same guard: `requireAuth, requireTenant, requirePermission("reports.read")`.
   with no error or warning.
 - `GET /reports/profit` query: `startDate?`, `endDate?`, `groupBy?`
   (default `day`). Response: `{ range, totals: { revenue, cost, grossProfit, marginPercent }, breakdown: [...] }`.
+  `revenue` excludes tax and is net of line discounts, the order-level
+  discount and returns; `cost` is net of returned goods. A return counts on
+  the day it happened. Buckets start at local midnight in
+  `Business.timezone`, returned as UTC instants.
   `marginPercent` is `"0.00"` when revenue is zero (guarded, not a
   divide-by-zero).
 - `GET /reports/profit/by-product` query: `startDate?`, `endDate?`,

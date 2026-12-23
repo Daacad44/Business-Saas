@@ -10,6 +10,25 @@ export type HealthDeps = {
   redis: Redis;
 };
 
+async function succeeds(check: () => Promise<unknown>): Promise<boolean> {
+  try {
+    await check();
+    return true;
+  } catch {
+    return false; // The caller reports the failed dependency by name.
+  }
+}
+
+async function respondReady(deps: HealthDeps, res: http.ServerResponse): Promise<void> {
+  const [database, redis] = await Promise.all([
+    succeeds(() => deps.prisma.$queryRaw`SELECT 1`),
+    succeeds(() => deps.redis.ping()),
+  ]);
+  const ok = database && redis;
+  res.writeHead(ok ? 200 : 503, { "content-type": "application/json" });
+  res.end(JSON.stringify({ status: ok ? "ready" : "not_ready", database, redis }));
+}
+
 /**
  * Minimal HTTP liveness/readiness endpoint so Coolify (or any orchestrator)
  * can health-check the worker process. `/health` returns 200 as soon as
@@ -19,19 +38,7 @@ export type HealthDeps = {
 export function startHealthServer(deps: HealthDeps): Server {
   const server = http.createServer((req, res) => {
     if (req.url === "/ready") {
-      Promise.all([
-        deps.prisma.$queryRaw`SELECT 1`.then(() => true).catch(() => false),
-        deps.redis.ping().then(() => true).catch(() => false),
-      ])
-        .then(([dbOk, redisOk]) => {
-          const ok = dbOk && redisOk;
-          res.writeHead(ok ? 200 : 503, { "content-type": "application/json" });
-          res.end(JSON.stringify({ status: ok ? "ready" : "not_ready", database: dbOk, redis: redisOk }));
-        })
-        .catch(() => {
-          res.writeHead(503, { "content-type": "application/json" });
-          res.end(JSON.stringify({ status: "not_ready" }));
-        });
+      void respondReady(deps, res);
       return;
     }
 

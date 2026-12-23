@@ -49,7 +49,7 @@ describe("Suppliers CRUD", () => {
     expect(page1.status).toBe(200);
     expect(page1.body.data).toHaveLength(2);
     expect(page1.body.meta.total).toBe(5);
-    expect(page1.body.meta.totalPages).toBe(3);
+    expect(page1.body.meta.limit).toBe(2);
   });
 
   it("filters suppliers by status", async () => {

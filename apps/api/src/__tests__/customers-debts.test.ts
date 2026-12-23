@@ -207,7 +207,9 @@ describe("Debt aging report", () => {
 describe("Debt reminders", () => {
   it("creates exactly one Notification + NotificationLog and is idempotent for the same day", async () => {
     const owner = await registerAndOnboard(app, "DebtRemind");
-    const create = await owner.agent.post("/api/v1/customers").send({ fullName: "Remind Customer" });
+    const create = await owner.agent
+      .post("/api/v1/customers")
+      .send({ fullName: "Remind Customer", phone: "+252610000099" });
     const customerId = create.body.data.id as string;
     const { debt } = await createDebtFixture({
       businessId: owner.businessId,
@@ -233,7 +235,8 @@ describe("Debt reminders", () => {
     const logs = await prisma.notificationLog.findMany({
       where: { notificationId: notifications[0]!.id },
     });
-    expect(logs).toHaveLength(1);
+    // One QUEUED row before the send and one per attempt.
+    expect(logs).toHaveLength(2);
 
     const finalDebt = await prisma.customerDebt.findUnique({ where: { id: debt.id } });
     expect(finalDebt?.remindersSent).toBe(1);

@@ -71,10 +71,7 @@ describe("session and token security", () => {
       const refreshCookie = extractCookie(setCookies, "daljir_rt");
       expect(refreshCookie).toBeTruthy();
 
-      const logout = await request(app)
-        .post("/api/v1/auth/logout")
-        .set("Cookie", cookieHeader(refreshCookie))
-        .send();
+      const logout = await request(app).post("/api/v1/auth/logout").set("Cookie", cookieHeader(refreshCookie)).send();
       expect(logout.status).toBe(200);
 
       const refreshAttempt = await request(app)
@@ -116,9 +113,7 @@ describe("session and token security", () => {
     });
 
     it("rejects a corrupted/malformed access token payload", async () => {
-      const res = await request(app)
-        .get("/api/v1/auth/me")
-        .set("Cookie", "daljir_at=not-a-valid-jwt-token-at-all");
+      const res = await request(app).get("/api/v1/auth/me").set("Cookie", "daljir_at=not-a-valid-jwt-token-at-all");
       expect(res.status).toBe(401);
     });
 
@@ -153,9 +148,7 @@ describe("session and token security", () => {
         .setExpirationTime("15m")
         .sign(new TextEncoder().encode(process.env.JWT_ACCESS_SECRET as string));
 
-      const res = await request(app)
-        .get("/api/v1/auth/me")
-        .set("Cookie", `daljir_at=${forgedToken}`);
+      const res = await request(app).get("/api/v1/auth/me").set("Cookie", `daljir_at=${forgedToken}`);
       expect(res.status).toBe(401);
     });
   });

@@ -1,8 +1,8 @@
 {
   "meta": {
-    "product": "Daljir Business Platform",
+    "product": "Daljir One",
     "company": "Daljir Technology",
-    "tagline": "Creating what moves you forward"
+    "tagline": "One Platform. Every Business."
   },
   "nav": {
     "login": "Log in",
@@ -11,7 +11,7 @@
     "settings": "Settings",
     "team": "Team",
     "roles": "Roles",
-    "locations": "Locations",
+    "locations": "Warehouses",
     "logout": "Log out",
     "language": "Language",
     "products": "Products",
@@ -33,12 +33,25 @@
     "expenseCategories": "Expense categories",
     "pos": "POS",
     "sales": "Sales",
-    "invoices": "Invoices"
+    "invoices": "Invoices",
+    "main": "Main menu",
+    "account": "My account",
+    "inventory": "Inventory",
+    "finance": "Finance",
+    "employees": "Employees",
+    "reports": "Reports",
+    "subscription": "Subscription",
+    "reportSales": "Sales",
+    "reportProfit": "Profit",
+    "reportInventory": "Inventory",
+    "reportReceivables": "Receivables",
+    "reportPurchases": "Purchases",
+    "reportPayables": "Payables"
   },
   "landing": {
     "eyebrow": "Multi-tenant business software",
     "title": "Run inventory, sales, and credit from one platform.",
-    "body": "Daljir helps retailers and wholesalers manage stock, POS, customers, and debt reminders with tenant isolation and commercial-grade controls.",
+    "body": "Daljir One helps retailers and wholesalers manage stock, POS, customers, and debt reminders with tenant isolation and commercial-grade controls.",
     "primary": "Start your business",
     "secondary": "I already have an account",
     "phase": "Phase 1 is live: accounts, onboarding, teams, branches, and warehouses.",
@@ -51,7 +64,7 @@
   },
   "auth": {
     "loginTitle": "Welcome back",
-    "loginBody": "Sign in to your Daljir workspace.",
+    "loginBody": "Sign in to your Daljir One workspace.",
     "registerTitle": "Create your account",
     "registerBody": "One account. Then we will set up your business.",
     "email": "Email",
@@ -62,7 +75,8 @@
     "submitRegister": "Create account",
     "noAccount": "Need an account?",
     "haveAccount": "Already registered?",
-    "inviteNote": "You are joining with an invitation."
+    "inviteNote": "You are joining with an invitation.",
+    "forgot": "Forgot your password?"
   },
   "onboarding": {
     "title": "Set up your business",
@@ -86,7 +100,11 @@
       "MOBILE": "Mobile shop",
       "AUTO_PARTS": "Auto parts",
       "GENERAL_TRADING": "General trading",
-      "OTHER": "Other"
+      "OTHER": "Other",
+      "RESTAURANT": "Restaurant",
+      "MANUFACTURING": "Manufacturing",
+      "AGRICULTURE": "Agriculture",
+      "DISTRIBUTION": "Distribution"
     }
   },
   "dashboard": {
@@ -107,7 +125,27 @@
     "save": "Save changes",
     "lowStock": "Low-stock alerts",
     "quietStart": "Quiet hours start",
-    "quietEnd": "Quiet hours end"
+    "quietEnd": "Quiet hours end",
+    "timezone": "Timezone",
+    "legalName": "Legal name",
+    "taxNumber": "Tax number",
+    "address": "Address",
+    "logoUrl": "Logo link (https)",
+    "country": "Country code",
+    "financialYearStartMonth": "Financial year starts in month",
+    "modules": "Modules",
+    "modulesBody": "Switch off what this business does not use. Nothing is deleted.",
+    "module": {
+      "products": "Products",
+      "inventory": "Inventory",
+      "sales": "Sales",
+      "pos": "POS",
+      "purchases": "Purchases",
+      "customers": "Customers",
+      "expenses": "Expenses",
+      "reports": "Reports",
+      "automation": "Automation"
+    }
   },
   "team": {
     "title": "Team",
@@ -483,7 +521,8 @@
       "CARD": "Card",
       "CREDIT_NOTE": "Credit note",
       "OTHER": "Other"
-    }
+    },
+    "reminderRecordedOnly": "Reminder recorded, but not sent to the customer: no WhatsApp, SMS, or email service is set up yet."
   },
   "reports": {
     "nav": {
@@ -556,7 +595,7 @@
     "emptySales": "No sales in this period",
     "emptySalesDescription": "A business with no completed sales will see zeros here. Try a different date range once you start selling.",
     "profitTitle": "Profit",
-    "profitIntro": "Revenue minus cost of goods, with margin percent. A loss is labelled so it cannot be missed.",
+    "profitIntro": "Sales excluding tax, after discounts and returns, minus cost of goods. A loss is labelled so it cannot be missed.",
     "cogs": "Cost of goods",
     "margin": "Margin",
     "profitOverTime": "Profit by period",
@@ -654,7 +693,10 @@
       "CARD": "Card",
       "CREDIT_NOTE": "Credit note",
       "OTHER": "Other"
-    }
+    },
+    "grossSales": "Sales",
+    "returns": "Returns",
+    "netSales": "Net sales"
   },
   "suppliers": {
     "title": "Suppliers",
@@ -1132,6 +1174,53 @@
       "PAID": "Paid",
       "OVERDUE": "Overdue",
       "VOID": "Void"
+    }
+  },
+  "switcher": {
+    "label": "Current business: {name}. Switch business",
+    "create": "Create another business",
+    "suspended": "Suspended",
+    "failed": "Could not switch business"
+  },
+  "password": {
+    "forgotTitle": "Forgot your password?",
+    "forgotBody": "Enter your email and we will send a link to choose a new one.",
+    "sent": "If that email has an account, a link is on its way. It works for 30 minutes.",
+    "email": "Email",
+    "send": "Send link",
+    "backToLogin": "Back to log in",
+    "resetTitle": "Choose a new password",
+    "resetBody": "At least 10 characters. Every device will be signed out.",
+    "newPassword": "New password",
+    "save": "Save password",
+    "done": "Your password was changed. You can log in now.",
+    "failed": "That did not work. Please try again."
+  },
+  "account": {
+    "title": "My account",
+    "sessions": "Signed-in devices",
+    "sessionsBody": "Sign out any device you do not recognise.",
+    "unknownDevice": "Unknown device",
+    "thisDevice": "This device",
+    "signOut": "Sign out"
+  },
+  "subscription": {
+    "title": "Subscription",
+    "plan": "Current plan",
+    "price": "{price} per month",
+    "until": "Paid until {date}",
+    "since": "Active since {date}",
+    "usage": "Usage",
+    "unlimited": "unlimited",
+    "resource": {
+      "users": "Users",
+      "branches": "Branches",
+      "warehouses": "Warehouses",
+      "products": "Products"
+    },
+    "access": {
+      "GRACE": "Payment is overdue. Renew soon to keep full access.",
+      "READ_ONLY": "The subscription has ended. You can view your data; renew to make changes."
     }
   }
 }

@@ -17,12 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { applyFieldErrors, userFacingError, withBlankAsUndefined } from "@/lib/form-resolver";
 import { useHasPermission } from "@/lib/permissions";
-import {
-  useCategories,
-  useCreateCategory,
-  useDeleteCategory,
-  useUpdateCategory,
-} from "@/features/inventory/hooks";
+import { useCategories, useCreateCategory, useDeleteCategory, useUpdateCategory } from "@/features/inventory/hooks";
 
 interface CategoryFormValues {
   name: string;
@@ -129,17 +124,8 @@ function CategoryFormModal({
       }
     >
       <form id="category-form" className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
-        <TextField
-          label={t("name")}
-          required
-          {...form.register("name")}
-          error={form.formState.errors.name?.message}
-        />
-        <SelectField
-          label={t("parent")}
-          {...form.register("parentId")}
-          error={form.formState.errors.parentId?.message}
-        >
+        <TextField label={t("name")} required {...form.register("name")} error={form.formState.errors.name?.message} />
+        <SelectField label={t("parent")} {...form.register("parentId")} error={form.formState.errors.parentId?.message}>
           <option value="">{t("noParent")}</option>
           {parentOptions.map((option) => (
             <option key={option.id} value={option.id}>

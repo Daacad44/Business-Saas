@@ -1,12 +1,7 @@
 export { createDispatchNotification } from "./dispatch.js";
 export type { DispatchDeps, DispatchInput, DispatchResult } from "./dispatch.js";
 
-export {
-  isEmailConfigured,
-  isSmsConfigured,
-  isWhatsAppConfigured,
-  resolveDriver,
-} from "./drivers/index.js";
+export { isEmailConfigured, isSmsConfigured, isWhatsAppConfigured, resolveDriver } from "./drivers/index.js";
 export type {
   ChannelSendInput,
   ChannelSendResult,

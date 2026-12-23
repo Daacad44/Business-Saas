@@ -75,7 +75,13 @@ export function DataTable<T>({
           <tr className="border-b border-line text-left text-xs font-semibold uppercase tracking-wide text-muted">
             {columns.map((column) => {
               const isSorted = sortBy === column.id;
-              const ariaSort = column.sortable ? (isSorted ? (sortDirection === "asc" ? "ascending" : "descending") : "none") : undefined;
+              const ariaSort = column.sortable
+                ? isSorted
+                  ? sortDirection === "asc"
+                    ? "ascending"
+                    : "descending"
+                  : "none"
+                : undefined;
               return (
                 <th
                   key={column.id}
@@ -147,13 +153,13 @@ export function DataTable<T>({
                 <tr
                   key={getRowId(row)}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  className={cn(
-                    "border-b border-line last:border-0",
-                    onRowClick && "cursor-pointer hover:bg-sand/60",
-                  )}
+                  className={cn("border-b border-line last:border-0", onRowClick && "cursor-pointer hover:bg-sand/60")}
                 >
                   {columns.map((column) => (
-                    <td key={column.id} className={cn("px-4 py-3 text-ink", ALIGN_CLASS[column.align ?? "start"], column.className)}>
+                    <td
+                      key={column.id}
+                      className={cn("px-4 py-3 text-ink", ALIGN_CLASS[column.align ?? "start"], column.className)}
+                    >
                       {column.accessor(row)}
                     </td>
                   ))}

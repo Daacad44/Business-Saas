@@ -57,7 +57,8 @@ function pageMeta(meta: Record<string, unknown>, fallbackLimit = REPORT_DEFAULT_
   const page = typeof meta.page === "number" ? meta.page : 1;
   const limit = typeof meta.limit === "number" ? meta.limit : fallbackLimit;
   const total = typeof meta.total === "number" ? meta.total : 0;
-  const totalPages = typeof meta.totalPages === "number" ? meta.totalPages : Math.max(1, Math.ceil(total / Math.max(limit, 1)));
+  const totalPages =
+    typeof meta.totalPages === "number" ? meta.totalPages : Math.max(1, Math.ceil(total / Math.max(limit, 1)));
   return { page, limit, total, totalPages };
 }
 
@@ -77,7 +78,9 @@ export function getDashboard() {
   return api<DashboardReport>("/reports/dashboard");
 }
 
-export function getSalesReport(params: DateRangeParams & { groupBy: ReportGroupBy; branchId?: string; customerId?: string }) {
+export function getSalesReport(
+  params: DateRangeParams & { groupBy: ReportGroupBy; branchId?: string; customerId?: string },
+) {
   return api<SalesReport>(`/reports/sales${buildQuery(params)}`);
 }
 
@@ -169,7 +172,9 @@ export function getCollectionsSummary(params: DateRangeParams) {
   return api<CollectionsReport>(`/reports/receivables/collections${buildQuery(params)}`);
 }
 
-export function getPurchasesReport(params: DateRangeParams & PageParams & { groupBy: ReportGroupBy; supplierId?: string }) {
+export function getPurchasesReport(
+  params: DateRangeParams & PageParams & { groupBy: ReportGroupBy; supplierId?: string },
+) {
   return reportsRequest<PurchasesReport>(`/reports/purchases${buildQuery(params)}`).then((res) => ({
     data: res.data,
     meta: pageMeta(res.meta, params.limit),

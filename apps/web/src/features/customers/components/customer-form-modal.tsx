@@ -141,7 +141,12 @@ export function CustomerFormModal({
           error={form.formState.errors.creditLimit?.message}
         />
         <TextField label={t("phone")} {...form.register("phone")} error={form.formState.errors.phone?.message} />
-        <TextField label={t("email")} type="email" {...form.register("email")} error={form.formState.errors.email?.message} />
+        <TextField
+          label={t("email")}
+          type="email"
+          {...form.register("email")}
+          error={form.formState.errors.email?.message}
+        />
         <TextField label={t("address")} wrapperClassName="sm:col-span-2" {...form.register("address")} />
         {isEdit ? (
           <SelectField label={t("status")} {...form.register("status")}>

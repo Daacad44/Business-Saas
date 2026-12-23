@@ -1,14 +1,15 @@
 import { createSalesReturnSchema } from "@daljir/validation";
-import type { DebtStatus, InvoiceStatus } from "@prisma/client";
+import type { DebtStatus, InvoiceStatus, Prisma } from "@prisma/client";
 import type { Request, Response } from "express";
 import { writeAudit } from "../../lib/audit.js";
 import { clientIp } from "../../lib/business-setup.js";
 import { conflict, notFound } from "../../lib/errors.js";
+import { lockInvoice } from "../../lib/locks.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { recalculateCustomerBalance } from "../customers/credit.service.js";
-import { applyStockMovement } from "../inventory/stock.service.js";
-import { assertTenant, toDecimal, ZERO } from "./helpers.js";
+import { applyStockMovement, lockStockLines } from "../inventory/stock.service.js";
+import { assertTenant, clampDecimal, toDecimal, ZERO } from "./helpers.js";
 import { nextSequenceNumber } from "./numbering.js";
 import { serializeDebt, serializeInvoice, serializeSalesReturn } from "./serialize.js";
 
@@ -23,52 +24,105 @@ export async function createSalesReturn(req: Request, res: Response) {
       throw notFound("Sale not found");
     }
 
-    const invoice = await tx.invoice.findFirst({
+    const invoiceRef = await tx.invoice.findFirst({
       where: { businessId: tenant.businessId, saleId: sale.id },
+      select: { id: true },
     });
+    // Serializes returns against each other AND against payments on this sale.
+    // It must come before "how much was already returned?" is read.
+    if (invoiceRef) {
+      await lockInvoice(tx, invoiceRef.id);
+    }
+    const invoice = invoiceRef ? await tx.invoice.findUniqueOrThrow({ where: { id: invoiceRef.id } }) : null;
 
-    const lines: Array<{
-      saleItemId: string;
-      productId: string;
-      variantId: string | null;
-      quantity: ReturnType<typeof toDecimal>;
-      unitPrice: ReturnType<typeof toDecimal>;
-      totalAmount: ReturnType<typeof toDecimal>;
-    }> = [];
+    const saleItems = await tx.saleItem.findMany({
+      where: { businessId: tenant.businessId, saleId: sale.id },
+      orderBy: { id: "asc" },
+    });
+    const priorReturns = await tx.salesReturnItem.groupBy({
+      by: ["saleItemId"],
+      where: { businessId: tenant.businessId, return: { saleId: sale.id, status: { not: "CANCELLED" } } },
+      _sum: { quantity: true, totalAmount: true },
+    });
+    const priorByItem = new Map(priorReturns.map((row) => [row.saleItemId, row._sum]));
 
-    for (const returnItem of input.items) {
-      const saleItem = await tx.saleItem.findFirst({
-        where: { id: returnItem.saleItemId, businessId: tenant.businessId, saleId: sale.id },
-      });
-      if (!saleItem) {
+    // The same line may be listed twice; add it up before checking the limit.
+    const requestedByItem = new Map<string, Prisma.Decimal>();
+    for (const item of input.items) {
+      requestedByItem.set(
+        item.saleItemId,
+        (requestedByItem.get(item.saleItemId) ?? ZERO).plus(toDecimal(item.quantity)),
+      );
+    }
+    for (const saleItemId of requestedByItem.keys()) {
+      if (!saleItems.some((item) => item.id === saleItemId)) {
         throw notFound("Sale item not found on this sale");
       }
+    }
 
-      const alreadyReturned = await tx.salesReturnItem.aggregate({
-        where: { businessId: tenant.businessId, saleItemId: saleItem.id },
-        _sum: { quantity: true },
-      });
-      const previouslyReturned = toDecimal(alreadyReturned._sum.quantity ?? 0);
-      const requestedQuantity = toDecimal(returnItem.quantity);
+    /*
+     * REFUND = what the customer actually paid for the returned units, not the
+     * list price: the line total (already net of the line discount, plus tax)
+     * less this line's share of the order-level discount.
+     *
+     * Refunds are cumulative (refund for everything returned so far, minus what
+     * was already refunded), so returning 3 units one at a time gives exactly
+     * the same money back as returning all 3 together.
+     */
+    const lineDiscounts = saleItems.reduce((sum, item) => sum.plus(item.discountAmount), ZERO);
+    const orderDiscount = clampDecimal(toDecimal(sale.discountAmount).minus(lineDiscounts), ZERO, sale.discountAmount);
+    const taxableTotal = saleItems.reduce((sum, item) => sum.plus(item.totalAmount).minus(item.taxAmount), ZERO);
+
+    let refundable = toDecimal(invoice?.totalAmount ?? sale.totalAmount);
+    let everythingReturned = true;
+    const lines = [];
+    for (const saleItem of saleItems) {
+      const prior = priorByItem.get(saleItem.id);
+      const previouslyReturned = toDecimal(prior?.quantity ?? 0);
+      const requestedQuantity = requestedByItem.get(saleItem.id) ?? ZERO;
       const soldQuantity = toDecimal(saleItem.quantity);
+      const returnedAfter = previouslyReturned.plus(requestedQuantity);
 
-      if (previouslyReturned.plus(requestedQuantity).greaterThan(soldQuantity)) {
+      if (returnedAfter.lessThan(soldQuantity)) {
+        everythingReturned = false;
+      }
+      if (requestedQuantity.isZero()) continue;
+      if (returnedAfter.greaterThan(soldQuantity)) {
         throw conflict(
           `Return quantity exceeds remaining returnable quantity for sale item ${saleItem.id} (sold ${soldQuantity.toFixed(3)}, already returned ${previouslyReturned.toFixed(3)})`,
         );
       }
 
-      const unitPrice = toDecimal(saleItem.unitPrice);
-      const lineTotal = unitPrice.times(requestedQuantity);
+      const taxable = toDecimal(saleItem.totalAmount).minus(saleItem.taxAmount);
+      const discountShare = taxableTotal.isZero() ? ZERO : orderDiscount.times(taxable).dividedBy(taxableTotal);
+      const paidForLine = toDecimal(saleItem.totalAmount).minus(discountShare);
+      const refund = clampDecimal(
+        paidForLine
+          .times(returnedAfter)
+          .dividedBy(soldQuantity)
+          .toDecimalPlaces(2)
+          .minus(toDecimal(prior?.totalAmount ?? 0)),
+        ZERO,
+        refundable,
+      );
+      refundable = refundable.minus(refund);
 
       lines.push({
         saleItemId: saleItem.id,
         productId: saleItem.productId,
         variantId: saleItem.variantId,
+        movesStock: saleItem.movementId !== null,
+        unitCost: saleItem.costPriceSnapshot,
         quantity: requestedQuantity,
-        unitPrice,
-        totalAmount: lineTotal,
+        unitPrice: toDecimal(saleItem.unitPrice),
+        totalAmount: refund,
       });
+    }
+
+    // Nothing left with the customer: hand back any cent lost to rounding as well.
+    const lastLine = lines.at(-1);
+    if (everythingReturned && lastLine) {
+      lastLine.totalAmount = lastLine.totalAmount.plus(refundable);
     }
 
     const totalAmount = lines.reduce((sum, line) => sum.plus(line.totalAmount), ZERO);
@@ -92,19 +146,35 @@ export async function createSalesReturn(req: Request, res: Response) {
       },
     });
 
+    await lockStockLines(
+      tx,
+      lines
+        .filter((line) => line.movesStock)
+        .map((line) => ({
+          businessId: tenant.businessId,
+          warehouseId: sale.warehouseId,
+          productId: line.productId,
+          variantId: line.variantId,
+        })),
+    );
+
     const createdItems = [];
     for (const line of lines) {
-      const movement = await applyStockMovement(tx, {
-        businessId: tenant.businessId,
-        warehouseId: sale.warehouseId,
-        productId: line.productId,
-        variantId: line.variantId,
-        type: "RETURN_IN",
-        quantity: line.quantity,
-        referenceType: "SALES_RETURN",
-        referenceId: salesReturn.id,
-        createdById: auth.userId,
-      });
+      // A line sold without a stock movement comes back without one.
+      const movement = !line.movesStock
+        ? null
+        : await applyStockMovement(tx, {
+            businessId: tenant.businessId,
+            warehouseId: sale.warehouseId,
+            productId: line.productId,
+            variantId: line.variantId,
+            type: "RETURN_IN",
+            quantity: line.quantity,
+            unitCost: line.unitCost,
+            referenceType: "SALES_RETURN",
+            referenceId: salesReturn.id,
+            createdById: auth.userId,
+          });
 
       const item = await tx.salesReturnItem.create({
         data: {
@@ -116,7 +186,7 @@ export async function createSalesReturn(req: Request, res: Response) {
           quantity: line.quantity,
           unitPrice: line.unitPrice,
           totalAmount: line.totalAmount,
-          movementId: movement.id,
+          movementId: movement?.id ?? null,
         },
       });
       createdItems.push(item);

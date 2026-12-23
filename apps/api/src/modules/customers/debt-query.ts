@@ -34,8 +34,7 @@ export async function buildDebtListWhere(filters: DebtListFilters): Promise<Pris
   }
 
   const asOf = filters.asOf ?? new Date();
-  const needsCalendar =
-    filters.status === "OVERDUE" || filters.status === "DUE_TODAY" || Boolean(filters.overdueOnly);
+  const needsCalendar = filters.status === "OVERDUE" || filters.status === "DUE_TODAY" || Boolean(filters.overdueOnly);
   const timezone = needsCalendar ? await resolveBusinessTimezone(filters.businessId) : undefined;
 
   const clauses: Prisma.CustomerDebtWhereInput[] = [];

@@ -5,14 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Pagination } from "@/components/ui/pagination";
 import { StatCard } from "@/components/ui/stat-card";
-import { formatDate, formatMoney, formatPercent, formatQuantity } from "@/lib/format";
+import { formatMoney, formatPercent, formatQuantity } from "@/lib/format";
 import { DateRangeBar, useReportDateRange, useReportPaging } from "./date-range-bar";
 import { ExportCsvButton } from "./export-button";
 import { ChartSkeleton, QueryPanel, ReportSectionSkeleton } from "./query-panel";
 import { BarChart } from "./svg-charts";
 import { useProfitByProduct, useProfitReport } from "../hooks";
 import { REPORT_MAX_PAGE, REPORT_PAGE_SIZE_OPTIONS } from "../lib/constants";
-import { toRangeQuery } from "../lib/dates";
 import { reportUserFacingError } from "../lib/errors";
 import type { ProfitByProductRow } from "../types";
 
@@ -24,8 +23,16 @@ export function ProfitReportPage() {
   const t = useTranslations("reports");
   const tc = useTranslations("common");
   const err = (error: unknown) => reportUserFacingError(error, tc("error"), tc("forbidden"), t("validationError"));
-  const { range, setRange: setRangeState, groupBy, setGroupBy: setGroupByState, issue, isValid } = useReportDateRange();
-  const query = toRangeQuery(range);
+  const {
+    range,
+    query,
+    bucketLabel,
+    setRange: setRangeState,
+    groupBy,
+    setGroupBy: setGroupByState,
+    issue,
+    isValid,
+  } = useReportDateRange();
   const { page, setPage, limit, setLimit } = useReportPaging();
 
   function setRange(next: typeof range) {
@@ -64,7 +71,9 @@ export function ProfitReportPage() {
   ];
 
   const totals = profit.data?.totals;
-  const negativeTotal = Boolean(totals && (isNegativeMargin(totals.marginPercent) || totals.grossProfit.trim().startsWith("-")));
+  const negativeTotal = Boolean(
+    totals && (isNegativeMargin(totals.marginPercent) || totals.grossProfit.trim().startsWith("-")),
+  );
 
   return (
     <div>
@@ -72,9 +81,18 @@ export function ProfitReportPage() {
       <p className="mt-2 max-w-2xl text-muted">{t("profitIntro")}</p>
 
       <div className="mt-6">
-        <DateRangeBar range={range} onRangeChange={setRange} groupBy={groupBy} onGroupByChange={setGroupBy} issue={issue} />
+        <DateRangeBar
+          range={range}
+          onRangeChange={setRange}
+          groupBy={groupBy}
+          onGroupByChange={setGroupBy}
+          issue={issue}
+        />
         {issue ? (
-          <p role="alert" className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p
+            role="alert"
+            className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          >
             {issue === "tooLong" ? t("rangeTooLong") : t("rangeInverted")}
           </p>
         ) : null}
@@ -137,7 +155,7 @@ export function ProfitReportPage() {
               emptyLabel={t("emptyProfit")}
               data={(profit.data?.breakdown ?? []).map((bucket) => ({
                 id: bucket.period,
-                label: formatDate(bucket.period),
+                label: bucketLabel(bucket.period),
                 value: bucket.grossProfit,
                 formatted: `${formatMoney(bucket.grossProfit)} (${formatPercent(bucket.marginPercent, { alreadyScaled: true, maximumFractionDigits: 2 })})`,
               }))}

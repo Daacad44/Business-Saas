@@ -40,8 +40,7 @@ export default function AdminAuditLogsPage() {
 
   const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: ["admin-audit-logs", { ...filters, page, pageSize }],
-    queryFn: () =>
-      apiPaginated<AuditLogItem>(`/admin/audit-logs${buildQuery({ ...filters, page, pageSize })}`),
+    queryFn: () => apiPaginated<AuditLogItem>(`/admin/audit-logs${buildQuery({ ...filters, page, pageSize })}`),
     placeholderData: (previous) => previous,
   });
 
@@ -56,12 +55,16 @@ export default function AdminAuditLogsPage() {
     {
       id: "createdAt",
       header: "Timestamp",
-      accessor: (row) => <span className="font-mono text-xs text-muted whitespace-nowrap">{formatDateTime(row.createdAt)}</span>,
+      accessor: (row) => (
+        <span className="font-mono text-xs text-muted whitespace-nowrap">{formatDateTime(row.createdAt)}</span>
+      ),
     },
     {
       id: "action",
       header: "Action",
-      accessor: (row) => <span className="inline-block rounded-md bg-sand px-2 py-0.5 font-mono text-xs">{row.action}</span>,
+      accessor: (row) => (
+        <span className="inline-block rounded-md bg-sand px-2 py-0.5 font-mono text-xs">{row.action}</span>
+      ),
     },
     {
       id: "entity",
@@ -69,7 +72,9 @@ export default function AdminAuditLogsPage() {
       accessor: (row) => (
         <div className="text-xs">
           <span className="font-semibold text-ink">{row.entityType}</span>
-          {row.entityId ? <p className="font-mono text-[11px] text-muted truncate max-w-[140px]">{row.entityId}</p> : null}
+          {row.entityId ? (
+            <p className="font-mono text-[11px] text-muted truncate max-w-[140px]">{row.entityId}</p>
+          ) : null}
         </div>
       ),
     },
@@ -89,9 +94,18 @@ export default function AdminAuditLogsPage() {
     {
       id: "business",
       header: "Business",
-      accessor: (row) => (row.business ? <span className="text-xs font-semibold text-ink">{row.business.name}</span> : <span className="text-xs text-muted">—</span>),
+      accessor: (row) =>
+        row.business ? (
+          <span className="text-xs font-semibold text-ink">{row.business.name}</span>
+        ) : (
+          <span className="text-xs text-muted">—</span>
+        ),
     },
-    { id: "ip", header: "IP Address", accessor: (row) => <span className="font-mono text-xs text-muted">{row.ipAddress ?? "—"}</span> },
+    {
+      id: "ip",
+      header: "IP Address",
+      accessor: (row) => <span className="font-mono text-xs text-muted">{row.ipAddress ?? "—"}</span>,
+    },
   ];
 
   return (
@@ -137,8 +151,18 @@ export default function AdminAuditLogsPage() {
           onChange={(event) => updateFilter("userId", event.target.value)}
           wrapperClassName="w-48"
         />
-        <DateField label="From" value={filters.dateFrom} onChange={(event) => updateFilter("dateFrom", event.target.value)} wrapperClassName="w-40" />
-        <DateField label="To" value={filters.dateTo} onChange={(event) => updateFilter("dateTo", event.target.value)} wrapperClassName="w-40" />
+        <DateField
+          label="From"
+          value={filters.dateFrom}
+          onChange={(event) => updateFilter("dateFrom", event.target.value)}
+          wrapperClassName="w-40"
+        />
+        <DateField
+          label="To"
+          value={filters.dateTo}
+          onChange={(event) => updateFilter("dateTo", event.target.value)}
+          wrapperClassName="w-40"
+        />
         <Button
           type="button"
           variant="secondary"

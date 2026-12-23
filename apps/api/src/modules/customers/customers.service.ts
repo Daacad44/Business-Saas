@@ -74,12 +74,7 @@ export async function listCustomers(req: Request, res: Response) {
     prisma.customer.count({ where }),
   ]);
 
-  return sendData(
-    res,
-    customers.map(serializeCustomer),
-    200,
-    paginationMeta(pagination, total),
-  );
+  return sendData(res, customers.map(serializeCustomer), 200, paginationMeta(pagination, total));
 }
 
 export async function createCustomer(req: Request, res: Response) {

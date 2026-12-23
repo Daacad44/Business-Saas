@@ -39,10 +39,7 @@ export default function AdminBusinessesPage() {
 
   const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: ["admin-businesses", { search, status, page, pageSize }],
-    queryFn: () =>
-      apiPaginated<BusinessListItem>(
-        `/admin/businesses${buildQuery({ search, status, page, pageSize })}`,
-      ),
+    queryFn: () => apiPaginated<BusinessListItem>(`/admin/businesses${buildQuery({ search, status, page, pageSize })}`),
     placeholderData: (previous) => previous,
   });
 
@@ -67,12 +64,14 @@ export default function AdminBusinessesPage() {
     {
       id: "status",
       header: "Status",
-      accessor: (row) => (
-        <Badge variant={row.status === "SUSPENDED" ? "danger" : "success"}>{row.status}</Badge>
-      ),
+      accessor: (row) => <Badge variant={row.status === "SUSPENDED" ? "danger" : "success"}>{row.status}</Badge>,
     },
     { id: "type", header: "Type", accessor: (row) => <span className="text-xs">{row.type}</span> },
-    { id: "currency", header: "Currency", accessor: (row) => <span className="font-mono text-xs">{row.currency}</span> },
+    {
+      id: "currency",
+      header: "Currency",
+      accessor: (row) => <span className="font-mono text-xs">{row.currency}</span>,
+    },
     { id: "memberCount", header: "Members", accessor: (row) => row.memberCount, sortable: true, align: "end" },
     { id: "branchCount", header: "Branches", accessor: (row) => row.branchCount, align: "end" },
     { id: "warehouseCount", header: "Warehouses", accessor: (row) => row.warehouseCount, align: "end" },
@@ -90,7 +89,7 @@ export default function AdminBusinessesPage() {
         <div>
           <p className="text-xs uppercase tracking-[0.2em] font-semibold text-copper">Tenancy Directory</p>
           <h1 className="mt-1 font-display text-3xl font-semibold text-ink">Registered Businesses</h1>
-          <p className="mt-1 text-sm text-muted">All multi-tenant accounts on the Daljir SaaS platform.</p>
+          <p className="mt-1 text-sm text-muted">All multi-tenant accounts on the Daljir One platform.</p>
         </div>
         <div className="flex items-center gap-2 rounded-full border border-line bg-paper px-4 py-2 text-xs font-medium text-muted">
           <Building2 className="h-4 w-4 text-teal" />
@@ -128,12 +127,14 @@ export default function AdminBusinessesPage() {
         columns={columns}
         data={data?.items ?? []}
         getRowId={(row) => row.id}
-        caption="Registered businesses on the Daljir platform"
+        caption="Registered businesses on Daljir One"
         isLoading={isLoading}
         error={isError && !isUnauthenticated ? apiErrorMessage(error) : undefined}
         onRetry={() => refetch()}
         emptyTitle="No businesses found"
-        emptyDescription={search || status !== "ALL" ? "Try adjusting your filters." : "No tenants have registered yet."}
+        emptyDescription={
+          search || status !== "ALL" ? "Try adjusting your filters." : "No tenants have registered yet."
+        }
         onRowClick={(row) => router.push(`/businesses/${row.id}`)}
         className={isFetching && !isLoading ? "opacity-70" : undefined}
       />

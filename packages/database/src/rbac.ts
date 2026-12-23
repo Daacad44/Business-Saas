@@ -101,14 +101,7 @@ export const SYSTEM_ROLE_TEMPLATES: Array<{
     slug: "sales_staff",
     name: "Sales Staff",
     description: "Create sales and manage customers",
-    permissions: [
-      "sales.create",
-      "sales.read",
-      "customers.create",
-      "customers.read",
-      "customers.update",
-      "debts.read",
-    ],
+    permissions: ["sales.create", "sales.read", "customers.create", "customers.read", "customers.update", "debts.read"],
   },
   {
     slug: "inventory_manager",

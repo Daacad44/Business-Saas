@@ -16,7 +16,7 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Daljir Business Platform",
+  title: "Daljir One",
   description: "Multi-tenant inventory, POS, and credit management by Daljir Technology.",
 };
 

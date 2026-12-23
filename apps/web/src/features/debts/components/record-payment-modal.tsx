@@ -38,9 +38,7 @@ export function RecordPaymentModal({
   const recordPayment = useRecordDebtPayment();
 
   const form = useForm<PaymentFormValues>({
-    resolver: withBlankAsUndefined(
-      zodResolver(createDebtPaymentSchema) as unknown as Resolver<PaymentFormValues>,
-    ),
+    resolver: withBlankAsUndefined(zodResolver(createDebtPaymentSchema) as unknown as Resolver<PaymentFormValues>),
     defaultValues: { amount: 0, method: "CASH", reference: "", notes: "" },
   });
 
@@ -77,7 +75,11 @@ export function RecordPaymentModal({
           <Button type="button" variant="secondary" onClick={onClose} disabled={recordPayment.isPending}>
             {tc("cancel")}
           </Button>
-          <Button type="submit" form="record-payment-form" disabled={recordPayment.isPending || form.formState.isSubmitting}>
+          <Button
+            type="submit"
+            form="record-payment-form"
+            disabled={recordPayment.isPending || form.formState.isSubmitting}
+          >
             {t("recordPayment")}
           </Button>
         </>

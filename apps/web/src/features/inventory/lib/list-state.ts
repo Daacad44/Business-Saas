@@ -53,6 +53,13 @@ export function useListState<TFilters extends Record<string, string>>(
         sortDirection: current.sortBy === columnId && current.sortDirection === "asc" ? "desc" : "asc",
       })),
     reset: () =>
-      setState({ page: 1, pageSize: 20, search: "", filters: initialFilters, sortBy: initialSortBy, sortDirection: "asc" }),
+      setState({
+        page: 1,
+        pageSize: 20,
+        search: "",
+        filters: initialFilters,
+        sortBy: initialSortBy,
+        sortDirection: "asc",
+      }),
   };
 }

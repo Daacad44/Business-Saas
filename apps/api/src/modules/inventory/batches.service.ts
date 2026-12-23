@@ -21,8 +21,7 @@ export async function listBatches(req: Request, res: Response) {
 
   const warehouseId = typeof req.query.warehouseId === "string" ? req.query.warehouseId : undefined;
   const productId = typeof req.query.productId === "string" ? req.query.productId : undefined;
-  const expiringBefore =
-    typeof req.query.expiringBefore === "string" ? new Date(req.query.expiringBefore) : undefined;
+  const expiringBefore = typeof req.query.expiringBefore === "string" ? new Date(req.query.expiringBefore) : undefined;
 
   const where: Prisma.BatchWhereInput = {
     businessId: tenant.businessId,

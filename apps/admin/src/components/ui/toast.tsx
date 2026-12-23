@@ -56,10 +56,7 @@ function useHasMounted(): boolean {
   );
 }
 
-function useToastTimers(
-  toasts: ToastRecord[],
-  setToasts: React.Dispatch<React.SetStateAction<ToastRecord[]>>,
-) {
+function useToastTimers(toasts: ToastRecord[], setToasts: React.Dispatch<React.SetStateAction<ToastRecord[]>>) {
   React.useEffect(() => {
     const timers = toasts
       .filter((toastItem) => toastItem.durationMs > 0 && toastItem.running)

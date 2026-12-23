@@ -4,6 +4,7 @@ import type { Request, Response } from "express";
 import { writeAudit } from "../../lib/audit.js";
 import { clientIp } from "../../lib/business-setup.js";
 import { conflict, notFound } from "../../lib/errors.js";
+import { lockInvoice } from "../../lib/locks.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { recalculateCustomerBalance } from "../customers/credit.service.js";
@@ -34,12 +35,15 @@ export async function createSalePayment(req: Request, res: Response) {
       throw notFound("Sale not found");
     }
 
-    const invoiceRecord = await tx.invoice.findFirst({
+    const invoiceRef = await tx.invoice.findFirst({
       where: { businessId: tenant.businessId, saleId: sale.id },
+      select: { id: true },
     });
-    if (!invoiceRecord) {
+    if (!invoiceRef) {
       throw notFound("Invoice not found for this sale");
     }
+    await lockInvoice(tx, invoiceRef.id);
+    const invoiceRecord = await tx.invoice.findUniqueOrThrow({ where: { id: invoiceRef.id } });
 
     if (invoiceRecord.status === "PAID") {
       throw conflict("This invoice is already fully paid");
@@ -51,9 +55,7 @@ export async function createSalePayment(req: Request, res: Response) {
     const paymentAmount = toDecimal(input.amount);
     const amountDue = toDecimal(invoiceRecord.amountDue);
     if (paymentAmount.greaterThan(amountDue)) {
-      throw conflict(
-        `Payment of ${money(paymentAmount)} exceeds the outstanding amount due of ${money(amountDue)}`,
-      );
+      throw conflict(`Payment of ${money(paymentAmount)} exceeds the outstanding amount due of ${money(amountDue)}`);
     }
 
     const newAmountPaid = toDecimal(invoiceRecord.amountPaid).plus(paymentAmount);

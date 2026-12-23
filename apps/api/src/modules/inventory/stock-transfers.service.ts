@@ -1,5 +1,5 @@
 import { createStockTransferSchema, receiveStockTransferSchema } from "@daljir/validation";
-import type { Prisma, StockTransferStatus } from "@prisma/client";
+import { Prisma, type StockTransferStatus } from "@prisma/client";
 import type { Request, Response } from "express";
 import { writeAudit } from "../../lib/audit.js";
 import { clientIp } from "../../lib/business-setup.js";
@@ -7,7 +7,12 @@ import { badRequest, conflict, forbidden, notFound } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { paginationParams, serializeTransferItem } from "./mappers.js";
-import { applyStockMovement, assertSufficientStock } from "./stock.service.js";
+import {
+  applyStockMovement,
+  assertStockItemsInBusiness,
+  assertSufficientStock,
+  lockStockLines,
+} from "./stock.service.js";
 
 function assertTenant(req: Request) {
   if (!req.tenant || !req.auth) {
@@ -97,31 +102,18 @@ export async function createTransfer(req: Request, res: Response) {
     throw notFound("Destination warehouse not found");
   }
 
-  const productIds = [...new Set(input.items.map((item) => item.productId))];
-  const products = await prisma.product.findMany({
-    where: { id: { in: productIds }, businessId: tenant.businessId },
-  });
-  const productIdSet = new Set(products.map((product) => product.id));
-  for (const item of input.items) {
-    if (!productIdSet.has(item.productId)) {
-      throw notFound(`Product ${item.productId} not found`);
-    }
-  }
-
-  const variantIds = [...new Set(input.items.map((item) => item.variantId).filter((id): id is string => Boolean(id)))];
-  if (variantIds.length > 0) {
-    const variants = await prisma.productVariant.findMany({
-      where: { id: { in: variantIds }, businessId: tenant.businessId },
-    });
-    const variantIdSet = new Set(variants.map((variant) => variant.id));
-    for (const item of input.items) {
-      if (item.variantId && !variantIdSet.has(item.variantId)) {
-        throw notFound(`Variant ${item.variantId} not found`);
-      }
-    }
-  }
-
   const transfer = await prisma.$transaction(async (tx) => {
+    await assertStockItemsInBusiness(tx, tenant.businessId, input.items);
+    await lockStockLines(
+      tx,
+      input.items.map((item) => ({
+        businessId: tenant.businessId,
+        warehouseId: fromWarehouse.id,
+        productId: item.productId,
+        variantId: item.variantId,
+      })),
+    );
+
     const created = await tx.stockTransfer.create({
       data: {
         businessId: tenant.businessId,
@@ -149,7 +141,7 @@ export async function createTransfer(req: Request, res: Response) {
         productId: item.productId,
         variantId: item.variantId ?? null,
         type: "TRANSFER_OUT",
-        quantity: `-${item.quantity}`,
+        quantity: new Prisma.Decimal(item.quantity).negated(),
         referenceType: "StockTransfer",
         referenceId: created.id,
         notes: input.notes ?? null,
@@ -212,6 +204,25 @@ export async function receiveTransfer(req: Request, res: Response) {
   }
 
   const updated = await prisma.$transaction(async (tx) => {
+    // Atomic claim. The check above is only a fast path: two simultaneous
+    // "Receive" clicks both pass it, and stock would be added twice.
+    const claimed = await tx.stockTransfer.updateMany({
+      where: { id: transfer.id, status: "IN_TRANSIT" },
+      data: { status: "COMPLETED", completedAt: new Date() },
+    });
+    if (claimed.count === 0) {
+      throw conflict("Transfer has already been received");
+    }
+    await lockStockLines(
+      tx,
+      transfer.items.map((item) => ({
+        businessId: tenant.businessId,
+        warehouseId: transfer.toWarehouseId,
+        productId: item.productId,
+        variantId: item.variantId,
+      })),
+    );
+
     for (const item of transfer.items) {
       if (item.inboundMovementId) {
         continue;
@@ -235,11 +246,6 @@ export async function receiveTransfer(req: Request, res: Response) {
       });
     }
 
-    const completed = await tx.stockTransfer.update({
-      where: { id: transfer.id },
-      data: { status: "COMPLETED", completedAt: new Date() },
-    });
-
     await writeAudit(
       {
         businessId: tenant.businessId,
@@ -253,7 +259,7 @@ export async function receiveTransfer(req: Request, res: Response) {
     );
 
     return tx.stockTransfer.findUniqueOrThrow({
-      where: { id: completed.id },
+      where: { id: transfer.id },
       include: { items: true },
     });
   });

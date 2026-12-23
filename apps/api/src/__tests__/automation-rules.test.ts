@@ -146,7 +146,10 @@ describe("automation rules", () => {
 
     const update = await tenant.agent.patch(`/api/v1/automation/rules/${ruleId}`).send({
       name: "Overdue reminder v2",
-      triggers: [{ type: "INVOICE_OVERDUE", config: {} }, { type: "INVOICE_DUE_TODAY", config: {} }],
+      triggers: [
+        { type: "INVOICE_OVERDUE", config: {} },
+        { type: "INVOICE_DUE_TODAY", config: {} },
+      ],
     });
     expect(update.status).toBe(200);
     expect(update.body.data.name).toBe("Overdue reminder v2");
@@ -356,9 +359,7 @@ describe("automation rules", () => {
         offsetDays: null,
       });
 
-      const dryIds = (dryRun.body.data.triggers[0].matchedDebts as Array<{ id: string }>)
-        .map((d) => d.id)
-        .sort();
+      const dryIds = (dryRun.body.data.triggers[0].matchedDebts as Array<{ id: string }>).map((d) => d.id).sort();
       const evalIds = evalMatches.map((d) => d.id).sort();
 
       expect(dryIds).toEqual(evalIds);

@@ -1,3 +1,5 @@
+import { requestContext } from "./request-context.js";
+
 export type LogContext = Record<string, unknown>;
 
 /**
@@ -10,6 +12,7 @@ function format(level: string, message: string, context?: LogContext) {
     level,
     time: new Date().toISOString(),
     message,
+    correlationId: requestContext()?.correlationId,
     ...context,
   });
 }

@@ -36,9 +36,7 @@ export function StockTransferFormPage() {
   const createTransfer = useCreateStockTransfer();
 
   const form = useForm<TransferFormValues>({
-    resolver: withBlankAsUndefined(
-      zodResolver(createStockTransferSchema) as unknown as Resolver<TransferFormValues>,
-    ),
+    resolver: withBlankAsUndefined(zodResolver(createStockTransferSchema) as unknown as Resolver<TransferFormValues>),
     defaultValues: {
       fromWarehouseId: "",
       toWarehouseId: "",

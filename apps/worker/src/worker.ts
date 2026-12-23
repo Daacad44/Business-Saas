@@ -34,6 +34,11 @@ async function main() {
     process.exit(1);
   });
 
+  // Without a listener, a later Redis outage is reported only as "Unhandled error event".
+  redisConnection.on("error", (error: Error) => {
+    logger.error("Redis connection error", { error: error.message });
+  });
+
   const schedulerQueue = new Queue(SCHEDULER_QUEUE_NAME, { connection: redisConnection });
   const dispatchQueue = new Queue(DISPATCH_QUEUE_NAME, { connection: redisConnection });
 
@@ -41,7 +46,11 @@ async function main() {
   await schedulerQueue.upsertJobScheduler(
     DEBT_SCAN_SCHEDULER_ID,
     { every: env.AUTOMATION_SCAN_INTERVAL_MINUTES * 60_000 },
-    { name: DEBT_SCAN_JOB_NAME, data: {} },
+    {
+      name: DEBT_SCAN_JOB_NAME,
+      data: {},
+      opts: { removeOnComplete: { count: 100 }, removeOnFail: { count: 100 } },
+    },
   );
 
   const schedulerWorker = new Worker(
@@ -53,7 +62,7 @@ async function main() {
         await dispatchQueue.add(
           NOTIFICATION_DISPATCH_JOB_NAME,
           { executionId },
-          { jobId: executionId, attempts: 1 },
+          { jobId: executionId, attempts: 1, removeOnComplete: { count: 1000 }, removeOnFail: { count: 1000 } },
         );
       });
       logger.info("Debt scan job finished", { jobId: job.id, ...result });

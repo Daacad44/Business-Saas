@@ -116,10 +116,7 @@ function getNumberSeparators(locale: string): { group: string; decimal: string }
   }
 }
 
-function getCurrencyLayout(
-  locale: string,
-  currency: string,
-): { symbol: string; prefixed: boolean; spacer: string } {
+function getCurrencyLayout(locale: string, currency: string): { symbol: string; prefixed: boolean; spacer: string } {
   try {
     const parts = new Intl.NumberFormat(locale, { style: "currency", currency }).formatToParts(1);
     const symbol = parts.find((part) => part.type === "currency")?.value ?? currency;
@@ -143,10 +140,9 @@ export function formatMoney(value: MoneyInput, options: FormatMoneyOptions = {})
   const targetLength = Math.max(minimumFractionDigits, maximumFractionDigits);
   const { fraction: roundedFraction, carry } = roundFraction(parsed.fraction, targetLength);
   const integer = carry ? incrementDigitString(parsed.integer) : parsed.integer;
-  const displayFraction = roundedFraction.slice(0, Math.max(minimumFractionDigits, targetLength)).padEnd(
-    minimumFractionDigits,
-    "0",
-  );
+  const displayFraction = roundedFraction
+    .slice(0, Math.max(minimumFractionDigits, targetLength))
+    .padEnd(minimumFractionDigits, "0");
 
   const { group, decimal } = getNumberSeparators(locale);
   const { symbol, prefixed, spacer } = getCurrencyLayout(locale, currency);
@@ -170,9 +166,10 @@ export function formatQuantity(value: MoneyInput, options: FormatQuantityOptions
   const { fraction: roundedFraction, carry } = roundFraction(parsed.fraction, targetLength);
   const integer = carry ? incrementDigitString(parsed.integer) : parsed.integer;
   const trimmedFraction = roundedFraction.replace(/0+$/, "");
-  const displayFraction = trimmedFraction.length < minimumFractionDigits
-    ? trimmedFraction.padEnd(minimumFractionDigits, "0")
-    : trimmedFraction;
+  const displayFraction =
+    trimmedFraction.length < minimumFractionDigits
+      ? trimmedFraction.padEnd(minimumFractionDigits, "0")
+      : trimmedFraction;
 
   const { group, decimal } = getNumberSeparators(locale);
   const groupedInteger = groupIntegerDigits(integer, group);
@@ -243,8 +240,12 @@ export function formatRelativeTime(
  * `Intl.NumberFormat` with a JS number.
  */
 export function formatPercent(value: MoneyInput, options: FormatPercentOptions = {}): string {
-  const { locale = DEFAULT_LOCALE, minimumFractionDigits = 0, maximumFractionDigits = 1, alreadyScaled = false } =
-    options;
+  const {
+    locale = DEFAULT_LOCALE,
+    minimumFractionDigits = 0,
+    maximumFractionDigits = 1,
+    alreadyScaled = false,
+  } = options;
   const numeric = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(numeric)) return "—";
   const ratio = alreadyScaled ? numeric / 100 : numeric;
