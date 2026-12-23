@@ -122,6 +122,7 @@ export const changeSubscriptionSchema = z.object({
 
 export const updateBusinessSettingsSchema = z.object({
   lowStockAlerts: z.boolean().optional(),
+  inventoryValuationMethod: z.enum(["FIFO", "WEIGHTED_AVERAGE"]).optional(),
   enabledModules: z.array(z.enum(MODULE_KEYS)).min(1).optional(),
   quietHoursStart: z
     .string()
@@ -206,6 +207,30 @@ const MAX_AMOUNT = 9_999_999_999_999;
 const money = () => z.number().finite().nonnegative().max(MAX_AMOUNT).multipleOf(0.01);
 const positiveMoney = () => z.number().finite().positive().max(MAX_AMOUNT).multipleOf(0.01);
 const quantity = () => z.number().finite().positive().max(MAX_AMOUNT).multipleOf(0.001);
+
+/** One batch a stock line goes into or comes out of. Name it by id or by number. */
+export const batchAllocationSchema = z
+  .object({
+    batchId: z.string().min(1).optional(),
+    batchNumber: z.string().trim().min(1).max(64).optional(),
+    expiryDate: z.coerce.date().optional(),
+    manufactureDate: z.coerce.date().optional(),
+    quantity: quantity(),
+  })
+  .refine((value) => Boolean(value.batchId || value.batchNumber), {
+    message: "batchId or batchNumber is required",
+    path: ["batchNumber"],
+  });
+
+/**
+ * Batch or serial details for a line of a batch- or serial-tracked product.
+ * Issues of batch products may leave `batches` out: stock then comes from the
+ * batch that expires first.
+ */
+const trackingFields = {
+  batches: z.array(batchAllocationSchema).min(1).max(100).optional(),
+  serials: z.array(z.string().trim().min(1).max(100)).min(1).max(1000).optional(),
+};
 const nonNegativeQuantity = () => z.number().finite().nonnegative().max(MAX_AMOUNT).multipleOf(0.001);
 
 export const createUnitSchema = z.object({
@@ -243,6 +268,10 @@ export const createProductSchema = z.object({
   taxRate: z.number().finite().min(0).max(100).default(0),
   trackStock: z.boolean().default(true),
   hasVariants: z.boolean().default(false),
+  trackingMethod: z.enum(["NONE", "BATCH", "SERIAL"]).default("NONE"),
+  isBundle: z.boolean().default(false),
+  warrantyMonths: z.number().int().min(0).max(240).optional(),
+  brandId: z.string().min(1).optional(),
   lowStockThreshold: nonNegativeQuantity().optional(),
 });
 
@@ -258,6 +287,10 @@ export const updateProductSchema = z.object({
   taxRate: z.number().finite().min(0).max(100).optional(),
   trackStock: z.boolean().optional(),
   hasVariants: z.boolean().optional(),
+  trackingMethod: z.enum(["NONE", "BATCH", "SERIAL"]).optional(),
+  isBundle: z.boolean().optional(),
+  warrantyMonths: z.number().int().min(0).max(240).nullable().optional(),
+  brandId: z.string().min(1).nullable().optional(),
   lowStockThreshold: nonNegativeQuantity().nullable().optional(),
   status: z.enum(["ACTIVE", "ARCHIVED"]).optional(),
 });
@@ -288,6 +321,8 @@ export const createBatchSchema = z.object({
   variantId: z.string().min(1).optional(),
   batchNumber: z.string().trim().min(1).max(64),
   expiryDate: z.coerce.date().optional(),
+  manufactureDate: z.coerce.date().optional(),
+  /** Opening stock in this batch. Posted as an OPENING_BALANCE movement at `costPrice`. */
   quantity: nonNegativeQuantity().default(0),
   costPrice: money().optional(),
 });
@@ -303,6 +338,7 @@ export const stockAdjustmentItemSchema = z.object({
     .multipleOf(0.001)
     .refine((value) => value !== 0, "quantityDelta must not be zero"),
   unitCost: money().optional(),
+  ...trackingFields,
 });
 
 export const createStockAdjustmentSchema = z.object({
@@ -317,6 +353,7 @@ export const stockTransferItemSchema = z.object({
   productId: z.string().min(1),
   variantId: z.string().min(1).optional(),
   quantity: quantity(),
+  ...trackingFields,
 });
 
 export const createStockTransferSchema = z.object({
@@ -420,6 +457,7 @@ export const saleItemInputSchema = z.object({
   unitPrice: positiveMoney(),
   discountAmount: money().default(0),
   taxAmount: money().default(0),
+  ...trackingFields,
 });
 
 export const createSaleSchema = z
@@ -445,6 +483,8 @@ export const createSaleSchema = z
 export const salesReturnItemInputSchema = z.object({
   saleItemId: z.string().min(1),
   quantity: quantity(),
+  /** Serial-tracked items: which units came back. Batches are worked out from the sale. */
+  serials: trackingFields.serials,
 });
 
 export const createSalesReturnSchema = z.object({
@@ -517,6 +557,7 @@ export const purchaseItemInputSchema = z.object({
   variantId: z.string().min(1).optional(),
   quantity: quantity(),
   unitCost: positiveMoney(),
+  ...trackingFields,
 });
 
 export const createPurchaseSchema = z.object({
@@ -539,6 +580,7 @@ export const createSupplierPaymentSchema = z.object({
 export const purchaseReturnItemInputSchema = z.object({
   purchaseItemId: z.string().min(1),
   quantity: quantity(),
+  ...trackingFields,
 });
 
 export const createPurchaseReturnSchema = z.object({

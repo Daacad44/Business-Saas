@@ -13,6 +13,7 @@ import {
   assertSufficientStock,
   lockStockLines,
 } from "./stock.service.js";
+import { movementTracking } from "./tracking.js";
 
 function assertTenant(req: Request) {
   if (!req.tenant || !req.auth) {
@@ -142,6 +143,8 @@ export async function createTransfer(req: Request, res: Response) {
         variantId: item.variantId ?? null,
         type: "TRANSFER_OUT",
         quantity: new Prisma.Decimal(item.quantity).negated(),
+        tracking:
+          item.batches?.length || item.serials?.length ? { batches: item.batches, serials: item.serials } : null,
         referenceType: "StockTransfer",
         referenceId: created.id,
         notes: input.notes ?? null,
@@ -227,6 +230,20 @@ export async function receiveTransfer(req: Request, res: Response) {
       if (item.inboundMovementId) {
         continue;
       }
+      // Arrive exactly as dispatched: same cost, same batches, same serials.
+      const outbound = item.outboundMovementId
+        ? await tx.stockMovement.findUnique({ where: { id: item.outboundMovementId }, select: { unitCost: true } })
+        : null;
+      const dispatched = item.outboundMovementId ? await movementTracking(tx, item.outboundMovementId) : [];
+      const batches = dispatched
+        .filter((row) => row.batch)
+        .map((row) => ({
+          batchNumber: row.batch!.batchNumber,
+          expiryDate: row.batch!.expiryDate,
+          manufactureDate: row.batch!.manufactureDate,
+          quantity: row.quantity,
+        }));
+      const serials = dispatched.flatMap((row) => (row.serialNumber ? [row.serialNumber] : []));
       const inboundMovement = await applyStockMovement(tx, {
         businessId: tenant.businessId,
         warehouseId: transfer.toWarehouseId,
@@ -234,6 +251,8 @@ export async function receiveTransfer(req: Request, res: Response) {
         variantId: item.variantId ?? null,
         type: "TRANSFER_IN",
         quantity: item.quantity.toString(),
+        unitCost: outbound?.unitCost ?? null,
+        tracking: batches.length || serials.length ? { batches, serials } : null,
         referenceType: "StockTransfer",
         referenceId: transfer.id,
         notes: input.notes ?? null,

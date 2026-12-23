@@ -68,6 +68,55 @@ enum StockMovementType {
   OPENING_BALANCE
 }
 
+enum TrackingMethod {
+  NONE
+  BATCH
+  SERIAL
+}
+
+enum InventoryValuationMethod {
+  FIFO
+  WEIGHTED_AVERAGE
+}
+
+enum BrandStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum SerialNumberStatus {
+  IN_STOCK
+  IN_TRANSIT
+  SOLD
+  RETURNED
+  WRITTEN_OFF
+}
+
+enum ReservationStatus {
+  ACTIVE
+  RELEASED
+  CONSUMED
+  EXPIRED
+}
+
+enum StockCountStatus {
+  DRAFT
+  POSTED
+  CANCELLED
+}
+
+enum WarehouseLocationType {
+  ZONE
+  AISLE
+  SHELF
+  BIN
+}
+
+enum ReconciliationStatus {
+  OK
+  MISMATCH
+}
+
 enum StockAdjustmentReason {
   DAMAGE
   THEFT
@@ -352,6 +401,21 @@ model Business {
   stockAdjustmentItems StockAdjustmentItem[]
   stockTransfers       StockTransfer[]
   stockTransferItems   StockTransferItem[]
+  brands               Brand[]
+  productBarcodes      ProductBarcode[]
+  productAttributes    ProductAttribute[]
+  productAttrValues    ProductAttributeValue[]
+  productImages        ProductImage[]
+  productUnits         ProductUnit[]
+  productBundleItems   ProductBundleItem[]
+  warehouseLocations   WarehouseLocation[]
+  movementAllocations  InventoryMovementAllocation[]
+  serialNumbers        SerialNumber[]
+  valuationLayers      InventoryValuationLayer[]
+  reservations         InventoryReservation[]
+  stockCounts          StockCount[]
+  stockCountItems      StockCountItem[]
+  reconciliationRuns   InventoryReconciliationRun[]
 
   customers         Customer[]
   customerAddresses CustomerAddress[]
@@ -396,18 +460,20 @@ model Business {
 }
 
 model BusinessSettings {
-  id                String                   @id @default(uuid(7)) @db.Uuid
-  businessId        String                   @unique @map("tenant_id") @db.Uuid
-  lowStockAlerts    Boolean                  @default(true) @map("low_stock_alerts")
+  id                       String                   @id @default(uuid(7)) @db.Uuid
+  businessId               String                   @unique @map("tenant_id") @db.Uuid
+  lowStockAlerts           Boolean                  @default(true) @map("low_stock_alerts")
+  /// How issues from stock are costed. Can change only while the business has no stock movements.
+  inventoryValuationMethod InventoryValuationMethod @default(WEIGHTED_AVERAGE) @map("inventory_valuation_method")
   /// Snapshot of the modules switched on for this tenant. Never rewritten by a template update.
-  enabledModules    String[]                 @default([]) @map("enabled_modules")
-  templateVersionId String?                  @map("template_version_id") @db.Uuid
-  templateVersion   BusinessTemplateVersion? @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
-  quietHoursStart   String?                  @map("quiet_hours_start")
-  quietHoursEnd     String?                  @map("quiet_hours_end")
-  extra             Json                     @default("{}")
-  createdAt         DateTime                 @default(now()) @map("created_at")
-  updatedAt         DateTime                 @updatedAt @map("updated_at")
+  enabledModules           String[]                 @default([]) @map("enabled_modules")
+  templateVersionId        String?                  @map("template_version_id") @db.Uuid
+  templateVersion          BusinessTemplateVersion? @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
+  quietHoursStart          String?                  @map("quiet_hours_start")
+  quietHoursEnd            String?                  @map("quiet_hours_end")
+  extra                    Json                     @default("{}")
+  createdAt                DateTime                 @default(now()) @map("created_at")
+  updatedAt                DateTime                 @updatedAt @map("updated_at")
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 
@@ -535,8 +601,13 @@ model Warehouse {
   stockMovements     StockMovement[]
   stockAdjustments   StockAdjustment[]
   batches            Batch[]
-  stockTransfersFrom StockTransfer[]   @relation("StockTransferFromWarehouse")
-  stockTransfersTo   StockTransfer[]   @relation("StockTransferToWarehouse")
+  locations          WarehouseLocation[]
+  serialNumbers      SerialNumber[]
+  valuationLayers    InventoryValuationLayer[]
+  reservations       InventoryReservation[]
+  stockCounts        StockCount[]
+  stockTransfersFrom StockTransfer[]           @relation("StockTransferFromWarehouse")
+  stockTransfersTo   StockTransfer[]           @relation("StockTransferToWarehouse")
   sales              Sale[]
   purchaseOrders     PurchaseOrder[]
   purchases          Purchase[]
@@ -582,8 +653,9 @@ model Unit {
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
 
-  business Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  products Product[]
+  business     Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  products     Product[]
+  productUnits ProductUnit[]
 
   @@unique([businessId, symbol])
   @@index([businessId])
@@ -612,27 +684,44 @@ model Category {
 }
 
 model Product {
-  id                String        @id @default(uuid(7)) @db.Uuid
-  businessId        String        @map("tenant_id") @db.Uuid
-  categoryId        String?       @map("category_id") @db.Uuid
-  unitId            String?       @map("unit_id") @db.Uuid
+  id                String         @id @default(uuid(7)) @db.Uuid
+  businessId        String         @map("tenant_id") @db.Uuid
+  categoryId        String?        @map("category_id") @db.Uuid
+  brandId           String?        @map("brand_id") @db.Uuid
+  unitId            String?        @map("unit_id") @db.Uuid
   name              String
   sku               String
   barcode           String?
   description       String?
-  costPrice         Decimal       @default(0) @map("cost_price") @db.Decimal(18, 2)
-  sellingPrice      Decimal       @map("selling_price") @db.Decimal(18, 2)
-  taxRate           Decimal       @default(0) @map("tax_rate") @db.Decimal(5, 2)
-  trackStock        Boolean       @default(true) @map("track_stock")
-  hasVariants       Boolean       @default(false) @map("has_variants")
-  lowStockThreshold Decimal?      @map("low_stock_threshold") @db.Decimal(18, 3)
-  status            ProductStatus @default(ACTIVE)
-  createdAt         DateTime      @default(now()) @map("created_at")
-  updatedAt         DateTime      @updatedAt @map("updated_at")
+  costPrice         Decimal        @default(0) @map("cost_price") @db.Decimal(18, 2)
+  sellingPrice      Decimal        @map("selling_price") @db.Decimal(18, 2)
+  taxRate           Decimal        @default(0) @map("tax_rate") @db.Decimal(5, 2)
+  trackStock        Boolean        @default(true) @map("track_stock")
+  hasVariants       Boolean        @default(false) @map("has_variants")
+  /// Batch or serial tracking. Changes only while the product has no stock anywhere.
+  trackingMethod    TrackingMethod @default(NONE) @map("tracking_method")
+  /// Sold as a set of other products; the bundle itself holds no stock.
+  isBundle          Boolean        @default(false) @map("is_bundle")
+  warrantyMonths    Int?           @map("warranty_months")
+  lowStockThreshold Decimal?       @map("low_stock_threshold") @db.Decimal(18, 3)
+  status            ProductStatus  @default(ACTIVE)
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         DateTime       @updatedAt @map("updated_at")
 
   business Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
   category Category? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  brand    Brand?    @relation(fields: [brandId], references: [id], onDelete: Restrict)
   unit     Unit?     @relation(fields: [unitId], references: [id], onDelete: Restrict)
+
+  barcodes        ProductBarcode[]
+  images          ProductImage[]
+  productUnits    ProductUnit[]
+  bundleItems     ProductBundleItem[]       @relation("BundleProduct")
+  usedInBundles   ProductBundleItem[]       @relation("BundleComponent")
+  serialNumbers   SerialNumber[]
+  valuationLayers InventoryValuationLayer[]
+  reservations    InventoryReservation[]
+  stockCountItems StockCountItem[]
 
   variants             ProductVariant[]
   batches              Batch[]
@@ -650,6 +739,7 @@ model Product {
   @@unique([businessId, barcode])
   @@index([businessId])
   @@index([businessId, categoryId])
+  @@index([businessId, brandId])
   @@map("products")
 }
 
@@ -670,6 +760,13 @@ model ProductVariant {
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
   product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 
+  barcodes             ProductBarcode[]
+  images               ProductImage[]
+  usedInBundles        ProductBundleItem[]
+  serialNumbers        SerialNumber[]
+  valuationLayers      InventoryValuationLayer[]
+  reservations         InventoryReservation[]
+  stockCountItems      StockCountItem[]
   batches              Batch[]
   stockLevels          StockLevel[]
   stockMovements       StockMovement[]
@@ -688,24 +785,29 @@ model ProductVariant {
 }
 
 model Batch {
-  id          String    @id @default(uuid(7)) @db.Uuid
-  businessId  String    @map("tenant_id") @db.Uuid
-  warehouseId String    @map("warehouse_id") @db.Uuid
-  productId   String    @map("product_id") @db.Uuid
-  variantId   String?   @map("variant_id") @db.Uuid
-  batchNumber String    @map("batch_number")
-  expiryDate  DateTime? @map("expiry_date")
-  quantity    Decimal   @default(0) @db.Decimal(18, 3)
-  costPrice   Decimal?  @map("cost_price") @db.Decimal(18, 2)
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  id              String    @id @default(uuid(7)) @db.Uuid
+  businessId      String    @map("tenant_id") @db.Uuid
+  warehouseId     String    @map("warehouse_id") @db.Uuid
+  productId       String    @map("product_id") @db.Uuid
+  variantId       String?   @map("variant_id") @db.Uuid
+  batchNumber     String    @map("batch_number")
+  expiryDate      DateTime? @map("expiry_date")
+  manufactureDate DateTime? @map("manufacture_date")
+  /// Projection of the batch's movement allocations; never written directly.
+  quantity        Decimal   @default(0) @db.Decimal(18, 3)
+  costPrice       Decimal?  @map("cost_price") @db.Decimal(18, 2)
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
 
   business  Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
   warehouse Warehouse       @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
   product   Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
   variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Restrict)
 
-  stockMovements StockMovement[]
+  stockMovements  StockMovement[]
+  allocations     InventoryMovementAllocation[]
+  serialNumbers   SerialNumber[]
+  stockCountItems StockCountItem[]
 
   @@unique([businessId, warehouseId, productId, variantId, batchNumber])
   @@index([businessId, expiryDate])
@@ -746,7 +848,8 @@ model StockMovement {
   batchId       String?           @map("batch_id") @db.Uuid
   type          StockMovementType
   quantity      Decimal           @db.Decimal(18, 3)
-  unitCost      Decimal?          @map("unit_cost") @db.Decimal(18, 2)
+  /// Cost per unit. For an issue this is the cost the valuation method took out of stock.
+  unitCost      Decimal?          @map("unit_cost") @db.Decimal(18, 4)
   referenceType String?           @map("reference_type")
   referenceId   String?           @map("reference_id")
   reason        String?
@@ -762,12 +865,14 @@ model StockMovement {
   performedBy User?           @relation("StockMovementPerformedBy", fields: [performedById], references: [id], onDelete: SetNull)
 
   stockAdjustmentItem  StockAdjustmentItem?
-  stockTransferItemOut StockTransferItem?   @relation("StockTransferItemOutboundMovement")
-  stockTransferItemIn  StockTransferItem?   @relation("StockTransferItemInboundMovement")
+  stockTransferItemOut StockTransferItem?            @relation("StockTransferItemOutboundMovement")
+  stockTransferItemIn  StockTransferItem?            @relation("StockTransferItemInboundMovement")
   saleItem             SaleItem?
   salesReturnItem      SalesReturnItem?
   purchaseItem         PurchaseItem?
   purchaseReturnItem   PurchaseReturnItem?
+  allocations          InventoryMovementAllocation[]
+  valuationLayers      InventoryValuationLayer[]
 
   @@index([businessId, warehouseId, productId])
   @@index([businessId, createdAt])
@@ -1040,7 +1145,7 @@ model SaleItem {
   discountAmount    Decimal  @default(0) @map("discount_amount") @db.Decimal(18, 2)
   taxAmount         Decimal  @default(0) @map("tax_amount") @db.Decimal(18, 2)
   totalAmount       Decimal  @map("total_amount") @db.Decimal(18, 2)
-  costPriceSnapshot Decimal? @map("cost_price_snapshot") @db.Decimal(18, 2)
+  costPriceSnapshot Decimal? @map("cost_price_snapshot") @db.Decimal(18, 4)
   movementId        String?  @unique @map("movement_id") @db.Uuid
   createdAt         DateTime @default(now()) @map("created_at")
 
@@ -1849,4 +1954,326 @@ model BusinessTemplateVersion {
 
   @@unique([templateId, version])
   @@map("business_template_versions")
+}
+
+// =====================================================================
+// PHASE 3 — PRODUCT CATALOG AND INVENTORY ENGINE
+// =====================================================================
+
+model Brand {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  businessId  String      @map("tenant_id") @db.Uuid
+  name        String
+  description String?
+  status      BrandStatus @default(ACTIVE)
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  business Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  products Product[]
+
+  @@unique([businessId, name])
+  @@index([businessId])
+  @@map("product_brands")
+}
+
+/// Every code that identifies a product, a variant, or a pack of one. Codes are unique per business.
+model ProductBarcode {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  businessId    String   @map("tenant_id") @db.Uuid
+  productId     String   @map("product_id") @db.Uuid
+  variantId     String?  @map("variant_id") @db.Uuid
+  productUnitId String?  @map("product_unit_id") @db.Uuid
+  code          String
+  isPrimary     Boolean  @default(false) @map("is_primary")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  business    Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  product     Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant     ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  productUnit ProductUnit?    @relation(fields: [productUnitId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, code])
+  @@index([businessId, productId])
+  @@map("product_barcodes")
+}
+
+model ProductAttribute {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  businessId String   @map("tenant_id") @db.Uuid
+  name       String
+  sortOrder  Int      @default(0) @map("sort_order")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  business Business                @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  values   ProductAttributeValue[]
+
+  @@unique([businessId, name])
+  @@map("product_attributes")
+}
+
+model ProductAttributeValue {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  businessId  String   @map("tenant_id") @db.Uuid
+  attributeId String   @map("attribute_id") @db.Uuid
+  value       String
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  business  Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  attribute ProductAttribute @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+
+  @@unique([attributeId, value])
+  @@index([businessId])
+  @@map("product_attribute_values")
+}
+
+model ProductImage {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  businessId String   @map("tenant_id") @db.Uuid
+  productId  String   @map("product_id") @db.Uuid
+  variantId  String?  @map("variant_id") @db.Uuid
+  url        String
+  altText    String?  @map("alt_text")
+  sortOrder  Int      @default(0) @map("sort_order")
+  isPrimary  Boolean  @default(false) @map("is_primary")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  business Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  product  Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant  ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, productId])
+  @@map("product_images")
+}
+
+/// A pack size of a product: one `unit` holds `conversionFactor` base units.
+model ProductUnit {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  businessId       String   @map("tenant_id") @db.Uuid
+  productId        String   @map("product_id") @db.Uuid
+  unitId           String   @map("unit_id") @db.Uuid
+  conversionFactor Decimal  @map("conversion_factor") @db.Decimal(18, 6)
+  sellingPrice     Decimal? @map("selling_price") @db.Decimal(18, 2)
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  business Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  product  Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  unit     Unit             @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  barcodes ProductBarcode[]
+
+  @@unique([productId, unitId])
+  @@index([businessId])
+  @@map("product_units")
+}
+
+model ProductBundleItem {
+  id                 String   @id @default(uuid(7)) @db.Uuid
+  businessId         String   @map("tenant_id") @db.Uuid
+  bundleProductId    String   @map("bundle_product_id") @db.Uuid
+  componentProductId String   @map("component_product_id") @db.Uuid
+  componentVariantId String?  @map("component_variant_id") @db.Uuid
+  quantity           Decimal  @db.Decimal(18, 3)
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  business         Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  bundleProduct    Product         @relation("BundleProduct", fields: [bundleProductId], references: [id], onDelete: Cascade)
+  componentProduct Product         @relation("BundleComponent", fields: [componentProductId], references: [id], onDelete: Restrict)
+  componentVariant ProductVariant? @relation(fields: [componentVariantId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, bundleProductId])
+  @@index([businessId, componentProductId])
+  @@map("product_bundles")
+}
+
+model WarehouseLocation {
+  id          String                @id @default(uuid(7)) @db.Uuid
+  businessId  String                @map("tenant_id") @db.Uuid
+  warehouseId String                @map("warehouse_id") @db.Uuid
+  parentId    String?               @map("parent_id") @db.Uuid
+  code        String
+  name        String
+  type        WarehouseLocationType @default(BIN)
+  status      WarehouseStatus       @default(ACTIVE)
+  createdAt   DateTime              @default(now()) @map("created_at")
+  updatedAt   DateTime              @updatedAt @map("updated_at")
+
+  business  Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  warehouse Warehouse           @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  parent    WarehouseLocation?  @relation("LocationParent", fields: [parentId], references: [id], onDelete: Restrict)
+  children  WarehouseLocation[] @relation("LocationParent")
+
+  @@unique([warehouseId, code])
+  @@index([businessId, warehouseId])
+  @@map("warehouse_locations")
+}
+
+/// Which batch or serial number a movement touched, and by how much (signed like the movement).
+model InventoryMovementAllocation {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  businessId     String   @map("tenant_id") @db.Uuid
+  movementId     String   @map("movement_id") @db.Uuid
+  batchId        String?  @map("batch_id") @db.Uuid
+  serialNumberId String?  @map("serial_number_id") @db.Uuid
+  quantity       Decimal  @db.Decimal(18, 3)
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  business     Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  movement     StockMovement @relation(fields: [movementId], references: [id], onDelete: Restrict)
+  batch        Batch?        @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  serialNumber SerialNumber? @relation(fields: [serialNumberId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, movementId])
+  @@index([batchId])
+  @@index([serialNumberId])
+  @@map("inventory_movement_allocations")
+}
+
+model SerialNumber {
+  id                String             @id @default(uuid(7)) @db.Uuid
+  businessId        String             @map("tenant_id") @db.Uuid
+  productId         String             @map("product_id") @db.Uuid
+  variantId         String?            @map("variant_id") @db.Uuid
+  warehouseId       String?            @map("warehouse_id") @db.Uuid
+  batchId           String?            @map("batch_id") @db.Uuid
+  serialNumber      String             @map("serial_number")
+  status            SerialNumberStatus @default(IN_STOCK)
+  warrantyExpiresAt DateTime?          @map("warranty_expires_at")
+  receivedAt        DateTime           @default(now()) @map("received_at")
+  soldAt            DateTime?          @map("sold_at")
+  lastMovementId    String?            @map("last_movement_id") @db.Uuid
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+
+  business    Business                      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  product     Product                       @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variant     ProductVariant?               @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  warehouse   Warehouse?                    @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  batch       Batch?                        @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  allocations InventoryMovementAllocation[]
+
+  @@unique([businessId, productId, serialNumber])
+  @@index([businessId, warehouseId, productId, status])
+  @@index([businessId, serialNumber])
+  @@map("inventory_serial_numbers")
+}
+
+/// Cost layers. Each receipt opens one; issues consume them (FIFO) or draw them down at the average (WAC).
+model InventoryValuationLayer {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  businessId        String   @map("tenant_id") @db.Uuid
+  warehouseId       String   @map("warehouse_id") @db.Uuid
+  productId         String   @map("product_id") @db.Uuid
+  variantId         String?  @map("variant_id") @db.Uuid
+  movementId        String?  @map("movement_id") @db.Uuid
+  originalQuantity  Decimal  @map("original_quantity") @db.Decimal(18, 3)
+  remainingQuantity Decimal  @map("remaining_quantity") @db.Decimal(18, 3)
+  unitCost          Decimal  @map("unit_cost") @db.Decimal(18, 4)
+  remainingValue    Decimal  @map("remaining_value") @db.Decimal(18, 4)
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  business  Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  warehouse Warehouse       @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  product   Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  movement  StockMovement?  @relation(fields: [movementId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, warehouseId, productId, variantId, createdAt])
+  @@map("inventory_valuation_layers")
+}
+
+model InventoryReservation {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  businessId    String            @map("tenant_id") @db.Uuid
+  warehouseId   String            @map("warehouse_id") @db.Uuid
+  productId     String            @map("product_id") @db.Uuid
+  variantId     String?           @map("variant_id") @db.Uuid
+  quantity      Decimal           @db.Decimal(18, 3)
+  status        ReservationStatus @default(ACTIVE)
+  referenceType String?           @map("reference_type")
+  referenceId   String?           @map("reference_id")
+  notes         String?
+  expiresAt     DateTime?         @map("expires_at")
+  closedAt      DateTime?         @map("closed_at")
+  createdById   String?           @map("created_by_id") @db.Uuid
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
+
+  business  Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  warehouse Warehouse       @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  product   Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, status])
+  @@index([businessId, warehouseId, productId])
+  @@index([status, expiresAt])
+  @@map("inventory_reservations")
+}
+
+model StockCount {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  businessId   String           @map("tenant_id") @db.Uuid
+  warehouseId  String           @map("warehouse_id") @db.Uuid
+  countNumber  String           @map("count_number")
+  status       StockCountStatus @default(DRAFT)
+  notes        String?
+  createdById  String?          @map("created_by_id") @db.Uuid
+  postedById   String?          @map("posted_by_id") @db.Uuid
+  adjustmentId String?          @unique @map("adjustment_id") @db.Uuid
+  postedAt     DateTime?        @map("posted_at")
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+
+  business  Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  warehouse Warehouse        @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  items     StockCountItem[]
+
+  @@unique([businessId, countNumber])
+  @@index([businessId, warehouseId, status])
+  @@map("stock_counts")
+}
+
+model StockCountItem {
+  id                   String   @id @default(uuid(7)) @db.Uuid
+  businessId           String   @map("tenant_id") @db.Uuid
+  countId              String   @map("count_id") @db.Uuid
+  productId            String   @map("product_id") @db.Uuid
+  variantId            String?  @map("variant_id") @db.Uuid
+  batchId              String?  @map("batch_id") @db.Uuid
+  /// System quantity when the count was opened.
+  expectedQuantity     Decimal  @map("expected_quantity") @db.Decimal(18, 3)
+  countedQuantity      Decimal? @map("counted_quantity") @db.Decimal(18, 3)
+  /// Serials found on the shelf, for serial-tracked products.
+  countedSerials       String[] @default([]) @map("counted_serials")
+  /// System quantity at posting; the adjustment is counted minus this.
+  postedSystemQuantity Decimal? @map("posted_system_quantity") @db.Decimal(18, 3)
+  notes                String?
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  business Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  count    StockCount      @relation(fields: [countId], references: [id], onDelete: Cascade)
+  product  Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variant  ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  batch    Batch?          @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, countId])
+  @@map("stock_count_items")
+}
+
+model InventoryReconciliationRun {
+  id            String               @id @default(uuid(7)) @db.Uuid
+  businessId    String               @map("tenant_id") @db.Uuid
+  status        ReconciliationStatus
+  issueCount    Int                  @map("issue_count")
+  issues        Json                 @default("[]")
+  triggeredById String?              @map("triggered_by_id") @db.Uuid
+  createdAt     DateTime             @default(now()) @map("created_at")
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, createdAt])
+  @@map("inventory_reconciliation_runs")
 }

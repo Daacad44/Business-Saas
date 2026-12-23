@@ -114,6 +114,8 @@ export async function createAdjustment(req: Request, res: Response) {
         type: item.quantityDelta > 0 ? "ADJUSTMENT_IN" : "ADJUSTMENT_OUT",
         quantity: String(item.quantityDelta),
         unitCost: item.unitCost != null ? String(item.unitCost) : null,
+        tracking:
+          item.batches?.length || item.serials?.length ? { batches: item.batches, serials: item.serials } : null,
         referenceType: "StockAdjustment",
         referenceId: created.id,
         notes: input.notes ?? null,
@@ -127,7 +129,8 @@ export async function createAdjustment(req: Request, res: Response) {
           productId: item.productId,
           variantId: item.variantId ?? null,
           quantityDelta: item.quantityDelta,
-          unitCost: item.unitCost ?? null,
+          // What the line was valued at: the given cost in, the costed issue out.
+          unitCost: movement.unitCost.toDecimalPlaces(2),
           movementId: movement.id,
         },
       });

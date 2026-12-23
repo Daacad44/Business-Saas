@@ -5,6 +5,7 @@ import { writeAudit } from "../../lib/audit.js";
 import { clientIp } from "../../lib/business-setup.js";
 import { conflict, forbidden, notFound } from "../../lib/errors.js";
 import { lockSupplier } from "../../lib/locks.js";
+import { reversalTracking } from "../inventory/reversal.js";
 import { applyStockMovement, assertSufficientStock, lockStockLines } from "../inventory/stock.service.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
@@ -169,6 +170,31 @@ export async function createPurchaseReturn(req: Request, res: Response) {
           quantity: requestedQuantity,
         });
 
+        const product = await tx.product.findUniqueOrThrow({
+          where: { id: purchaseItem.productId },
+          select: { name: true, trackingMethod: true },
+        });
+        const priorReturns = await tx.purchaseReturnItem.findMany({
+          where: {
+            businessId: tenant.businessId,
+            purchaseItemId: purchaseItem.id,
+            movementId: { not: null },
+            return: { status: { not: "CANCELLED" } },
+          },
+          select: { movementId: true },
+        });
+        // Goods go back from the batches they arrived in, unless the user names batches.
+        const tracking = item.batches?.length
+          ? { batches: item.batches }
+          : await reversalTracking(tx, {
+              trackingMethod: product.trackingMethod,
+              productName: product.name,
+              originalMovementIds: [purchaseItem.movementId],
+              priorReversalMovementIds: priorReturns.map((prior) => prior.movementId!),
+              quantity: requestedQuantity,
+              serials: item.serials,
+            });
+
         const movement = await applyStockMovement(tx, {
           businessId: tenant.businessId,
           warehouseId: purchase.warehouseId,
@@ -176,7 +202,7 @@ export async function createPurchaseReturn(req: Request, res: Response) {
           variantId: purchaseItem.variantId,
           type: "RETURN_OUT",
           quantity: requestedQuantity.negated(),
-          unitCost: purchaseItem.unitCost,
+          tracking,
           referenceType: "purchase_return",
           referenceId: purchaseReturn.id,
           createdById: auth.userId,

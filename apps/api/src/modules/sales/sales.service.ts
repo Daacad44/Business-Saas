@@ -7,7 +7,12 @@ import { conflict, notFound } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { checkCreditEligibility, recalculateCustomerBalance } from "../customers/credit.service.js";
-import { applyStockMovement, assertSufficientStock, lockStockLines } from "../inventory/stock.service.js";
+import {
+  applyStockMovement,
+  assertSufficientStock,
+  lockStockLines,
+  type TrackingInput,
+} from "../inventory/stock.service.js";
 import { assertTenant, clampDecimal, findSaleOr404, toDecimal, ZERO } from "./helpers.js";
 import { nextSequenceNumber } from "./numbering.js";
 import { parsePagination, paginationMeta } from "./pagination.js";
@@ -36,10 +41,22 @@ import { money, serializeDebt, serializeInvoice, serializePayment, serializeSale
  * and the invoice/debt can be settled to exactly 0.00.
  */
 
+type BundleComponent = {
+  productId: string;
+  variantId: string | null;
+  trackStock: boolean;
+  /** Units of the component in one bundle. */
+  perBundle: Prisma.Decimal;
+  referenceCost: Prisma.Decimal;
+};
+
 type ResolvedLine = {
   productId: string;
   variantId: string | null;
   trackStock: boolean;
+  tracking: TrackingInput | null;
+  /** Bundle lines only: what one bundle is made of. */
+  components: BundleComponent[] | null;
   quantity: Prisma.Decimal;
   unitPrice: Prisma.Decimal;
   costPrice: Prisma.Decimal;
@@ -120,6 +137,39 @@ export async function createSale(req: Request, res: Response) {
         }
       }
 
+      let components: BundleComponent[] | null = null;
+      if (product.isBundle) {
+        if (item.batches?.length || item.serials?.length) {
+          throw conflict(`${product.name} is a bundle: its parts are picked from stock automatically`);
+        }
+        const parts = await tx.productBundleItem.findMany({
+          where: { businessId: tenant.businessId, bundleProductId: product.id },
+          include: {
+            componentProduct: { select: { trackStock: true, status: true, costPrice: true, name: true } },
+            componentVariant: { select: { costPrice: true, status: true } },
+          },
+          orderBy: { createdAt: "asc" },
+        });
+        if (parts.length === 0) {
+          throw conflict(`Bundle ${product.name} has no parts yet`);
+        }
+        components = parts.map((part) => {
+          if (
+            part.componentProduct.status !== "ACTIVE" ||
+            (part.componentVariant && part.componentVariant.status !== "ACTIVE")
+          ) {
+            throw conflict(`Bundle ${product.name} contains ${part.componentProduct.name}, which is archived`);
+          }
+          return {
+            productId: part.componentProductId,
+            variantId: part.componentVariantId,
+            trackStock: part.componentProduct.trackStock,
+            perBundle: toDecimal(part.quantity),
+            referenceCost: toDecimal(part.componentVariant?.costPrice ?? part.componentProduct.costPrice),
+          };
+        });
+      }
+
       const quantity = toDecimal(item.quantity);
       const unitPrice = variant ? toDecimal(variant.sellingPrice) : toDecimal(product.sellingPrice);
       const costPrice = variant ? toDecimal(variant.costPrice) : toDecimal(product.costPrice);
@@ -139,6 +189,9 @@ export async function createSale(req: Request, res: Response) {
         productId: product.id,
         variantId: variant?.id ?? null,
         trackStock: product.trackStock,
+        tracking:
+          item.batches?.length || item.serials?.length ? { batches: item.batches, serials: item.serials } : null,
+        components,
         quantity,
         unitPrice,
         costPrice,
@@ -187,21 +240,39 @@ export async function createSale(req: Request, res: Response) {
     // ---- 5. Stock movements + sale items (never sell stock without a ledger row) ----
     // Products with `trackStock = false` (services, airtime, ...) have no stock to
     // check or move; their line is saved with `movementId = null`.
+    const stockLines = lines.flatMap((line) =>
+      line.components
+        ? line.components.filter((part) => part.trackStock)
+        : line.trackStock
+          ? [{ productId: line.productId, variantId: line.variantId }]
+          : [],
+    );
     await lockStockLines(
       tx,
-      lines
-        .filter((line) => line.trackStock)
-        .map((line) => ({
-          businessId: tenant.businessId,
-          warehouseId: warehouse.id,
-          productId: line.productId,
-          variantId: line.variantId,
-        })),
+      stockLines.map((line) => ({
+        businessId: tenant.businessId,
+        warehouseId: warehouse.id,
+        productId: line.productId,
+        variantId: line.variantId,
+      })),
     );
 
     const createdItems = [];
     for (const line of lines) {
+      if (line.components) {
+        createdItems.push(
+          await sellBundleLine(tx, {
+            businessId: tenant.businessId,
+            saleId: sale.id,
+            warehouseId: warehouse.id,
+            userId: auth.userId,
+            line,
+          }),
+        );
+        continue;
+      }
       let movementId: string | null = null;
+      let costPrice = line.costPrice;
       if (line.trackStock) {
         await assertSufficientStock(tx, {
           businessId: tenant.businessId,
@@ -218,12 +289,15 @@ export async function createSale(req: Request, res: Response) {
           variantId: line.variantId,
           type: "SALE_OUT",
           quantity: line.quantity.negated(),
-          unitCost: line.costPrice,
+          tracking: line.tracking,
           referenceType: "SALE",
           referenceId: sale.id,
           createdById: auth.userId,
         });
         movementId = movement.id;
+        costPrice = movement.unitCost;
+      } else if (line.tracking) {
+        throw conflict("Batch or serial details were given for a product that does not track stock");
       }
 
       const saleItem = await tx.saleItem.create({
@@ -237,7 +311,7 @@ export async function createSale(req: Request, res: Response) {
           discountAmount: line.discountAmount,
           taxAmount: line.lineTax,
           totalAmount: line.lineTotal,
-          costPriceSnapshot: line.costPrice,
+          costPriceSnapshot: costPrice,
           movementId,
         },
       });
@@ -441,3 +515,65 @@ export async function getSale(req: Request, res: Response) {
     debt: debt ? serializeDebt(debt) : null,
   });
 }
+
+/**
+ * A bundle line has no movement of its own. Each part is issued with a
+ * SALE_OUT movement whose reference is the sale item, so a return can find
+ * and reverse exactly those movements. The line's cost is what the parts cost.
+ */
+async function sellBundleLine(
+  tx: Prisma.TransactionClient,
+  args: { businessId: string; saleId: string; warehouseId: string; userId: string; line: ResolvedLine },
+) {
+  const { line } = args;
+  const saleItem = await tx.saleItem.create({
+    data: {
+      businessId: args.businessId,
+      saleId: args.saleId,
+      productId: line.productId,
+      variantId: line.variantId,
+      quantity: line.quantity,
+      unitPrice: line.unitPrice,
+      discountAmount: line.discountAmount,
+      taxAmount: line.lineTax,
+      totalAmount: line.lineTotal,
+      movementId: null,
+    },
+  });
+
+  let totalCost = ZERO;
+  for (const part of line.components!) {
+    const partQuantity = part.perBundle.times(line.quantity);
+    if (!part.trackStock) {
+      totalCost = totalCost.plus(partQuantity.times(part.referenceCost));
+      continue;
+    }
+    await assertSufficientStock(tx, {
+      businessId: args.businessId,
+      warehouseId: args.warehouseId,
+      productId: part.productId,
+      variantId: part.variantId,
+      quantity: partQuantity,
+    });
+    const movement = await applyStockMovement(tx, {
+      businessId: args.businessId,
+      warehouseId: args.warehouseId,
+      productId: part.productId,
+      variantId: part.variantId,
+      type: "SALE_OUT",
+      quantity: partQuantity.negated(),
+      referenceType: BUNDLE_SALE_REFERENCE,
+      referenceId: saleItem.id,
+      createdById: args.userId,
+    });
+    totalCost = totalCost.plus(movement.totalCost);
+  }
+
+  return tx.saleItem.update({
+    where: { id: saleItem.id },
+    data: { costPriceSnapshot: totalCost.dividedBy(line.quantity).toDecimalPlaces(4) },
+  });
+}
+
+/** `referenceType` of the part movements of a bundle sale line; `referenceId` is the sale item. */
+export const BUNDLE_SALE_REFERENCE = "SALE_BUNDLE_ITEM";
