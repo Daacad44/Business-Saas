@@ -46,6 +46,7 @@ export async function listProducts(req: Request, res: Response) {
             { name: { contains: search, mode: "insensitive" } },
             { sku: { contains: search, mode: "insensitive" } },
             { barcode: { contains: search, mode: "insensitive" } },
+            { barcodes: { some: { code: search } } },
           ],
         }
       : {}),

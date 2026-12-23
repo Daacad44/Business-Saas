@@ -315,6 +315,76 @@ export const updateProductVariantSchema = z.object({
   status: z.enum(["ACTIVE", "ARCHIVED"]).optional(),
 });
 
+// ---- Catalog (Phase 3) ----
+
+export const createBrandSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  description: z.string().trim().max(500).optional(),
+});
+
+export const updateBrandSchema = z.object({
+  name: z.string().trim().min(1).max(120).optional(),
+  description: z.string().trim().max(500).nullable().optional(),
+  status: z.enum(["ACTIVE", "ARCHIVED"]).optional(),
+});
+
+const attributeValue = z.string().trim().min(1).max(80);
+
+export const createProductAttributeSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  sortOrder: z.number().int().min(0).max(10_000).default(0),
+  values: z.array(attributeValue).max(200).default([]),
+});
+
+export const updateProductAttributeSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  sortOrder: z.number().int().min(0).max(10_000).optional(),
+});
+
+export const addAttributeValueSchema = z.object({
+  value: attributeValue,
+  sortOrder: z.number().int().min(0).max(10_000).default(0),
+});
+
+export const createProductBarcodeSchema = z.object({
+  code: z.string().trim().min(1).max(64),
+  variantId: z.string().min(1).optional(),
+  /** A pack barcode: scanning it means one of this pack unit. */
+  productUnitId: z.string().min(1).optional(),
+});
+
+export const createProductImageSchema = z.object({
+  url: z
+    .string()
+    .trim()
+    .max(2000)
+    .url()
+    .refine((value) => value.startsWith("https://"), "Image URLs must use https"),
+  altText: z.string().trim().max(200).optional(),
+  variantId: z.string().min(1).optional(),
+  sortOrder: z.number().int().min(0).max(1000).default(0),
+  isPrimary: z.boolean().default(false),
+});
+
+export const createProductUnitSchema = z.object({
+  unitId: z.string().min(1),
+  /** How many base units one of this unit holds, e.g. 12 for a dozen box. */
+  conversionFactor: z.number().finite().positive().max(1_000_000).multipleOf(0.000001),
+  sellingPrice: money().optional(),
+});
+
+export const setBundleItemsSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        productId: z.string().min(1),
+        variantId: z.string().min(1).optional(),
+        quantity: quantity(),
+      }),
+    )
+    .max(50),
+});
+
 export const createBatchSchema = z.object({
   warehouseId: z.string().min(1),
   productId: z.string().min(1),
