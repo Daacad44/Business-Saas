@@ -344,6 +344,122 @@ Source verified: `apps/api/src/modules/inventory/*` on
 - Errors: 401, 403, 400 (same source/destination warehouse), 404
   (warehouse/product/variant/transfer not found), 409 (insufficient
   stock at dispatch, or receiving a non-`IN_TRANSIT` transfer).
+- Receiving mirrors the dispatch: the inbound movement carries the
+  outbound movement's unit cost, and the same batch numbers, expiry dates
+  and serial numbers.
+
+---
+
+## Daljir One Phase 3 — Catalog and inventory engine
+
+Design decisions: [ADR-0007](../adr/0007-inventory-engine.md). Money and
+stock POST routes below accept `Idempotency-Key`.
+
+### Costing and tracking (applies to every stock-moving endpoint)
+
+- Business setting `inventoryValuationMethod`: `WEIGHTED_AVERAGE` (default)
+  or `FIFO`, via `PATCH /businesses/current/settings`. **409** once the
+  business has any stock movement.
+- Movements now store the cost per unit (4 dp). For issues it is what the
+  valuation method took out of stock; `sale_items.costPriceSnapshot` is
+  copied from it. `GET /inventory/stock-levels/valuation` and
+  `GET /reports/inventory/valuation` value stock from the open cost layers.
+- Products have `trackingMethod` (`NONE`/`BATCH`/`SERIAL`), `isBundle`,
+  `warrantyMonths`, `brandId`. Tracking, bundle and `trackStock` change only
+  while the product has no stock (**409**). A bundle has `trackStock: false`,
+  no variants, no tracking.
+- Lines of adjustments, transfers, purchases, purchase returns and sales take
+  optional tracking fields:
+  `batches: [{ batchId? | batchNumber?, expiryDate?, manufactureDate?, quantity }]`,
+  `serials: string[]`. Sales returns take `serials` only.
+  - Batch products: receipts must name batches summing to the quantity
+    (**400** otherwise). Issues may omit them: stock comes from the batch
+    that expires first. Sales never take expired batches (**409**).
+  - Serial products: whole quantities; every unit named, `serials.length ==
+    quantity` (**400**). A serial in stock cannot be received again; a serial
+    must be in stock in that warehouse to leave (**409**). Returns accept only
+    serials from the original document (**409**).
+  - Tracking fields on an untracked product: **400**.
+- `POST /batches` needs `inventory.adjust` and a batch-tracked product
+  (**409** otherwise). A positive `quantity` posts an `OPENING_BALANCE`
+  movement at `costPrice`.
+- Selling a bundle issues each part (`referenceType: SALE_BUNDLE_ITEM`,
+  `referenceId`: sale item); its cost snapshot is the parts' cost. Returning
+  it brings the same share of each part back.
+
+### Catalog — `/catalog`
+
+Read: `inventory.read`, `sales.create` or `sales.update` (cost hidden unless
+`inventory.read`). Write: `inventory.create`.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/catalog/lookup?code=` | Scanned code → `{ code, product, variant, packUnit }`. 404 if unknown or archived. |
+| GET/POST | `/catalog/brands` | `{ name, description? }`; names unique (409) |
+| PATCH/DELETE | `/catalog/brands/:id` | DELETE archives |
+| GET/POST | `/catalog/attributes` | `{ name, sortOrder?, values: string[] }` |
+| PATCH/DELETE | `/catalog/attributes/:id` | |
+| POST | `/catalog/attributes/:id/values` | `{ value, sortOrder? }` |
+| DELETE | `/catalog/attributes/:id/values/:valueId` | |
+| GET/POST | `/catalog/products/:productId/barcodes` | `{ code, variantId?, productUnitId? }`. Codes unique across products and variants (409). The first plain code of a product/variant is its primary and fills its `barcode` field. |
+| DELETE | `/catalog/products/:productId/barcodes/:id` | |
+| GET/POST | `/catalog/products/:productId/images` | `{ url (https), altText?, variantId?, sortOrder?, isPrimary? }`, max 20 |
+| DELETE | `/catalog/products/:productId/images/:id` | |
+| GET/POST | `/catalog/products/:productId/units` | Pack unit `{ unitId, conversionFactor, sellingPrice? }` |
+| DELETE | `/catalog/products/:productId/units/:id` | |
+| GET/PUT | `/catalog/products/:productId/bundle-items` | PUT replaces `{ items: [{ productId, variantId?, quantity }] }`. 400: itself, a bundle, serial-tracked, duplicate, variant missing. 409 if the product is not a bundle. |
+
+When a business defines an attribute (e.g. `Size: S, M, L`), variant
+`attributes` using that name must use one of its values (**400**).
+`GET /products?search=` also matches any barcode of the product.
+
+### Stock counts — `/inventory/counts`
+
+| Method | Path | Permission |
+|---|---|---|
+| GET | `/inventory/counts` (`status`, `warehouseId`, paging) | `inventory.read` |
+| GET | `/inventory/counts/:id` | `inventory.read` |
+| POST | `/inventory/counts` `{ warehouseId, productIds?, categoryId?, notes? }` | `inventory.adjust` |
+| PATCH | `/inventory/counts/:id/items` `{ items: [{ id, countedQuantity?, countedSerials?, notes? }] }` | `inventory.adjust` |
+| POST | `/inventory/counts/:id/post` | `inventory.adjust` |
+| POST | `/inventory/counts/:id/cancel` | `inventory.adjust` |
+
+Opening snapshots one line per stock line (per batch for batch products)
+with `expectedQuantity`; numbers `CNT-000001`. Serial lines are counted with
+`countedSerials` only (400 for a typed number). Posting needs every line
+counted (409) and a `DRAFT` count (409); it writes one `RECOUNT` adjustment
+of `counted − system quantity at posting`, stored as `postedSystemQuantity`.
+Missing serials are written off; serials found are received.
+
+### Reservations — `/inventory/reservations`
+
+| Method | Path | Permission |
+|---|---|---|
+| GET | `/inventory/reservations` (`status`, `warehouseId`, `productId`) | `inventory.read` |
+| POST | `/inventory/reservations` `{ warehouseId, productId, variantId?, quantity, expiresAt?, referenceType?, referenceId?, notes? }` | `inventory.adjust` |
+| POST | `/inventory/reservations/:id/release` | `inventory.adjust` |
+
+409 when more than the available quantity (physical − reserved) is asked,
+and when releasing a reservation that is not `ACTIVE`. Sales cannot take
+reserved stock. The worker expires reservations past `expiresAt` every five
+minutes. `consumeReservation` (module export) is for Phase 4 sales orders.
+
+### Warehouse locations — `/inventory/locations`
+
+GET (`warehouseId`) `inventory.read`; POST `{ warehouseId, parentId?, code,
+name, type: ZONE|AISLE|SHELF|BIN }` and PATCH `inventory.create`. Codes
+unique per warehouse (409); a parent must be in the same warehouse and the
+tree cannot loop (400). Master data only: stock is not yet held per bin.
+
+### Reconciliation — `/inventory/reconciliation`
+
+GET (last 30 runs) `inventory.read`; POST (run now) `inventory.adjust`.
+A run is `{ status: OK | MISMATCH, issueCount, issues[], createdAt }`; each
+issue is `{ check, warehouseId, productId, variantId, batchId, expected,
+actual }` plus names. Checks: `BALANCE_VS_LEDGER`, `NEGATIVE_BALANCE`,
+`BATCH_VS_ALLOCATIONS`, `BALANCE_VS_BATCHES`, `BALANCE_VS_SERIALS`,
+`BALANCE_VS_COST_LAYERS`, `RESERVED_VS_RESERVATIONS`. Read-only; the worker
+runs it nightly at 23:00 UTC (02:00 Mogadishu) for every active business.
 
 ---
 
