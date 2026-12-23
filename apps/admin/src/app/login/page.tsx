@@ -64,7 +64,7 @@ export default function AdminLoginPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder="admin@daljir.com"
+                placeholder="admin@daljirone.com"
                 autoComplete="email"
                 {...register("email")}
               />

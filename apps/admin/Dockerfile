@@ -27,7 +27,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # API_ORIGIN only at runtime has no effect, so it is a required build argument.
 # In Coolify: tick "Build Variable" (available at build time) for API_ORIGIN.
 ARG API_ORIGIN
-RUN test -n "$API_ORIGIN" || (echo "Missing build argument API_ORIGIN, e.g. https://api.example.com" && exit 1)
+RUN test -n "$API_ORIGIN" || (echo "Missing build argument API_ORIGIN, e.g. http://<api-service-name>:4000" && exit 1)
 ENV API_ORIGIN=$API_ORIGIN
 RUN pnpm --filter @daljir/admin build
 
