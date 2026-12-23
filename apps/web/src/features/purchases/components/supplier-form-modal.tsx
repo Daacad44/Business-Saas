@@ -56,7 +56,10 @@ export function SupplierFormModal({
   const form = useForm<SupplierFormValues>({
     resolver: withBlankAsUndefined(
       zodResolver(
-        (isEdit ? updateSupplierSchema : createSupplierSchema) as unknown as ZodType<SupplierFormValues>,
+        (isEdit ? updateSupplierSchema : createSupplierSchema) as unknown as ZodType<
+          SupplierFormValues,
+          SupplierFormValues
+        >,
       ) as Resolver<SupplierFormValues>,
     ),
     defaultValues: defaultsFor(supplier),

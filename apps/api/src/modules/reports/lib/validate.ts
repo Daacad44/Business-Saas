@@ -1,4 +1,4 @@
-import type { ZodType, ZodTypeDef } from "zod";
+import type { ZodType } from "zod";
 import { AppError } from "../../../lib/errors.js";
 
 /**
@@ -10,7 +10,7 @@ import { AppError } from "../../../lib/errors.js";
  * error handler's default 400-for-ZodError behavior is bypassed for this
  * module only.
  */
-export function parseReportQuery<T>(schema: ZodType<T, ZodTypeDef, unknown>, query: unknown): T {
+export function parseReportQuery<T>(schema: ZodType<T, unknown>, query: unknown): T {
   const result = schema.safeParse(query);
   if (!result.success) {
     throw new AppError(422, "VALIDATION_ERROR", "Invalid report query parameters", result.error.flatten());

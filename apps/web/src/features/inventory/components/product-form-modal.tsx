@@ -70,7 +70,10 @@ export function ProductFormModal({
   const form = useForm<ProductFormValues>({
     resolver: withBlankAsUndefined(
       zodResolver(
-        (isEdit ? updateProductSchema : createProductSchema) as unknown as ZodType<ProductFormValues>,
+        (isEdit ? updateProductSchema : createProductSchema) as unknown as ZodType<
+          ProductFormValues,
+          ProductFormValues
+        >,
       ) as Resolver<ProductFormValues>,
     ),
     defaultValues: defaultsFor(product),

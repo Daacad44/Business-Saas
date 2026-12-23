@@ -58,7 +58,10 @@ export function CustomerFormModal({
   const form = useForm<CustomerFormValues>({
     resolver: withBlankAsUndefined(
       zodResolver(
-        (isEdit ? updateCustomerSchema : createCustomerSchema) as unknown as ZodType<CustomerFormValues>,
+        (isEdit ? updateCustomerSchema : createCustomerSchema) as unknown as ZodType<
+          CustomerFormValues,
+          CustomerFormValues
+        >,
       ) as Resolver<CustomerFormValues>,
     ),
     defaultValues: defaultsFor(customer),
