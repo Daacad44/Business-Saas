@@ -29,6 +29,8 @@ import { decimalStringToJsonNumber } from "../lib/decimal-math";
 import { warehouseBranchId } from "../lib/locations";
 import { CustomerPicker } from "./customer-picker";
 import { VariantPickerModal } from "./variant-picker-modal";
+import { lookupBarcode } from "@/features/inventory/control-api";
+import { parseSerialList } from "@/features/inventory/lib/tracking";
 
 function defaultDueDate(): string {
   const date = new Date();
@@ -80,7 +82,7 @@ export function PosPage() {
 
   const preview = previewCartTotals(lines, orderDiscount);
 
-  function addProduct(product: ProductSummary, variant?: ProductVariantSummary) {
+  function addProduct(product: ProductSummary, variant?: ProductVariantSummary, quantity = "1") {
     const variantId = variant?.id ?? null;
     const key = cartLineKey(product.id, variantId);
     const unitPrice = variant?.sellingPrice ?? product.sellingPrice;
@@ -88,7 +90,9 @@ export function PosPage() {
       const existing = current.find((line) => line.key === key);
       if (existing) {
         return current.map((line) =>
-          line.key === key ? { ...line, quantity: incrementQuantity(line.quantity) } : line,
+          line.key === key && line.trackingMethod !== "SERIAL"
+            ? { ...line, quantity: incrementQuantity(line.quantity, quantity) }
+            : line,
         );
       }
       return [
@@ -102,8 +106,11 @@ export function PosPage() {
           sku: variant?.sku ?? product.sku,
           unitPrice,
           taxRate: product.taxRate,
-          quantity: "1.000",
+          // A serial-tracked line starts empty: its quantity is the number of serials entered.
+          quantity: product.trackingMethod === "SERIAL" ? "0.000" : incrementQuantity("0", quantity),
           discountAmount: "0.00",
+          trackingMethod: product.trackingMethod,
+          serials: "",
         },
       ];
     });
@@ -139,6 +146,29 @@ export function PosPage() {
     }
   }
 
+  const [scanCode, setScanCode] = React.useState("");
+  const [scanning, setScanning] = React.useState(false);
+
+  /** Barcode scanners type the code and press Enter. A pack barcode adds the whole pack. */
+  async function scan(event: React.FormEvent) {
+    event.preventDefault();
+    const code = scanCode.trim();
+    if (!code) return;
+    setScanning(true);
+    try {
+      const found = await lookupBarcode(code);
+      const packQuantity = found.packUnit ? found.packUnit.conversionFactor : "1";
+      if (found.variant) addProduct(found.product, found.variant, packQuantity);
+      else if (found.product.hasVariants) await onPickerSelect(found.product);
+      else addProduct(found.product, undefined, packQuantity);
+      setScanCode("");
+    } catch (error) {
+      toast({ title: userFacingError(error, t("scanNotFound"), tc("forbidden")), variant: "error" });
+    } finally {
+      setScanning(false);
+    }
+  }
+
   function updateLine(key: string, patch: Partial<CartLine>) {
     setLines((current) => current.map((line) => (line.key === key ? { ...line, ...patch } : line)));
   }
@@ -160,6 +190,7 @@ export function PosPage() {
         unitPrice: decimalStringToJsonNumber(line.unitPrice),
         discountAmount: decimalStringToJsonNumber(line.discountAmount),
         taxAmount: 0,
+        ...(line.trackingMethod === "SERIAL" ? { serials: parseSerialList(line.serials) } : {}),
       })),
       discountAmount: decimalStringToJsonNumber(orderDiscount),
       notes: notes.trim() || undefined,
@@ -175,6 +206,9 @@ export function PosPage() {
     if (saleType === "CREDIT" && !customer) return t("customerRequiredCredit");
     if (saleType === "CREDIT" && !dueDate) return t("dueDateRequired");
     for (const line of lines) {
+      if (line.trackingMethod === "SERIAL" && parseSerialList(line.serials).length === 0) {
+        return t("serialsRequired", { name: line.productName });
+      }
       if (!isPositiveDecimal(line.quantity)) return t("invalidQuantity");
       if (!isNonNegativeDecimal(line.discountAmount)) return t("invalidDiscount");
     }
@@ -290,6 +324,19 @@ export function PosPage() {
             onSelect={onPickerSelect}
             disabled={!canCreate || submitting}
           />
+          <form onSubmit={scan} className="flex gap-2">
+            <input
+              aria-label={t("scanLabel")}
+              placeholder={t("scanPlaceholder")}
+              value={scanCode}
+              disabled={!canCreate || submitting || scanning}
+              onChange={(event) => setScanCode(event.target.value)}
+              className="h-11 flex-1 rounded-xl border border-line bg-paper px-3 text-sm focus:outline-none focus:ring-2 focus:ring-teal"
+            />
+            <Button type="submit" variant="secondary" disabled={!scanCode.trim() || scanning || submitting}>
+              {t("scan")}
+            </Button>
+          </form>
 
           {lines.length === 0 ? (
             <EmptyState icon={ShoppingCart} title={t("emptyCart")} description={t("emptyCartDescription")} />
@@ -330,6 +377,21 @@ export function PosPage() {
                             {line.sku}
                             {line.variantName ? ` · ${line.variantName}` : ""}
                           </p>
+                          {line.trackingMethod === "SERIAL" ? (
+                            <input
+                              aria-label={t("serialsFor", { name: line.productName })}
+                              placeholder={t("serialsPlaceholder")}
+                              value={line.serials ?? ""}
+                              disabled={submitting}
+                              onChange={(event) =>
+                                updateLine(line.key, {
+                                  serials: event.target.value,
+                                  quantity: `${parseSerialList(event.target.value).length}.000`,
+                                })
+                              }
+                              className="mt-2 h-9 w-full min-w-56 rounded-lg border border-line bg-paper px-2 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-teal"
+                            />
+                          ) : null}
                         </td>
                         <td className="px-4 py-3 text-right">{formatMoney(line.unitPrice)}</td>
                         <td className="px-4 py-3">
@@ -338,7 +400,7 @@ export function PosPage() {
                             aria-label={t("quantity")}
                             inputMode="decimal"
                             value={line.quantity}
-                            disabled={submitting}
+                            disabled={submitting || line.trackingMethod === "SERIAL"}
                             onChange={(event) => updateLine(line.key, { quantity: event.target.value })}
                             className="h-10 w-24 rounded-xl border border-line bg-paper px-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal"
                           />

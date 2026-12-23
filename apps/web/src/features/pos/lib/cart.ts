@@ -11,6 +11,9 @@ export type CartLine = {
   taxRate: string;
   quantity: string;
   discountAmount: string;
+  /** Serial-tracked products: every unit is named; quantity follows the count. */
+  trackingMethod?: "NONE" | "BATCH" | "SERIAL";
+  serials?: string;
 };
 
 export function cartLineKey(productId: string, variantId: string | null): string {

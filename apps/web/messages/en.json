@@ -46,7 +46,10 @@
     "reportInventory": "Inventory",
     "reportReceivables": "Receivables",
     "reportPurchases": "Purchases",
-    "reportPayables": "Payables"
+    "reportPayables": "Payables",
+    "brands": "Brands",
+    "stockCounts": "Stock counts",
+    "reconciliation": "Reconciliation"
   },
   "landing": {
     "eyebrow": "Multi-tenant business software",
@@ -145,7 +148,11 @@
       "expenses": "Expenses",
       "reports": "Reports",
       "automation": "Automation"
-    }
+    },
+    "valuationMethod": "Stock valuation method",
+    "valuationAverage": "Weighted average cost",
+    "valuationFifo": "FIFO (first in, first out)",
+    "valuationBody": "How the cost of goods sold is worked out. It can only be chosen before the first stock movement."
   },
   "team": {
     "title": "Team",
@@ -277,7 +284,16 @@
     "warehouse": "Warehouse",
     "quantity": "Quantity",
     "reservedQuantity": "Reserved",
-    "noStock": "No stock recorded for this product."
+    "noStock": "No stock recorded for this product.",
+    "brand": "Brand",
+    "noBrand": "No brand",
+    "trackingMethod": "Stock tracking",
+    "trackingNone": "Quantity only",
+    "trackingBatch": "By batch (expiry dates)",
+    "trackingSerial": "By serial number",
+    "warrantyMonths": "Warranty (months)",
+    "isBundle": "Bundle of other products",
+    "trackingHint": "Batch or serial tracking can only change while the product has no stock. A bundle holds no stock itself: selling it takes its parts from stock."
   },
   "stockLevels": {
     "title": "Stock levels",
@@ -1028,7 +1044,14 @@
       "ALREADY_PAID": "This invoice is already fully paid.",
       "VOID_INVOICE": "This invoice is void and cannot accept payments.",
       "PAYMENT_EXCEEDS_DUE": "The payment is larger than the amount still due."
-    }
+    },
+    "scan": "Add",
+    "scanLabel": "Scan barcode",
+    "scanPlaceholder": "Scan or type a barcode",
+    "scanNotFound": "No product has this barcode",
+    "serialsFor": "Serial numbers for {name}",
+    "serialsPlaceholder": "Serial numbers, separated by commas",
+    "serialsRequired": "Enter the serial numbers for {name}"
   },
   "sales": {
     "title": "Sales",
@@ -1221,6 +1244,113 @@
     "access": {
       "GRACE": "Payment is overdue. Renew soon to keep full access.",
       "READ_ONLY": "The subscription has ended. You can view your data; renew to make changes."
+    }
+  },
+  "tracking": {
+    "batchNumber": "Batch number",
+    "expiryDate": "Expiry date",
+    "batchOutHint": "Leave empty to take the batch that expires first",
+    "serials": "Serial numbers",
+    "serialsHint": "One per line. The quantity must match."
+  },
+  "brands": {
+    "title": "Brands",
+    "add": "Add brand",
+    "createTitle": "Add brand",
+    "editTitle": "Edit brand",
+    "name": "Name",
+    "description": "Description",
+    "products": "Products",
+    "status": "Status",
+    "statusActive": "Active",
+    "statusArchived": "Archived",
+    "archive": "Archive",
+    "archived": "Brand archived",
+    "archiveTitle": "Archive brand",
+    "archiveBody": "Archive \"{name}\"? Products keep it, but it is no longer offered for new products.",
+    "created": "Brand added",
+    "updated": "Brand updated",
+    "nameRequired": "Enter a name",
+    "empty": "No brands yet",
+    "emptyDescription": "Add the brands you sell to filter and report by them."
+  },
+  "stockCounts": {
+    "title": "Stock counts",
+    "newCount": "New count",
+    "newCountBody": "The count lists every stocked product in the warehouse with the quantity the system expects. Count the shelf, enter what you find, then post: differences become one recount adjustment.",
+    "start": "Start count",
+    "warehouse": "Warehouse",
+    "category": "Category",
+    "allProducts": "All products",
+    "notes": "Notes",
+    "number": "Count",
+    "status": "Status",
+    "lines": "Lines",
+    "opened": "Opened",
+    "posted": "Posted",
+    "allWarehouses": "All warehouses",
+    "allStatuses": "All statuses",
+    "statusName": {
+      "DRAFT": "Counting",
+      "POSTED": "Posted",
+      "CANCELLED": "Cancelled"
+    },
+    "empty": "No stock counts yet",
+    "emptyDescription": "Start a count to check the shelf against the system.",
+    "back": "Back to stock counts",
+    "product": "Product",
+    "batch": "Batch",
+    "expected": "Expected",
+    "counted": "Counted",
+    "variance": "Difference",
+    "systemAtPosting": "System at posting",
+    "serialsFor": "Serial numbers found for {name}",
+    "serialsPlaceholder": "Scan or type one serial per line",
+    "serialCount": "{count} serial(s)",
+    "countedFor": "Counted quantity for {name}",
+    "save": "Save counts",
+    "saved": "Counts saved",
+    "post": "Post count",
+    "cancelCount": "Cancel count",
+    "postTitle": "Post this count?",
+    "postBody": "Every difference is applied to stock as a recount adjustment. This cannot be undone.",
+    "postUncounted": "{count} line(s) are not counted yet. Enter a count for every line first.",
+    "cancelTitle": "Cancel this count?",
+    "cancelBody": "Nothing is changed in stock. The count cannot be reopened.",
+    "postedToast": "Count posted",
+    "cancelledToast": "Count cancelled",
+    "invalidQuantity": "Counted quantities must be zero or more",
+    "howTo": "Enter the quantity found for each line. For serial-numbered products, scan every unit found. Posting compares your count with the system quantity at that moment, so sales during the count are not counted twice.",
+    "noLines": "This count has no lines"
+  },
+  "reconciliation": {
+    "title": "Reconciliation",
+    "intro": "Checks that every stock balance agrees with the stock ledger, and that batches, serial numbers, cost layers and reservations agree with their records. It runs every night and you can run it at any time. It never changes stock.",
+    "runNow": "Run check now",
+    "running": "Checking…",
+    "okToast": "Everything reconciles",
+    "mismatchToast": "{count} difference(s) found",
+    "statusOk": "Everything reconciles",
+    "statusMismatch": "{count} difference(s)",
+    "lastRun": "Last checked",
+    "never": "No check has run yet.",
+    "issues": "Differences",
+    "issuesBody": "Stock that moved without going through the ledger shows here. Find what changed it, then correct it with a stock adjustment.",
+    "history": "Earlier checks",
+    "check": "Check",
+    "product": "Product",
+    "where": "Where",
+    "batch": "Batch",
+    "expected": "Should be",
+    "actual": "Shows",
+    "checkName": {
+      "BALANCE_VS_LEDGER": "Balance vs ledger",
+      "NEGATIVE_BALANCE": "Negative stock",
+      "BATCH_VS_ALLOCATIONS": "Batch vs its movements",
+      "BALANCE_VS_BATCHES": "Balance vs batches",
+      "BALANCE_VS_SERIALS": "Balance vs serial numbers",
+      "BALANCE_VS_COST_LAYERS": "Balance vs cost layers",
+      "RESERVED_VS_RESERVATIONS": "Reserved vs reservations"
     }
   }
 }

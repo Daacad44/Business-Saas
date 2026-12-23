@@ -150,14 +150,54 @@ export async function updateLocation(req: Request, res: Response) {
 }
 
 // reconciliation
+type StoredIssue = { productId: string | null; warehouseId: string | null; batchId: string | null };
+
+/** Issues are stored with ids only; attach the names people need to act on them. */
+async function withNames<T extends { issues: Prisma.JsonValue }>(businessId: string, runs: T[]) {
+  const all = runs.flatMap((run) => (Array.isArray(run.issues) ? (run.issues as unknown as StoredIssue[]) : []));
+  const ids = (key: keyof StoredIssue) => [
+    ...new Set(all.map((issue) => issue[key]).filter((id): id is string => Boolean(id))),
+  ];
+  const [products, warehouses, batches] = await Promise.all([
+    prisma.product.findMany({
+      where: { businessId, id: { in: ids("productId") } },
+      select: { id: true, name: true, sku: true },
+    }),
+    prisma.warehouse.findMany({
+      where: { businessId, id: { in: ids("warehouseId") } },
+      select: { id: true, name: true },
+    }),
+    prisma.batch.findMany({
+      where: { businessId, id: { in: ids("batchId") } },
+      select: { id: true, batchNumber: true },
+    }),
+  ]);
+  const product = new Map(products.map((row) => [row.id, row]));
+  const warehouse = new Map(warehouses.map((row) => [row.id, row.name]));
+  const batch = new Map(batches.map((row) => [row.id, row.batchNumber]));
+  return runs.map((run) => ({
+    ...run,
+    issues: (Array.isArray(run.issues) ? (run.issues as unknown as StoredIssue[]) : []).map((issue) => ({
+      ...issue,
+      productName: issue.productId ? (product.get(issue.productId)?.name ?? null) : null,
+      productSku: issue.productId ? (product.get(issue.productId)?.sku ?? null) : null,
+      warehouseName: issue.warehouseId ? (warehouse.get(issue.warehouseId) ?? null) : null,
+      batchNumber: issue.batchId ? (batch.get(issue.batchId) ?? null) : null,
+    })),
+  }));
+}
+
 export async function listReconciliationRuns(req: Request, res: Response) {
+  const { businessId } = actor(req);
   const rows = await prisma.inventoryReconciliationRun.findMany({
-    where: { businessId: actor(req).businessId },
+    where: { businessId },
     orderBy: { createdAt: "desc" },
     take: 30,
   });
-  return sendData(res, rows);
+  return sendData(res, await withNames(businessId, rows));
 }
 export async function runReconciliation(req: Request, res: Response) {
-  return sendData(res, await reservations.runReconciliation(actor(req)), 201);
+  const who = actor(req);
+  const [run] = await withNames(who.businessId, [await reservations.runReconciliation(who)]);
+  return sendData(res, run, 201);
 }

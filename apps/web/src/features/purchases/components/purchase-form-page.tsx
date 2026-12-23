@@ -17,6 +17,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { applyFieldErrors, userFacingError, withBlankAsUndefined } from "@/lib/form-resolver";
 import { useProducts, useWarehouses } from "@/features/inventory/hooks";
+import { buildTracking, type TrackingDraft } from "@/features/inventory/lib/tracking";
+import { TrackingInputs } from "@/features/inventory/components/tracking-inputs";
 import { useCreatePurchase, usePurchaseOrder, usePurchaseOrders, useSuppliers } from "@/features/purchases/hooks";
 
 interface PurchaseFormValues {
@@ -24,7 +26,7 @@ interface PurchaseFormValues {
   supplierId: string;
   warehouseId: string;
   notes: string;
-  items: { productId: string; quantity: number; unitCost: number }[];
+  items: ({ productId: string; quantity: number; unitCost: number } & TrackingDraft)[];
 }
 
 export function PurchaseFormPage() {
@@ -77,17 +79,24 @@ export function PurchaseFormPage() {
     form.setValue("items", items.length > 0 ? items : [{ productId: "", quantity: 1, unitCost: 0 }]);
   }, [linkedOrder.data, form]);
 
+  const methodOf = (productId: string) =>
+    products.data?.data.find((product) => product.id === productId)?.trackingMethod;
+  const watchedItems = useWatch({ control: form.control, name: "items" });
+
   async function onSubmit(values: PurchaseFormValues) {
+    // The schema resolver drops fields it does not know; read the tracking inputs directly.
+    const raw = form.getValues("items");
     try {
       const created = await createPurchase.mutateAsync({
         purchaseOrderId: values.purchaseOrderId || undefined,
         supplierId: values.supplierId,
         warehouseId: values.warehouseId,
         notes: values.notes || undefined,
-        items: values.items.map((item) => ({
+        items: values.items.map((item, index) => ({
           productId: item.productId,
           quantity: item.quantity,
           unitCost: item.unitCost,
+          ...buildTracking(methodOf(item.productId), item.quantity, raw[index] ?? {}),
         })),
       });
       toast({ title: t("created"), variant: "success" });
@@ -268,6 +277,14 @@ export function PurchaseFormPage() {
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>
+                <TrackingInputs
+                  className="sm:col-span-4"
+                  method={methodOf(watchedItems?.[index]?.productId ?? "")}
+                  incoming
+                  batchNumber={form.register(`items.${index}.batchNumber`)}
+                  expiryDate={form.register(`items.${index}.expiryDate`)}
+                  serials={form.register(`items.${index}.serials`)}
+                />
               </div>
             ))}
           </div>

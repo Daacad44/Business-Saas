@@ -1,10 +1,10 @@
 "use client";
 
-import type { ProductSummary } from "@daljir/types";
+import type { ProductSummary, TrackingMethod } from "@daljir/types";
 import { createProductSchema, updateProductSchema } from "@daljir/validation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as React from "react";
-import { useForm, type Resolver } from "react-hook-form";
+import { useForm, useWatch, type Resolver } from "react-hook-form";
 import type { ZodType } from "zod";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { Modal } from "@/components/ui/modal";
 import { NumberField, SelectField, TextareaField, TextField } from "@/components/ui/form-field";
 import { useToast } from "@/components/ui/toast";
 import { applyFieldErrors, userFacingError, withBlankAsUndefined } from "@/lib/form-resolver";
+import { useBrands } from "@/features/inventory/control-hooks";
 import { useCategories, useCreateProduct, useUnits, useUpdateProduct } from "@/features/inventory/hooks";
 
 interface ProductFormValues {
@@ -27,6 +28,10 @@ interface ProductFormValues {
   lowStockThreshold: number | undefined;
   trackStock: boolean;
   hasVariants: boolean;
+  trackingMethod: TrackingMethod;
+  isBundle: boolean;
+  warrantyMonths: number | undefined;
+  brandId: string;
   status: "ACTIVE" | "ARCHIVED";
 }
 
@@ -44,6 +49,10 @@ function defaultsFor(product: ProductSummary | null): ProductFormValues {
     lowStockThreshold: product?.lowStockThreshold ? Number(product.lowStockThreshold) : undefined,
     trackStock: product?.trackStock ?? true,
     hasVariants: product?.hasVariants ?? false,
+    trackingMethod: product?.trackingMethod ?? "NONE",
+    isBundle: product?.isBundle ?? false,
+    warrantyMonths: product?.warrantyMonths ?? undefined,
+    brandId: product?.brandId ?? "",
     status: product?.status ?? "ACTIVE",
   };
 }
@@ -62,6 +71,7 @@ export function ProductFormModal({
   const { toast } = useToast();
   const categories = useCategories();
   const units = useUnits();
+  const brands = useBrands();
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct();
   const isEdit = Boolean(product);
@@ -83,7 +93,13 @@ export function ProductFormModal({
     form.reset(defaultsFor(product));
   }, [product, form]);
 
+  const isBundle = useWatch({ control: form.control, name: "isBundle" });
+  const trackStock = useWatch({ control: form.control, name: "trackStock" });
+  const trackingMethod = useWatch({ control: form.control, name: "trackingMethod" });
+
   async function onSubmit(values: ProductFormValues) {
+    // A bundle holds no stock of its own; tracking needs stock.
+    const stocked = values.isBundle ? false : values.trackStock;
     const payload = {
       name: values.name,
       sku: values.sku,
@@ -95,8 +111,12 @@ export function ProductFormModal({
       sellingPrice: values.sellingPrice,
       taxRate: values.taxRate,
       lowStockThreshold: values.lowStockThreshold,
-      trackStock: values.trackStock,
-      hasVariants: values.hasVariants,
+      trackStock: stocked,
+      hasVariants: values.isBundle ? false : values.hasVariants,
+      trackingMethod: stocked ? values.trackingMethod : ("NONE" as const),
+      isBundle: values.isBundle,
+      warrantyMonths: values.warrantyMonths,
+      brandId: values.brandId || undefined,
     };
     try {
       if (isEdit && product) {
@@ -109,6 +129,8 @@ export function ProductFormModal({
             barcode: values.barcode || null,
             description: values.description || undefined,
             lowStockThreshold: values.lowStockThreshold ?? null,
+            warrantyMonths: values.warrantyMonths ?? null,
+            brandId: values.brandId || null,
             status: values.status,
           },
         });
@@ -173,6 +195,36 @@ export function ProductFormModal({
             </option>
           ))}
         </SelectField>
+        <SelectField label={t("brand")} {...form.register("brandId")}>
+          <option value="">{t("noBrand")}</option>
+          {(brands.data ?? [])
+            .filter((brand) => brand.status === "ACTIVE" || brand.id === product?.brandId)
+            .map((brand) => (
+              <option key={brand.id} value={brand.id}>
+                {brand.name}
+              </option>
+            ))}
+        </SelectField>
+        <SelectField
+          label={t("trackingMethod")}
+          disabled={isBundle || !trackStock}
+          {...form.register("trackingMethod")}
+          error={form.formState.errors.trackingMethod?.message}
+        >
+          <option value="NONE">{t("trackingNone")}</option>
+          <option value="BATCH">{t("trackingBatch")}</option>
+          <option value="SERIAL">{t("trackingSerial")}</option>
+        </SelectField>
+        {trackingMethod === "SERIAL" && !isBundle ? (
+          <NumberField
+            label={t("warrantyMonths")}
+            kind="quantity"
+            {...form.register("warrantyMonths", {
+              setValueAs: (value) => (value === "" ? undefined : Number(value)),
+            })}
+            error={form.formState.errors.warrantyMonths?.message}
+          />
+        ) : null}
         <NumberField
           label={t("costPrice")}
           kind="money"
@@ -213,9 +265,19 @@ export function ProductFormModal({
           error={form.formState.errors.description?.message}
         />
         <label className="flex items-center gap-2 text-sm text-ink">
-          <input type="checkbox" className="h-4 w-4 rounded border-line" {...form.register("trackStock")} />
+          <input
+            type="checkbox"
+            className="h-4 w-4 rounded border-line"
+            disabled={isBundle}
+            {...form.register("trackStock")}
+          />
           {t("trackStock")}
         </label>
+        <label className="flex items-center gap-2 text-sm text-ink">
+          <input type="checkbox" className="h-4 w-4 rounded border-line" {...form.register("isBundle")} />
+          {t("isBundle")}
+        </label>
+        <p className="text-xs text-muted sm:col-span-2">{t("trackingHint")}</p>
         <label className="flex items-center gap-2 text-sm text-ink">
           <input type="checkbox" className="h-4 w-4 rounded border-line" {...form.register("hasVariants")} />
           {t("hasVariants")}

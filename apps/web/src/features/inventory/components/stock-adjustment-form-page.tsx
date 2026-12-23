@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useFieldArray, useForm, type Resolver } from "react-hook-form";
+import { useFieldArray, useForm, useWatch, type Resolver } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/form";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -16,6 +16,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { applyFieldErrors, userFacingError, withBlankAsUndefined } from "@/lib/form-resolver";
 import { useCreateStockAdjustment, useProducts, useWarehouses } from "@/features/inventory/hooks";
+import { buildTracking, type TrackingDraft } from "@/features/inventory/lib/tracking";
+import { TrackingInputs } from "./tracking-inputs";
 
 const REASONS = ["DAMAGE", "THEFT", "EXPIRY", "RECOUNT", "OTHER"] as const;
 
@@ -24,7 +26,7 @@ interface AdjustmentFormValues {
   reason: (typeof REASONS)[number];
   reference: string;
   notes: string;
-  items: { productId: string; quantityDelta: number; unitCost: number | undefined }[];
+  items: ({ productId: string; quantityDelta: number; unitCost: number | undefined } & TrackingDraft)[];
 }
 
 export function StockAdjustmentFormPage() {
@@ -52,17 +54,24 @@ export function StockAdjustmentFormPage() {
 
   const itemsArray = useFieldArray({ control: form.control, name: "items" });
 
+  const methodOf = (productId: string) =>
+    products.data?.data.find((product) => product.id === productId)?.trackingMethod;
+  const watchedItems = useWatch({ control: form.control, name: "items" });
+
   async function onSubmit(values: AdjustmentFormValues) {
+    // The schema resolver drops fields it does not know; read the tracking inputs directly.
+    const raw = form.getValues("items");
     try {
       await createAdjustment.mutateAsync({
         warehouseId: values.warehouseId,
         reason: values.reason,
         reference: values.reference || undefined,
         notes: values.notes || undefined,
-        items: values.items.map((item) => ({
+        items: values.items.map((item, index) => ({
           productId: item.productId,
           quantityDelta: item.quantityDelta,
           unitCost: item.unitCost,
+          ...buildTracking(methodOf(item.productId), item.quantityDelta, raw[index] ?? {}),
         })),
       });
       toast({ title: t("createdAdjustment"), variant: "success" });
@@ -220,6 +229,14 @@ export function StockAdjustmentFormPage() {
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>
+                <TrackingInputs
+                  className="sm:col-span-4"
+                  method={methodOf(watchedItems?.[index]?.productId ?? "")}
+                  incoming={(watchedItems?.[index]?.quantityDelta ?? 0) > 0}
+                  batchNumber={form.register(`items.${index}.batchNumber`)}
+                  expiryDate={form.register(`items.${index}.expiryDate`)}
+                  serials={form.register(`items.${index}.serials`)}
+                />
               </div>
             ))}
           </div>
