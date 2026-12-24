@@ -92,7 +92,7 @@ export function PurchasesPage() {
         {canCreate ? (
           <Link
             href="/purchases/new"
-            className="inline-flex h-11 items-center rounded-full bg-teal px-5 text-sm font-semibold text-paper hover:bg-teal-dark"
+            className="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-paper hover:bg-brand-dark"
           >
             {t("newReceipt")}
           </Link>

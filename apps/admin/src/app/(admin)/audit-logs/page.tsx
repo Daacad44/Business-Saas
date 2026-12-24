@@ -63,7 +63,7 @@ export default function AdminAuditLogsPage() {
       id: "action",
       header: "Action",
       accessor: (row) => (
-        <span className="inline-block rounded-md bg-sand px-2 py-0.5 font-mono text-xs">{row.action}</span>
+        <span className="inline-block rounded-md bg-canvas px-2 py-0.5 font-mono text-xs">{row.action}</span>
       ),
     },
     {
@@ -112,12 +112,12 @@ export default function AdminAuditLogsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] font-semibold text-copper">Compliance &amp; Security</p>
+          <p className="text-xs uppercase tracking-[0.2em] font-semibold text-brand">Compliance &amp; Security</p>
           <h1 className="mt-1 font-display text-3xl font-semibold text-ink">Audit Logs</h1>
           <p className="mt-1 text-sm text-muted">Immutable log of sensitive operations across all tenants.</p>
         </div>
         <div className="flex items-center gap-2 rounded-full border border-line bg-paper px-4 py-2 text-xs font-medium text-muted">
-          <FileText className="h-4 w-4 text-teal" />
+          <FileText className="h-4 w-4 text-brand" />
           <span>Total: {data?.meta.total ?? 0}</span>
         </div>
       </div>

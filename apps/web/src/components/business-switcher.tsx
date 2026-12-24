@@ -18,7 +18,7 @@ function BusinessLogo({ membership }: { membership: MembershipSummary }) {
     return <img src={membership.logoUrl} alt="" className="h-8 w-8 rounded-lg object-cover" />;
   }
   return (
-    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal/10 text-teal">
+    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/10 text-brand">
       <Store className="h-4 w-4" aria-hidden="true" />
     </span>
   );
@@ -77,7 +77,7 @@ export function BusinessSwitcher({
         aria-expanded={open}
         aria-label={t("label", { name: current.businessName })}
         onClick={() => setOpen((value) => !value)}
-        className="flex max-w-full items-center gap-3 rounded-2xl border border-line bg-paper px-3 py-2 text-left hover:border-ink focus:outline-none focus:ring-2 focus:ring-teal"
+        className="flex max-w-full items-center gap-3 rounded-2xl border border-line bg-paper px-3 py-2 text-left hover:border-ink focus:outline-none focus:ring-2 focus:ring-brand"
       >
         <BusinessLogo membership={current} />
         <span className="min-w-0">
@@ -100,7 +100,7 @@ export function BusinessSwitcher({
                     aria-current={active ? "true" : undefined}
                     disabled={active || suspended || change.isPending}
                     onClick={() => change.mutate(membership.businessId)}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left enabled:hover:bg-sand focus:outline-none focus:ring-2 focus:ring-teal"
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left enabled:hover:bg-canvas focus:outline-none focus:ring-2 focus:ring-brand"
                   >
                     <BusinessLogo membership={membership} />
                     <span className="min-w-0 flex-1">
@@ -109,7 +109,7 @@ export function BusinessSwitcher({
                         {suspended ? t("suspended") : membership.roleName}
                       </span>
                     </span>
-                    {active ? <Check className="h-4 w-4 text-teal" aria-hidden="true" /> : null}
+                    {active ? <Check className="h-4 w-4 text-brand" aria-hidden="true" /> : null}
                   </button>
                 </li>
               );
@@ -118,7 +118,7 @@ export function BusinessSwitcher({
           <Link
             href="/onboarding?new=1"
             onClick={() => setOpen(false)}
-            className="mt-1 flex items-center gap-3 rounded-xl border-t border-line px-3 py-3 text-sm font-semibold text-teal hover:bg-sand"
+            className="mt-1 flex items-center gap-3 rounded-xl border-t border-line px-3 py-3 text-sm font-semibold text-brand hover:bg-canvas"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t("create")}

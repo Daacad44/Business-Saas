@@ -76,7 +76,7 @@ export default function TeamPage() {
           </Button>
         </form>
         {inviteUrl ? (
-          <div className="mt-4 rounded-2xl bg-sand p-4 text-sm">
+          <div className="mt-4 rounded-2xl bg-canvas p-4 text-sm">
             <p>{t("tokenHint")}</p>
             <p className="mt-2 break-all font-mono text-xs">{inviteUrl}</p>
             <Button

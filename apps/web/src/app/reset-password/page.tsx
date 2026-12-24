@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, FieldError, Input, Label } from "@/components/ui/form";
 import { errorMessage } from "@/lib/api-errors";
 import { resetPassword } from "@/lib/auth";
+import { BrandLogo } from "@/components/brand-logo";
 
 function ResetPasswordForm() {
   const t = useTranslations("password");
@@ -44,7 +45,7 @@ function ResetPasswordForm() {
           </Button>
         </form>
       )}
-      <Link href="/login" className="mt-4 inline-block text-sm font-semibold text-teal">
+      <Link href="/login" className="mt-4 inline-block text-sm font-semibold text-brand">
         {t("backToLogin")}
       </Link>
     </Card>
@@ -55,8 +56,8 @@ export default function Page() {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
       <div className="mb-6 flex items-center justify-between">
-        <Link href="/" className="font-display text-2xl text-teal">
-          Daljir One
+        <Link href="/" aria-label="Daljir One">
+          <BrandLogo />
         </Link>
         <LanguageSwitcher />
       </div>

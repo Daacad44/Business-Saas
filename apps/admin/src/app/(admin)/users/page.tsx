@@ -70,7 +70,7 @@ export default function AdminUsersPage() {
       header: "Platform Role",
       accessor: (row) =>
         row.platformRole === "SUPER_ADMIN" ? (
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-copper">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand">
             <ShieldCheck className="h-3.5 w-3.5" /> SUPER_ADMIN
           </span>
         ) : (
@@ -93,12 +93,12 @@ export default function AdminUsersPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] font-semibold text-copper">Identity &amp; Access</p>
+          <p className="text-xs uppercase tracking-[0.2em] font-semibold text-brand">Identity &amp; Access</p>
           <h1 className="mt-1 font-display text-3xl font-semibold text-ink">Platform Users</h1>
           <p className="mt-1 text-sm text-muted">All user accounts across all businesses and platform scopes.</p>
         </div>
         <div className="flex items-center gap-2 rounded-full border border-line bg-paper px-4 py-2 text-xs font-medium text-muted">
-          <Users className="h-4 w-4 text-copper" />
+          <Users className="h-4 w-4 text-brand" />
           <span>Total: {data?.meta.total ?? 0}</span>
         </div>
       </div>

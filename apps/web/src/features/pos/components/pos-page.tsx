@@ -308,7 +308,7 @@ export function PosPage() {
     <div onKeyDown={onPageKeyDown}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-copper">{t("eyebrow")}</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand">{t("eyebrow")}</p>
           <h1 className="mt-1 font-display text-4xl">{t("title")}</h1>
         </div>
         <p className="text-xs text-muted">{t("shortcuts")}</p>
@@ -331,7 +331,7 @@ export function PosPage() {
               value={scanCode}
               disabled={!canCreate || submitting || scanning}
               onChange={(event) => setScanCode(event.target.value)}
-              className="h-11 flex-1 rounded-xl border border-line bg-paper px-3 text-sm focus:outline-none focus:ring-2 focus:ring-teal"
+              className="h-11 flex-1 rounded-xl border border-line bg-paper px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
             />
             <Button type="submit" variant="secondary" disabled={!scanCode.trim() || scanning || submitting}>
               {t("scan")}
@@ -389,7 +389,7 @@ export function PosPage() {
                                   quantity: `${parseSerialList(event.target.value).length}.000`,
                                 })
                               }
-                              className="mt-2 h-9 w-full min-w-56 rounded-lg border border-line bg-paper px-2 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-teal"
+                              className="mt-2 h-9 w-full min-w-56 rounded-lg border border-line bg-paper px-2 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-brand"
                             />
                           ) : null}
                         </td>
@@ -402,7 +402,7 @@ export function PosPage() {
                             value={line.quantity}
                             disabled={submitting || line.trackingMethod === "SERIAL"}
                             onChange={(event) => updateLine(line.key, { quantity: event.target.value })}
-                            className="h-10 w-24 rounded-xl border border-line bg-paper px-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal"
+                            className="h-10 w-24 rounded-xl border border-line bg-paper px-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
                           />
                         </td>
                         <td className="px-4 py-3">
@@ -412,7 +412,7 @@ export function PosPage() {
                             value={line.discountAmount}
                             disabled={submitting}
                             onChange={(event) => updateLine(line.key, { discountAmount: event.target.value })}
-                            className="h-10 w-24 rounded-xl border border-line bg-paper px-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal"
+                            className="h-10 w-24 rounded-xl border border-line bg-paper px-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
                           />
                         </td>
                         <td className="px-4 py-3 text-right font-semibold">
@@ -529,7 +529,7 @@ export function PosPage() {
             onChange={(event) => setNotes(event.target.value)}
           />
 
-          <div className="rounded-2xl bg-sand/70 p-4 text-sm">
+          <div className="rounded-2xl bg-canvas/70 p-4 text-sm">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("previewLabel")}</p>
             <dl className="mt-2 space-y-1">
               <div className="flex justify-between">

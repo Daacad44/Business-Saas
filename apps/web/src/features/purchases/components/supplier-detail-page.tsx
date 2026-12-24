@@ -207,7 +207,7 @@ export function SupplierDetailPage({ supplierId }: { supplierId: string }) {
           {canPay ? (
             <Link
               href={`/payments/new?supplierId=${data.id}`}
-              className="inline-flex h-9 items-center rounded-full bg-teal px-3 text-xs font-semibold text-paper hover:bg-teal-dark"
+              className="inline-flex h-9 items-center rounded-full bg-brand px-3 text-xs font-semibold text-paper hover:bg-brand-dark"
             >
               {t("recordPayment")}
             </Link>

@@ -107,7 +107,7 @@ export default function AdminUserDetailPage() {
         <>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-copper/10 text-copper">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/10 text-brand">
                 <Users className="h-6 w-6" />
               </div>
               <div>
@@ -121,7 +121,7 @@ export default function AdminUserDetailPage() {
 
             <div className="flex flex-col items-end gap-2">
               {data.platformRole === "SUPER_ADMIN" ? (
-                <Badge variant="copper">
+                <Badge variant="brand">
                   <ShieldCheck className="h-3.5 w-3.5" /> SUPER_ADMIN
                 </Badge>
               ) : (
@@ -180,7 +180,7 @@ export default function AdminUserDetailPage() {
             ) : (
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-t border-b border-line bg-sand/40 text-xs uppercase tracking-wider text-muted">
+                  <thead className="border-t border-b border-line bg-canvas/40 text-xs uppercase tracking-wider text-muted">
                     <tr>
                       <th className="px-6 py-3 font-semibold">Business</th>
                       <th className="px-6 py-3 font-semibold">Role</th>

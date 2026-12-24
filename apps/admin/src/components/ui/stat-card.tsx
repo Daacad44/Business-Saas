@@ -39,7 +39,7 @@ export function StatCard({ label, value, delta, icon: Icon, className }: StatCar
         ) : null}
       </div>
       {Icon ? (
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-teal/10 text-teal">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand/10 text-brand">
           <Icon className="h-5 w-5" aria-hidden="true" />
         </div>
       ) : null}

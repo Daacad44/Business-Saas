@@ -87,12 +87,12 @@ export default function AdminBusinessesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] font-semibold text-copper">Tenancy Directory</p>
+          <p className="text-xs uppercase tracking-[0.2em] font-semibold text-brand">Tenancy Directory</p>
           <h1 className="mt-1 font-display text-3xl font-semibold text-ink">Registered Businesses</h1>
           <p className="mt-1 text-sm text-muted">All multi-tenant accounts on the Daljir One platform.</p>
         </div>
         <div className="flex items-center gap-2 rounded-full border border-line bg-paper px-4 py-2 text-xs font-medium text-muted">
-          <Building2 className="h-4 w-4 text-teal" />
+          <Building2 className="h-4 w-4 text-brand" />
           <span>Total: {data?.meta.total ?? 0}</span>
         </div>
       </div>

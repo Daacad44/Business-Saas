@@ -11,6 +11,7 @@ import { Card, FieldError, Input, Label } from "@/components/ui/form";
 import { ApiError } from "@/lib/api";
 import { homePath } from "@/lib/navigation";
 import { register } from "@/lib/auth";
+import { BrandLogo } from "@/components/brand-logo";
 
 function RegisterForm() {
   const t = useTranslations("auth");
@@ -48,7 +49,7 @@ function RegisterForm() {
     <Card>
       <h1 className="font-display text-3xl">{t("registerTitle")}</h1>
       <p className="mt-2 text-sm text-muted">{t("registerBody")}</p>
-      {invitationToken ? <p className="mt-3 text-sm text-copper">{t("inviteNote")}</p> : null}
+      {invitationToken ? <p className="mt-3 text-sm text-brand">{t("inviteNote")}</p> : null}
       <form action={onSubmit} className="mt-6 space-y-4">
         <div>
           <Label htmlFor="fullName">{t("fullName")}</Label>
@@ -75,7 +76,7 @@ function RegisterForm() {
         {t("haveAccount")}{" "}
         <Link
           href={invitationToken ? `/login?invite=${encodeURIComponent(invitationToken)}` : "/login"}
-          className="font-semibold text-teal"
+          className="font-semibold text-brand"
         >
           {nav("login")}
         </Link>
@@ -88,8 +89,8 @@ export default function RegisterPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
       <div className="mb-6 flex items-center justify-between">
-        <Link href="/" className="font-display text-2xl text-teal">
-          Daljir One
+        <Link href="/" aria-label="Daljir One">
+          <BrandLogo />
         </Link>
         <LanguageSwitcher />
       </div>

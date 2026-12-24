@@ -28,7 +28,7 @@ export default function RolesPage() {
                 <h2 className="font-display text-2xl">{role.name}</h2>
                 <p className="mt-1 text-sm text-muted">{role.description}</p>
               </div>
-              <span className="rounded-full bg-sand px-3 py-1 text-xs font-semibold">
+              <span className="rounded-full bg-canvas px-3 py-1 text-xs font-semibold">
                 {role.isSystem ? t("system") : t("custom")}
               </span>
             </div>

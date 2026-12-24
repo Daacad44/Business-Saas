@@ -108,12 +108,12 @@ export default function AdminSessionsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] font-semibold text-copper">Access Control</p>
+          <p className="text-xs uppercase tracking-[0.2em] font-semibold text-brand">Access Control</p>
           <h1 className="mt-1 font-display text-3xl font-semibold text-ink">Sessions</h1>
           <p className="mt-1 text-sm text-muted">Active login sessions across every platform user.</p>
         </div>
         <div className="flex items-center gap-2 rounded-full border border-line bg-paper px-4 py-2 text-xs font-medium text-muted">
-          <KeySquare className="h-4 w-4 text-teal" />
+          <KeySquare className="h-4 w-4 text-brand" />
           <span>Total: {data?.meta.total ?? 0}</span>
         </div>
       </div>

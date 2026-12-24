@@ -174,7 +174,7 @@ export default function SettingsPage() {
             </div>
           </div>
           <FieldError message={error} />
-          {saved ? <p className="text-sm text-teal">{t("saved")}</p> : null}
+          {saved ? <p className="text-sm text-brand">{t("saved")}</p> : null}
           <Button type="submit" disabled={mutation.isPending}>
             {t("save")}
           </Button>

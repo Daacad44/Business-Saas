@@ -64,7 +64,7 @@ export function CreditLimitModal({
       }
     >
       <form id="credit-limit-form" className="space-y-4" onSubmit={onSubmit}>
-        <div className="rounded-2xl bg-sand p-4 text-sm">
+        <div className="rounded-2xl bg-canvas p-4 text-sm">
           <p className="flex justify-between">
             <span className="text-muted">{t("currentBalance")}</span>
             <span className="font-semibold">{formatMoney(customer.currentBalance)}</span>

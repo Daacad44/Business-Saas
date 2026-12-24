@@ -26,7 +26,7 @@ function FieldChrome({
     <div>
       <Label htmlFor={id}>
         {label}
-        {required ? <span className="ml-0.5 text-copper">*</span> : null}
+        {required ? <span className="ml-0.5 text-brand">*</span> : null}
       </Label>
       {children}
       {description && !error ? (

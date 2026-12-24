@@ -54,7 +54,7 @@ export default function AdminSystemPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] font-semibold text-copper">
+          <p className="text-xs uppercase tracking-[0.2em] font-semibold text-brand">
             Infrastructure &amp; Diagnostics
           </p>
           <h1 className="mt-1 font-display text-3xl font-semibold text-ink">System Health</h1>
@@ -78,7 +78,7 @@ export default function AdminSystemPage() {
           <Card className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal/10 text-teal">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand">
                   <Database className="h-5 w-5" />
                 </div>
                 <div>
@@ -105,7 +105,7 @@ export default function AdminSystemPage() {
           <Card className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-copper/10 text-copper">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 text-brand">
                   <Server className="h-5 w-5" />
                 </div>
                 <div>
@@ -128,7 +128,7 @@ export default function AdminSystemPage() {
           <Card className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal/10 text-teal">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand">
                   <GitBranch className="h-5 w-5" />
                 </div>
                 <div>
@@ -157,7 +157,7 @@ export default function AdminSystemPage() {
           <Card className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-copper/10 text-copper">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 text-brand">
                   <Server className="h-5 w-5" />
                 </div>
                 <div>

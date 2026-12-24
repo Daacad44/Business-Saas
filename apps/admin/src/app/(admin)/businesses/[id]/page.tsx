@@ -128,7 +128,7 @@ export default function AdminBusinessDetailPage() {
         <>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal/10 text-teal">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand/10 text-brand">
                 <Building2 className="h-6 w-6" />
               </div>
               <div>

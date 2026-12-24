@@ -20,14 +20,14 @@ export function LanguageSwitcher() {
       <button
         type="button"
         onClick={() => change("en")}
-        className={`rounded-full px-3 py-1 font-semibold ${locale === "en" ? "bg-teal text-paper" : "text-muted"}`}
+        className={`rounded-full px-3 py-1 font-semibold ${locale === "en" ? "bg-brand text-paper" : "text-muted"}`}
       >
         EN
       </button>
       <button
         type="button"
         onClick={() => change("so")}
-        className={`rounded-full px-3 py-1 font-semibold ${locale === "so" ? "bg-teal text-paper" : "text-muted"}`}
+        className={`rounded-full px-3 py-1 font-semibold ${locale === "so" ? "bg-brand text-paper" : "text-muted"}`}
       >
         SO
       </button>

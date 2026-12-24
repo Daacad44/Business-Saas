@@ -18,11 +18,11 @@ import { REPORT_MAX_PAGE, REPORT_PAGE_SIZE_OPTIONS } from "../lib/constants";
 import { reportUserFacingError } from "../lib/errors";
 import type { AgingBucketKey, AgingByCustomerRow, CollectionsByMethodRow } from "../types";
 
-const BUCKET_VARIANT: Record<AgingBucketKey, "success" | "info" | "warning" | "copper" | "danger"> = {
+const BUCKET_VARIANT: Record<AgingBucketKey, "success" | "info" | "warning" | "orange" | "danger"> = {
   current: "success",
   "1-30": "info",
   "31-60": "warning",
-  "61-90": "copper",
+  "61-90": "orange",
   "90+": "danger",
 };
 
