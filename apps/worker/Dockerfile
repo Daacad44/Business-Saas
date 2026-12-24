@@ -40,4 +40,8 @@ USER daljir
 
 EXPOSE 4100
 
+# Lets Coolify (and Docker) tell a running app from a broken one.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1:4100/health || exit 1
+
 CMD ["node", "--import", "tsx", "src/worker.ts"]
