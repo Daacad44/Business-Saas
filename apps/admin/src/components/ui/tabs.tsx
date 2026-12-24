@@ -75,7 +75,7 @@ export function Tabs({ items, value, onValueChange, className, label }: TabsProp
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
               "rounded-full px-4 py-1.5 text-sm font-semibold transition disabled:opacity-40",
-              selected ? "bg-teal text-paper" : "text-muted hover:text-ink",
+              selected ? "bg-brand text-paper" : "text-muted hover:text-ink",
             )}
           >
             {item.label}

@@ -3,14 +3,14 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-full text-sm font-semibold transition disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal",
+  "inline-flex items-center justify-center gap-2 rounded-full text-sm font-semibold transition disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
   {
     variants: {
       variant: {
-        primary: "bg-teal text-paper hover:bg-teal-dark",
+        primary: "bg-brand text-paper hover:bg-brand-dark",
         secondary: "bg-paper text-ink border border-line hover:border-ink",
         ghost: "text-ink hover:bg-paper",
-        copper: "bg-copper text-paper hover:opacity-90",
+        navy: "bg-navy text-paper hover:bg-navy/90",
         danger: "bg-red-700 text-white hover:bg-red-800",
       },
       size: {

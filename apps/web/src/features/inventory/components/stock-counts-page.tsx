@@ -126,7 +126,7 @@ export function StockCountsPage() {
       id: "number",
       header: t("number"),
       accessor: (row) => (
-        <Link className="font-semibold text-teal hover:underline" href={`/inventory/stock-counts/${row.id}`}>
+        <Link className="font-semibold text-brand hover:underline" href={`/inventory/stock-counts/${row.id}`}>
           {row.countNumber}
         </Link>
       ),

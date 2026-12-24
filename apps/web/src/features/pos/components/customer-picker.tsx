@@ -88,7 +88,7 @@ export function CustomerPicker({
     <div ref={rootRef} className="relative">
       <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-ink">
         {label}
-        {required ? <span className="ml-0.5 text-copper">*</span> : null}
+        {required ? <span className="ml-0.5 text-brand">*</span> : null}
       </label>
       <div className="relative">
         <Search
@@ -136,7 +136,7 @@ export function CustomerPicker({
               if (row) confirm(row);
             }
           }}
-          className="h-11 w-full rounded-xl border border-line bg-paper pl-9 pr-9 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-teal disabled:opacity-50"
+          className="h-11 w-full rounded-xl border border-line bg-paper pl-9 pr-9 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand disabled:opacity-50"
         />
         {value || draft ? (
           <button
@@ -189,7 +189,7 @@ export function CustomerPicker({
                   onClick={() => confirm(customer)}
                   className={cn(
                     "flex w-full flex-col px-4 py-2.5 text-left text-sm",
-                    index === highlight ? "bg-teal/10 text-teal-dark" : "text-ink hover:bg-sand/60",
+                    index === highlight ? "bg-brand/10 text-brand-dark" : "text-ink hover:bg-canvas/60",
                   )}
                 >
                   <span className="font-semibold">{customer.fullName}</span>

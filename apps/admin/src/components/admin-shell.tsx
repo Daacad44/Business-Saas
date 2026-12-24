@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { LayoutDashboard, Building2, Users, Activity, FileText, KeySquare, LogOut, ShieldAlert } from "lucide-react";
+import { LayoutDashboard, Building2, Users, Activity, FileText, KeySquare, LogOut } from "lucide-react";
 import { getSession, logout } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "@/components/brand-logo";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
@@ -32,18 +33,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-screen bg-sand">
+    <div className="flex min-h-screen bg-canvas">
       {/* Sidebar */}
       <aside className="w-64 border-r border-line bg-paper/90 backdrop-blur p-6 flex flex-col justify-between">
         <div>
-          <div className="flex items-center gap-3 pb-6 border-b border-line">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal text-paper">
-              <ShieldAlert className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="font-display font-semibold text-teal leading-tight">Daljir One</p>
-              <p className="text-xs uppercase tracking-wider text-copper font-medium">Platform Admin</p>
-            </div>
+          <div className="pb-6 border-b border-line">
+            <BrandLogo tagline="PLATFORM ADMIN" />
           </div>
 
           <nav className="mt-6 space-y-1">
@@ -56,7 +51,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   href={item.href}
                   className={cn(
                     "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition",
-                    isActive ? "bg-teal text-paper shadow-sm" : "text-muted hover:bg-sand/60 hover:text-ink",
+                    isActive ? "bg-brand text-paper shadow-sm" : "text-muted hover:bg-canvas/60 hover:text-ink",
                   )}
                 >
                   <Icon className="h-4 w-4" />
@@ -71,7 +66,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <div className="px-2">
             <p className="text-xs text-muted">Signed in as</p>
             <p className="text-sm font-semibold text-ink truncate">{session.data?.user.email ?? "Admin"}</p>
-            <span className="mt-1 inline-block rounded-full bg-copper/15 px-2 py-0.5 text-[10px] font-semibold text-copper">
+            <span className="mt-1 inline-block rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold text-brand">
               SUPER_ADMIN
             </span>
           </div>

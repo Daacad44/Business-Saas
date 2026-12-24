@@ -43,7 +43,7 @@ const VARIANT_ICON: Record<ToastVariant, typeof CheckCircle2> = {
 const VARIANT_CLASSES: Record<ToastVariant, string> = {
   success: "border-emerald-200 bg-emerald-50 text-emerald-900",
   error: "border-red-200 bg-red-50 text-red-900",
-  info: "border-teal/20 bg-teal/5 text-teal-dark",
+  info: "border-brand/20 bg-brand/5 text-brand-dark",
 };
 
 const NO_OP_SUBSCRIBE = () => () => {};

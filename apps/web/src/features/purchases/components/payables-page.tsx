@@ -66,7 +66,7 @@ function OutstandingTab() {
             ? (row) => (
                 <Link
                   href={`/payments/new?supplierId=${row.supplierId}`}
-                  className="text-sm font-semibold text-teal hover:underline"
+                  className="text-sm font-semibold text-brand hover:underline"
                 >
                   {t("recordPayment")}
                 </Link>

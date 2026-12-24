@@ -38,7 +38,7 @@ export default function AdminDashboardPage() {
   return (
     <div className="space-y-8">
       <div>
-        <p className="text-xs uppercase tracking-[0.2em] font-semibold text-copper">Platform Overview</p>
+        <p className="text-xs uppercase tracking-[0.2em] font-semibold text-brand">Platform Overview</p>
         <h1 className="mt-1 font-display text-3xl font-semibold text-ink">System Summary &amp; Metrics</h1>
         <p className="mt-1 text-sm text-muted">Real-time counts and health across all tenants.</p>
       </div>
@@ -80,7 +80,7 @@ export default function AdminDashboardPage() {
                 {recentSignups.map((point) => (
                   <div key={point.date} className="flex flex-1 flex-col items-center gap-2">
                     <div
-                      className="w-full rounded-t-lg bg-teal/70"
+                      className="w-full rounded-t-lg bg-brand/70"
                       style={{ height: `${Math.max(6, (point.count / maxSignups) * 96)}px` }}
                       aria-hidden="true"
                     />
@@ -96,9 +96,9 @@ export default function AdminDashboardPage() {
 
       <div className="grid gap-6 md:grid-cols-4">
         <Link href="/businesses" className="group">
-          <Card className="h-full hover:border-teal transition cursor-pointer">
+          <Card className="h-full hover:border-brand transition cursor-pointer">
             <div className="flex items-center justify-between">
-              <Building2 className="h-6 w-6 text-teal" />
+              <Building2 className="h-6 w-6 text-brand" />
               <ArrowRight className="h-4 w-4 text-muted group-hover:translate-x-1 transition" />
             </div>
             <h3 className="mt-4 font-display text-lg font-semibold text-ink">Manage Businesses</h3>
@@ -107,9 +107,9 @@ export default function AdminDashboardPage() {
         </Link>
 
         <Link href="/users" className="group">
-          <Card className="h-full hover:border-teal transition cursor-pointer">
+          <Card className="h-full hover:border-brand transition cursor-pointer">
             <div className="flex items-center justify-between">
-              <Users className="h-6 w-6 text-copper" />
+              <Users className="h-6 w-6 text-brand" />
               <ArrowRight className="h-4 w-4 text-muted group-hover:translate-x-1 transition" />
             </div>
             <h3 className="mt-4 font-display text-lg font-semibold text-ink">Platform Users</h3>
@@ -118,9 +118,9 @@ export default function AdminDashboardPage() {
         </Link>
 
         <Link href="/system" className="group">
-          <Card className="h-full hover:border-teal transition cursor-pointer">
+          <Card className="h-full hover:border-brand transition cursor-pointer">
             <div className="flex items-center justify-between">
-              <Activity className="h-6 w-6 text-teal" />
+              <Activity className="h-6 w-6 text-brand" />
               <ArrowRight className="h-4 w-4 text-muted group-hover:translate-x-1 transition" />
             </div>
             <h3 className="mt-4 font-display text-lg font-semibold text-ink">System Health</h3>
@@ -129,9 +129,9 @@ export default function AdminDashboardPage() {
         </Link>
 
         <Link href="/audit-logs" className="group">
-          <Card className="h-full hover:border-teal transition cursor-pointer">
+          <Card className="h-full hover:border-brand transition cursor-pointer">
             <div className="flex items-center justify-between">
-              <FileText className="h-6 w-6 text-copper" />
+              <FileText className="h-6 w-6 text-brand" />
               <ArrowRight className="h-4 w-4 text-muted group-hover:translate-x-1 transition" />
             </div>
             <h3 className="mt-4 font-display text-lg font-semibold text-ink">Audit Logs</h3>

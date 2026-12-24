@@ -63,7 +63,7 @@ export function SearchInput({
         autoFocus={autoFocus}
         onChange={(event) => setDraft(event.target.value)}
         placeholder={placeholder}
-        className="h-11 w-full rounded-xl border border-line bg-paper pl-9 pr-9 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-teal"
+        className="h-11 w-full rounded-xl border border-line bg-paper pl-9 pr-9 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand"
       />
       {draft ? (
         <button

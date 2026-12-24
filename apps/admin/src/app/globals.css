@@ -1,27 +1,35 @@
 @import "tailwindcss";
 
+/*
+ * Daljir One brand colours, taken from the official logo
+ * (docs/brand/brand-guidelines.md). Change them only together with the logo.
+ */
 :root {
-  --sand: #f4ede4;
-  --ink: #14221f;
-  --teal: #0f4c46;
-  --teal-dark: #0b3833;
-  --copper: #c45c26;
-  --paper: #fffaf4;
-  --line: #d9cfc3;
-  --muted: #5d6b67;
+  --navy: #000922; /* logo background, dark surfaces */
+  --brand: #0757f8; /* royal blue of the D: primary actions */
+  --brand-dark: #0037c6; /* hover / pressed */
+  --accent: #0183fd; /* sky blue of "One": on navy, or large text only */
+  --cyan: #01b6fb; /* logo rules: decorative lines and highlights */
+  --canvas: #f4f7fc; /* app background */
+  --paper: #ffffff; /* cards */
+  --ink: #0a1433; /* body text */
+  --line: #dce3ef; /* borders */
+  --muted: #56627d; /* secondary text */
 }
 
 @theme inline {
-  --color-sand: var(--sand);
+  --color-navy: var(--navy);
+  --color-brand: var(--brand);
+  --color-brand-dark: var(--brand-dark);
+  --color-accent: var(--accent);
+  --color-cyan: var(--cyan);
+  --color-canvas: var(--canvas);
   --color-ink: var(--ink);
-  --color-teal: var(--teal);
-  --color-teal-dark: var(--teal-dark);
-  --color-copper: var(--copper);
   --color-paper: var(--paper);
   --color-line: var(--line);
   --color-muted: var(--muted);
   --font-sans: var(--font-figtree);
-  --font-display: var(--font-fraunces);
+  --font-display: var(--font-montserrat);
 }
 
 * {
@@ -34,7 +42,7 @@ body {
 }
 
 body {
-  background: var(--sand);
+  background: var(--canvas);
   color: var(--ink);
   font-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
 }
@@ -42,5 +50,7 @@ body {
 h1,
 h2,
 .font-display {
-  font-family: var(--font-fraunces), ui-serif, Georgia, serif;
+  font-family: var(--font-montserrat), var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  font-weight: 600;
 }

@@ -64,7 +64,7 @@ function MetricCard({
   return (
     <Link
       href={href}
-      className="block rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+      className="block rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
     >
       {card}
     </Link>
@@ -161,7 +161,7 @@ export function DashboardPage() {
 
   return (
     <div>
-      <p className="text-sm font-semibold uppercase tracking-[0.2em] text-copper">{td("title")}</p>
+      <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand">{td("title")}</p>
       <h1 className="mt-2 font-display text-4xl">{t("dashboardHeading")}</h1>
       <p className="mt-3 max-w-2xl text-muted">{t("dashboardIntro")}</p>
 

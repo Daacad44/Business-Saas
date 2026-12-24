@@ -19,9 +19,9 @@ export type ChartPatternId = "solid" | "stripes" | "dots" | "hatch" | "dashes";
 const PATTERN_ORDER: ChartPatternId[] = ["solid", "stripes", "dots", "hatch", "dashes"];
 
 const FILL_CLASS: Record<ChartPatternId, string> = {
-  solid: "fill-teal",
-  stripes: "fill-copper",
-  dots: "fill-teal-dark",
+  solid: "fill-brand",
+  stripes: "fill-accent",
+  dots: "fill-brand-dark",
   hatch: "fill-ink",
   dashes: "fill-emerald-800",
 };
@@ -36,12 +36,12 @@ function ChartPatterns({ prefix }: { prefix: string }) {
         patternUnits="userSpaceOnUse"
         patternTransform="rotate(45)"
       >
-        <rect width="6" height="6" className="fill-copper/20" />
-        <line x1="0" y1="0" x2="0" y2="6" className="stroke-copper" strokeWidth="3" />
+        <rect width="6" height="6" className="fill-accent/20" />
+        <line x1="0" y1="0" x2="0" y2="6" className="stroke-accent" strokeWidth="3" />
       </pattern>
       <pattern id={`${prefix}-dots`} width="8" height="8" patternUnits="userSpaceOnUse">
-        <rect width="8" height="8" className="fill-teal-dark/15" />
-        <circle cx="2" cy="2" r="1.5" className="fill-teal-dark" />
+        <rect width="8" height="8" className="fill-brand-dark/15" />
+        <circle cx="2" cy="2" r="1.5" className="fill-brand-dark" />
       </pattern>
       <pattern id={`${prefix}-hatch`} width="8" height="8" patternUnits="userSpaceOnUse">
         <rect width="8" height="8" className="fill-ink/10" />
@@ -134,7 +134,7 @@ export function BarChart({
 
   return (
     <div>
-      <svg role="img" aria-label={ariaLabel} viewBox={`0 0 ${width} ${height}`} className="h-64 w-full text-teal">
+      <svg role="img" aria-label={ariaLabel} viewBox={`0 0 ${width} ${height}`} className="h-64 w-full text-brand">
         <ChartPatterns prefix={uid} />
         <line x1={padX} y1={baseline} x2={width - padX} y2={baseline} className="stroke-line" strokeWidth="1" />
         {data.map((item, index) => {
@@ -237,14 +237,14 @@ export function LineChart({
         <polyline
           points={polyline}
           fill="none"
-          className="stroke-teal"
+          className="stroke-brand"
           strokeWidth="2.5"
           strokeLinejoin="round"
           strokeLinecap="round"
         />
         {points.map((point, index) => (
           <g key={point.item.id}>
-            <circle cx={point.x} cy={point.y} r="4" className="fill-teal" />
+            <circle cx={point.x} cy={point.y} r="4" className="fill-brand" />
             <circle cx={point.x} cy={point.y} r="2" className="fill-paper" />
             {index % labelEvery === 0 ? (
               <text x={point.x} y={height - 28} textAnchor="middle" className="fill-muted text-[10px]">

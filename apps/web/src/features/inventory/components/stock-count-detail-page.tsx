@@ -197,7 +197,7 @@ export function StockCountDetailPage({ id }: { id: string }) {
 
   return (
     <div>
-      <Link href="/inventory/stock-counts" className="text-sm text-teal hover:underline">
+      <Link href="/inventory/stock-counts" className="text-sm text-brand hover:underline">
         {t("back")}
       </Link>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-4">

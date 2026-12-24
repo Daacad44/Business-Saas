@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import { Figtree, Fraunces } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Figtree, Montserrat } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 import { Providers } from "@/components/providers";
@@ -10,14 +10,33 @@ const figtree = Figtree({
   variable: "--font-figtree",
 });
 
-const fraunces = Fraunces({
+/** Headings and the wordmark: the geometric sans of the Daljir One logo. */
+const montserrat = Montserrat({
   subsets: ["latin"],
-  variable: "--font-fraunces",
+  variable: "--font-montserrat",
 });
 
 export const metadata: Metadata = {
-  title: "Daljir One",
-  description: "Multi-tenant inventory, POS, and credit management by Daljir Technology.",
+  metadataBase: new URL(process.env.WEB_ORIGIN ?? "https://daljirone.com"),
+  title: { default: "Daljir One", template: "%s · Daljir One" },
+  description:
+    "One Platform. Every Business. Inventory, point of sale, purchasing and credit for every business, by Daljir Technology.",
+  applicationName: "Daljir One",
+  openGraph: {
+    type: "website",
+    siteName: "Daljir One",
+    title: "Daljir One",
+    description:
+      "One Platform. Every Business. Inventory, point of sale, purchasing and credit for every business, by Daljir Technology.",
+    images: [
+      { url: "/brand/og-image.png", width: 1200, height: 630, alt: "Daljir One — One Platform. Every Business." },
+    ],
+  },
+  twitter: { card: "summary_large_image", images: ["/brand/og-image.png"] },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#000922",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -25,7 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const messages = await getMessages();
 
   return (
-    <html lang={locale} className={`${figtree.variable} ${fraunces.variable} h-full antialiased`}>
+    <html lang={locale} className={`${figtree.variable} ${montserrat.variable} h-full antialiased`}>
       <body className="min-h-full">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Providers>{children}</Providers>
