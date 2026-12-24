@@ -4,7 +4,7 @@
 |---|---|---|---|
 | `daljirone.com` | web | 3000 | The product: landing page, sign-up, workspace |
 | `www.daljirone.com` | web | 3000 | Redirect to `daljirone.com` |
-| `admin.daljirone.com` | admin | 3001 | Platform administration (Super Admins only) |
+| `admin.daljirone.com` | admin | 3000 | Platform administration (Super Admins only) |
 | `api.daljirone.com` | api | 4000 | `/health`, `/ready`, webhooks from message providers |
 
 Settings: `deploy/production.env.example`.

@@ -38,5 +38,9 @@ WORKDIR /app/apps/api
 
 EXPOSE 4000
 
+# Lets Coolify (and Docker) tell a running app from a broken one.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1:4000/health || exit 1
+
 # Applies pending migrations, then starts the API (see docker-entrypoint.sh).
 CMD ["sh", "docker-entrypoint.sh"]
