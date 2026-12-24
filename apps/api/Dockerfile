@@ -38,4 +38,5 @@ WORKDIR /app/apps/api
 
 EXPOSE 4000
 
-CMD ["node", "--import", "tsx", "dist/server.js"]
+# Applies pending migrations, then starts the API (see docker-entrypoint.sh).
+CMD ["sh", "docker-entrypoint.sh"]
