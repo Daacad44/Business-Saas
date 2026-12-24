@@ -12,7 +12,7 @@ secrets used only for this one-shot command).
 From the monorepo root:
 
 ```bash
-export ADMIN_BOOTSTRAP_EMAIL="operator@example.com"
+export ADMIN_BOOTSTRAP_EMAIL="admin@daljirone.com"
 export ADMIN_BOOTSTRAP_PASSWORD="set-in-shell"
 pnpm admin:bootstrap
 ```
@@ -23,19 +23,30 @@ Equivalent from the API package:
 pnpm --filter @daljir/api admin:bootstrap
 ```
 
-Inside the API container (Coolify image `WORKDIR` is `/app/apps/api`), after
-`ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD` are set as runtime
-secrets:
+### Production (Coolify)
+
+The production platform admin is **admin@daljirone.com**; it signs in at
+https://admin.daljirone.com.
+
+The API image has no `pnpm`, so run the compiled script directly. In Coolify,
+open the API service → **Terminal** (the working directory is `/app/apps/api`)
+and run, typing the password yourself:
 
 ```bash
-pnpm admin:bootstrap
-```
-
-Then unset the password from the shell:
-
-```bash
+export ADMIN_BOOTSTRAP_EMAIL="admin@daljirone.com"
+read -rs ADMIN_BOOTSTRAP_PASSWORD && export ADMIN_BOOTSTRAP_PASSWORD
+node --import tsx dist/scripts/bootstrap-admin.js
 unset ADMIN_BOOTSTRAP_PASSWORD
 ```
+
+`read -rs` keeps the password out of the screen and the shell history. Do not
+add these two variables to the service's environment: they would stay there,
+and every run of the command resets the password to that value.
+
+Expected output: `Platform admin created: email=admin@daljirone.com
+platformRole=SUPER_ADMIN status=ACTIVE` (or `updated` when the account already
+exists). Running it again with a new password is also how the admin password
+is reset.
 
 ## Environment variables
 
@@ -48,7 +59,7 @@ If either variable is missing or empty, the command exits non-zero with a clear
 message and writes nothing.
 
 If validation fails, the command prints the exact Zod issue (for example
-`password: String must contain at least 10 character(s)`), exits non-zero, and
+`password: Too small: expected string to have >=10 characters`), exits non-zero, and
 does not create or update a user. Do not loosen the registration password
 policy to make a chosen password pass.
 
