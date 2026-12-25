@@ -20,6 +20,7 @@ import {
 import { toDecimal, ZERO } from "../helpers.js";
 import { nextSequenceNumber } from "../numbering.js";
 import { money } from "../serialize.js";
+import { assertBranchAccess } from "../../../lib/access-scope.js";
 
 /**
  * The one place a sale is written: back office, POS checkout, offline sync
@@ -239,6 +240,8 @@ export async function recordSale(tx: Prisma.TransactionClient, actor: SaleActor,
   });
   if (!warehouse) throw notFound("Warehouse not found");
   if (warehouse.status !== "ACTIVE") throw conflict("This warehouse is archived and cannot record sales");
+  // An employee assigned to some branches sells only there.
+  assertBranchAccess(branch.id);
 
   let customer: { id: string; fullName: string } | null = null;
   if (input.customerId) {

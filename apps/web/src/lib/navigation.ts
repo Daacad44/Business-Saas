@@ -102,6 +102,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     key: "employees",
     items: [
+      { href: "/employees", key: "employeeDirectory", permission: "employees.read" },
+      { href: "/activity", key: "activityLog", permission: "audit.read" },
       { href: "/settings/team", key: "team", permission: "users.manage" },
       { href: "/settings/roles", key: "roles", permission: "users.manage" },
     ],
@@ -115,6 +117,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { href: "/reports/receivables", key: "reportReceivables", permission: "reports.read", module: "reports" },
       { href: "/reports/purchases", key: "reportPurchases", permission: "reports.read", module: "reports" },
       { href: "/reports/payables", key: "reportPayables", permission: "reports.read", module: "reports" },
+      { href: "/reports/branches", key: "reportBranches", permission: "reports.read", module: "reports" },
+      { href: "/reports/employees", key: "reportEmployees", permission: "reports.read", module: "reports" },
     ],
   },
   {

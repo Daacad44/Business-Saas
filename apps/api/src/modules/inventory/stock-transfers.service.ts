@@ -14,6 +14,7 @@ import {
   lockStockLines,
 } from "./stock.service.js";
 import { movementTracking } from "./tracking.js";
+import { assertWarehouseAccess } from "../../lib/access-scope.js";
 
 function assertTenant(req: Request) {
   if (!req.tenant || !req.auth) {
@@ -99,6 +100,8 @@ export async function createTransfer(req: Request, res: Response) {
   if (!fromWarehouse) {
     throw notFound("Source warehouse not found");
   }
+  // Stock leaves a warehouse only at the hands of someone who works there.
+  assertWarehouseAccess(fromWarehouse.id);
   if (!toWarehouse) {
     throw notFound("Destination warehouse not found");
   }

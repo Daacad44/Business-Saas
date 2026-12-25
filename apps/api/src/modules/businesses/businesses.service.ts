@@ -1,3 +1,4 @@
+import { addEmployeeRecord } from "../employees/index.js";
 import { createBusinessSchema, updateBusinessSchema, updateBusinessSettingsSchema } from "@daljir/validation";
 import { MODULE_KEYS } from "@daljir/types";
 import type { Prisma } from "@prisma/client";
@@ -58,13 +59,14 @@ export async function createBusiness(req: Request, res: Response) {
         where: { businessId_slug: { businessId: business.id, slug: "owner" } },
       });
 
-      await tx.membership.create({
+      const membership = await tx.membership.create({
         data: {
           businessId: business.id,
           userId: req.auth!.userId,
           roleId: ownerRole.id,
         },
       });
+      await addEmployeeRecord(tx, membership);
 
       const branch = await tx.branch.create({
         data: {

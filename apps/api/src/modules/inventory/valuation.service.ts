@@ -41,9 +41,14 @@ export type StockValuationResult = {
 export async function computeStockValuation(params: {
   businessId: string;
   warehouseId?: string;
+  /** Limits the valuation to these warehouses (an employee's assignments). */
+  warehouseIds?: string[];
 }): Promise<StockValuationResult> {
-  const { businessId, warehouseId } = params;
-  const scope = { businessId, ...(warehouseId ? { warehouseId } : {}) };
+  const { businessId, warehouseId, warehouseIds } = params;
+  const scope = {
+    businessId,
+    ...(warehouseId ? { warehouseId } : warehouseIds ? { warehouseId: { in: warehouseIds } } : {}),
+  };
 
   const [levels, layers] = await Promise.all([
     prisma.stockLevel.findMany({

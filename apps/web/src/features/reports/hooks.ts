@@ -25,6 +25,8 @@ export const reportKeys = {
   expenses: (params: unknown) => ["reports", "expenses", params] as const,
   payables: (params: unknown) => ["reports", "payables", params] as const,
   warehouses: ["reports", "warehouses"] as const,
+  branches: (params: unknown) => ["reports", "branches", params] as const,
+  employees: (params: unknown) => ["reports", "employees", params] as const,
 };
 
 export function useDashboard() {
@@ -205,4 +207,22 @@ export function useReportWarehouses() {
 
 export function rangeQueryEnabled(range: DateRangeState): boolean {
   return isDateRangeValid(range);
+}
+
+export function useBranchComparison(params: reportsApi.DateRangeParams, enabled: boolean) {
+  return useQuery({
+    queryKey: reportKeys.branches(params),
+    queryFn: () => reportsApi.getBranchComparison(params),
+    enabled,
+    placeholderData: (previous) => previous,
+  });
+}
+
+export function useEmployeePerformance(params: reportsApi.DateRangeParams, enabled: boolean) {
+  return useQuery({
+    queryKey: reportKeys.employees(params),
+    queryFn: () => reportsApi.getEmployeePerformance(params),
+    enabled,
+    placeholderData: (previous) => previous,
+  });
 }

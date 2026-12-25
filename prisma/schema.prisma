@@ -24,6 +24,13 @@ enum MembershipStatus {
   DISABLED
 }
 
+enum EmploymentStatus {
+  ACTIVE
+  ON_LEAVE
+  SUSPENDED
+  TERMINATED
+}
+
 enum InvitationStatus {
   PENDING
   ACCEPTED
@@ -517,6 +524,8 @@ model Business {
   idempotencyKeys IdempotencyKey[]
   preferredBy     UserPreference[]
   memberships     Membership[]
+  employees           Employee[]
+  employeeAssignments EmployeeAssignment[]
   invitations     Invitation[]
   roles           Role[]
   branches        Branch[]
@@ -685,10 +694,56 @@ model Membership {
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   role     Role     @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  employee Employee?
 
   @@unique([businessId, userId])
   @@index([userId])
   @@map("tenant_memberships")
+}
+
+/// The HR side of a membership: profile, employment status and where the person works.
+model Employee {
+  id               String           @id @default(uuid(7)) @db.Uuid
+  businessId       String           @map("tenant_id") @db.Uuid
+  membershipId     String           @unique @map("membership_id") @db.Uuid
+  employeeCode     String           @map("employee_code")
+  jobTitle         String?          @map("job_title")
+  department       String?
+  phone            String?
+  hireDate         DateTime?        @map("hire_date") @db.Date
+  employmentStatus EmploymentStatus @default(ACTIVE) @map("employment_status")
+  endedAt          DateTime?        @map("ended_at")
+  notes            String?
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+
+  business    Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  membership  Membership           @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  assignments EmployeeAssignment[]
+
+  @@unique([businessId, employeeCode])
+  @@index([businessId])
+  @@map("employees")
+}
+
+/// A branch or a warehouse an employee works in. An employee with none works everywhere.
+model EmployeeAssignment {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  businessId  String   @map("tenant_id") @db.Uuid
+  employeeId  String   @map("employee_id") @db.Uuid
+  branchId    String?  @map("branch_id") @db.Uuid
+  warehouseId String?  @map("warehouse_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  business  Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  employee  Employee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  branch    Branch?    @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  warehouse Warehouse? @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, branchId])
+  @@unique([employeeId, warehouseId])
+  @@index([businessId])
+  @@map("employee_assignments")
 }
 
 model Invitation {
@@ -729,6 +784,7 @@ model Branch {
   expenses     Expense[]
   posTerminals PosTerminal[]
   salesOrders  SalesOrder[]
+  employeeAssignments EmployeeAssignment[]
 
   @@unique([businessId, code])
   @@index([businessId])
@@ -766,6 +822,7 @@ model Warehouse {
   posTerminals       PosTerminal[]
   salesOrders        SalesOrder[]
   purchaseRequests   PurchaseRequest[]
+  employeeAssignments EmployeeAssignment[]
 
   @@unique([businessId, code])
   @@index([businessId])

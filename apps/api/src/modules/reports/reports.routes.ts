@@ -1,7 +1,10 @@
 import { Router } from "express";
 import { asyncHandler } from "../../lib/async.js";
 import { requireAuth } from "../../middleware/auth.js";
+import { requireUnscoped } from "../../lib/access-scope.js";
 import { requirePermission, requireTenant } from "../../middleware/tenant.js";
+import { getBranchComparison, getEmployeePerformance } from "./analytics.service.js";
+import { recordExport } from "./exports.service.js";
 import { getDashboard } from "./dashboard.service.js";
 import {
   getExpiringBatches,
@@ -26,6 +29,8 @@ import {
 export const reportsRouter = Router();
 
 const guard = [requireAuth, requireTenant, requirePermission("reports.read")] as const;
+/** Business-wide figures: not for members limited to some branches. */
+const wholeBusiness = [...guard, requireUnscoped] as const;
 
 reportsRouter.get("/dashboard", ...guard, asyncHandler(getDashboard));
 
@@ -45,10 +50,20 @@ reportsRouter.get("/inventory/slow-moving", ...guard, asyncHandler(getSlowMoving
 reportsRouter.get("/profit", ...guard, asyncHandler(getProfitReport));
 reportsRouter.get("/profit/by-product", ...guard, asyncHandler(getProfitByProduct));
 
-reportsRouter.get("/receivables/aging", ...guard, asyncHandler(getReceivablesAging));
-reportsRouter.get("/receivables/collections", ...guard, asyncHandler(getCollectionsSummary));
+reportsRouter.get("/receivables/aging", ...wholeBusiness, asyncHandler(getReceivablesAging));
+reportsRouter.get("/receivables/collections", ...wholeBusiness, asyncHandler(getCollectionsSummary));
 
-reportsRouter.get("/purchases", ...guard, asyncHandler(getPurchasesReport));
-reportsRouter.get("/expenses", ...guard, asyncHandler(getExpensesReport));
+reportsRouter.get("/purchases", ...wholeBusiness, asyncHandler(getPurchasesReport));
+reportsRouter.get("/expenses", ...wholeBusiness, asyncHandler(getExpensesReport));
 
-reportsRouter.get("/payables", ...guard, asyncHandler(getPayablesReport));
+reportsRouter.get("/payables", ...wholeBusiness, asyncHandler(getPayablesReport));
+
+reportsRouter.get("/branches", ...guard, asyncHandler(getBranchComparison));
+reportsRouter.get("/employees", ...guard, asyncHandler(getEmployeePerformance));
+reportsRouter.post(
+  "/exports",
+  requireAuth,
+  requireTenant,
+  requirePermission("reports.export"),
+  asyncHandler(recordExport),
+);

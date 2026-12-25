@@ -1,5 +1,6 @@
 import { reportProfitByProductQuerySchema, reportProfitQuerySchema } from "@daljir/validation";
 import type { Request, Response } from "express";
+import { reportBranches } from "../../lib/access-scope.js";
 import { sendData } from "../../lib/response.js";
 import { resolveBusinessTimezone } from "../customers/timezone.js";
 import { moneyStr, percentStr, qtyStr, subtractMoney, sumMoney } from "./lib/decimal.js";
@@ -21,6 +22,7 @@ export async function getProfitReport(req: Request, res: Response) {
     businessId: tenant.businessId,
     start,
     end,
+    branchIds: reportBranches(req),
     groupBy: query.groupBy,
     timeZone,
   });
@@ -56,9 +58,10 @@ export async function getProfitByProduct(req: Request, res: Response) {
   const { start, end } = resolveRange(query.startDate, query.endDate, DEFAULT_RANGE_DAYS);
   const { skip, take } = paginate(query.page, query.limit);
 
+  const branchIds = reportBranches(req);
   const [rows, total] = await Promise.all([
-    profitByProductRows({ businessId: tenant.businessId, start, end, skip, take }),
-    profitByProductCount({ businessId: tenant.businessId, start, end }),
+    profitByProductRows({ businessId: tenant.businessId, start, end, branchIds, skip, take }),
+    profitByProductCount({ businessId: tenant.businessId, start, end, branchIds }),
   ]);
 
   return sendData(

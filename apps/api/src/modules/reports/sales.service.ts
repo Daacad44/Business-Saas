@@ -4,6 +4,7 @@ import {
   reportTopProductsQuerySchema,
 } from "@daljir/validation";
 import type { Request, Response } from "express";
+import { reportBranches } from "../../lib/access-scope.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { resolveBusinessTimezone } from "../customers/timezone.js";
@@ -16,16 +17,26 @@ import { parseReportQuery } from "./lib/validate.js";
 
 const DEFAULT_RANGE_DAYS = 30;
 
+/** A sale filter for the branches a report may cover; nothing when unrestricted. */
+function inBranches(branchIds: string[] | undefined) {
+  return branchIds ? { branchId: { in: branchIds } } : {};
+}
+
+function withScope<T>(branchIds: string[] | undefined, build: (ids: string[]) => T): T | Record<string, never> {
+  return branchIds ? build(branchIds) : {};
+}
+
 export async function getSalesReport(req: Request, res: Response) {
   const { tenant } = assertTenant(req);
   const query = parseReportQuery(reportSalesQuerySchema, req.query);
   const { start, end } = resolveRange(query.startDate, query.endDate, DEFAULT_RANGE_DAYS);
+  const branchIds = reportBranches(req, query.branchId);
 
   const where = {
     businessId: tenant.businessId,
     status: "COMPLETED" as const,
     soldAt: { gte: start, lt: end },
-    ...(query.branchId ? { branchId: query.branchId } : {}),
+    ...(branchIds ? { branchId: { in: branchIds } } : {}),
     ...(query.customerId ? { customerId: query.customerId } : {}),
   };
 
@@ -43,7 +54,7 @@ export async function getSalesReport(req: Request, res: Response) {
         status: "COMPLETED",
         returnedAt: { gte: start, lt: end },
         sale: {
-          ...(query.branchId ? { branchId: query.branchId } : {}),
+          ...(branchIds ? { branchId: { in: branchIds } } : {}),
           ...(query.customerId ? { customerId: query.customerId } : {}),
         },
       },
@@ -55,7 +66,7 @@ export async function getSalesReport(req: Request, res: Response) {
       end,
       groupBy: query.groupBy,
       timeZone,
-      branchId: query.branchId,
+      branchIds,
       customerId: query.customerId,
     }),
   ]);
@@ -91,6 +102,7 @@ export async function getSalesByBranch(req: Request, res: Response) {
     businessId: tenant.businessId,
     status: "COMPLETED" as const,
     soldAt: { gte: start, lt: end },
+    ...inBranches(reportBranches(req)),
   };
 
   const [grouped, distinctBranches] = await Promise.all([
@@ -136,6 +148,7 @@ export async function getSalesByCustomer(req: Request, res: Response) {
     businessId: tenant.businessId,
     status: "COMPLETED" as const,
     soldAt: { gte: start, lt: end },
+    ...inBranches(reportBranches(req)),
   };
 
   const [grouped, distinctCustomers] = await Promise.all([
@@ -180,7 +193,12 @@ export async function getSalesByProduct(req: Request, res: Response) {
 
   const where = {
     businessId: tenant.businessId,
-    sale: { businessId: tenant.businessId, status: "COMPLETED" as const, soldAt: { gte: start, lt: end } },
+    sale: {
+      businessId: tenant.businessId,
+      status: "COMPLETED" as const,
+      soldAt: { gte: start, lt: end },
+      ...inBranches(reportBranches(req)),
+    },
   };
 
   const [grouped, distinctProducts] = await Promise.all([
@@ -224,7 +242,12 @@ export async function getTopProducts(req: Request, res: Response) {
 
   const where = {
     businessId: tenant.businessId,
-    sale: { businessId: tenant.businessId, status: "COMPLETED" as const, soldAt: { gte: start, lt: end } },
+    sale: {
+      businessId: tenant.businessId,
+      status: "COMPLETED" as const,
+      soldAt: { gte: start, lt: end },
+      ...inBranches(reportBranches(req)),
+    },
   };
 
   const grouped =
@@ -270,7 +293,13 @@ export async function getSalesByPaymentMethod(req: Request, res: Response) {
   const grouped = await prisma.payment.groupBy({
     by: ["method"],
     // Money taken in; refunds handed back on returns are not sales.
-    where: { businessId: tenant.businessId, status: "COMPLETED", kind: "RECEIPT", paidAt: { gte: start, lt: end } },
+    where: {
+      businessId: tenant.businessId,
+      status: "COMPLETED",
+      kind: "RECEIPT",
+      paidAt: { gte: start, lt: end },
+      ...withScope(reportBranches(req), (branchIds) => ({ invoice: { sale: { branchId: { in: branchIds } } } })),
+    },
     _sum: { amount: true },
     _count: true,
     orderBy: { _sum: { amount: "desc" } },

@@ -8,6 +8,7 @@ import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { paginationParams, serializeAdjustmentItem } from "./mappers.js";
 import { applyStockMovement, assertStockItemsInBusiness, lockStockLines } from "./stock.service.js";
+import { assertWarehouseAccess } from "../../lib/access-scope.js";
 
 function assertTenant(req: Request) {
   if (!req.tenant || !req.auth) {
@@ -80,6 +81,7 @@ export async function createAdjustment(req: Request, res: Response) {
   if (!warehouse) {
     throw notFound("Warehouse not found");
   }
+  assertWarehouseAccess(warehouse.id);
 
   const adjustment = await prisma.$transaction(async (tx) => {
     await assertStockItemsInBusiness(tx, tenant.businessId, input.items);

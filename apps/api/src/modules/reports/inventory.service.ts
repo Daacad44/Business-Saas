@@ -15,6 +15,12 @@ import { paginate, paginationMeta } from "./lib/pagination.js";
 import { lowStockCount, lowStockRows } from "./lib/raw.js";
 import { assertTenant } from "./lib/tenant.js";
 import { parseReportQuery } from "./lib/validate.js";
+import { reportWarehouses } from "../../lib/access-scope.js";
+
+/** A filter for the warehouses a report may cover; nothing when unrestricted. */
+function inWarehouses(warehouseIds: string[] | undefined) {
+  return warehouseIds ? { warehouseId: { in: warehouseIds } } : {};
+}
 
 const DEFAULT_MOVEMENT_RANGE_DAYS = 30;
 
@@ -33,7 +39,7 @@ export async function getInventoryValuation(req: Request, res: Response) {
 
   const { totalValue, totalQuantity, byWarehouse } = await computeStockValuation({
     businessId: tenant.businessId,
-    warehouseId: query.warehouseId,
+    warehouseIds: reportWarehouses(req, query.warehouseId),
   });
   const paged = byWarehouse.slice((query.page - 1) * query.limit, (query.page - 1) * query.limit + query.limit);
 
@@ -64,7 +70,7 @@ export async function getStockMovementSummary(req: Request, res: Response) {
     where: {
       businessId: tenant.businessId,
       createdAt: { gte: start, lt: end },
-      ...(query.warehouseId ? { warehouseId: query.warehouseId } : {}),
+      ...inWarehouses(reportWarehouses(req, query.warehouseId)),
     },
     _sum: { quantity: true },
     _count: true,
@@ -84,10 +90,11 @@ export async function getLowStock(req: Request, res: Response) {
   const { tenant } = assertTenant(req);
   const query = parseReportQuery(reportLowStockQuerySchema, req.query);
   const { skip, take } = paginate(query.page, query.limit);
+  const warehouseIds = reportWarehouses(req, query.warehouseId);
 
   const [rows, total] = await Promise.all([
-    lowStockRows({ businessId: tenant.businessId, warehouseId: query.warehouseId, skip, take }),
-    lowStockCount({ businessId: tenant.businessId, warehouseId: query.warehouseId }),
+    lowStockRows({ businessId: tenant.businessId, warehouseIds, skip, take }),
+    lowStockCount({ businessId: tenant.businessId, warehouseIds }),
   ]);
 
   return sendData(
@@ -120,7 +127,7 @@ export async function getExpiringBatches(req: Request, res: Response) {
     businessId: tenant.businessId,
     quantity: { gt: 0 },
     expiryDate: { not: null, lte: horizon },
-    ...(query.warehouseId ? { warehouseId: query.warehouseId } : {}),
+    ...inWarehouses(reportWarehouses(req, query.warehouseId)),
   };
 
   const [batches, total] = await Promise.all([
@@ -167,7 +174,7 @@ export async function getSlowMovingStock(req: Request, res: Response) {
     where: {
       businessId: tenant.businessId,
       quantity: { gt: 0 },
-      ...(query.warehouseId ? { warehouseId: query.warehouseId } : {}),
+      ...inWarehouses(reportWarehouses(req, query.warehouseId)),
     },
     include: {
       product: { select: { id: true, name: true, sku: true } },

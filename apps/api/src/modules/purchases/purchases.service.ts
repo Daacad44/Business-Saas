@@ -13,6 +13,7 @@ import { nextSequenceNumber } from "./numbering.js";
 import { parsePagination, paginationMeta } from "./pagination.js";
 import { serializePurchase, serializePurchaseItem } from "./serialize.js";
 import { assertProductInBusiness, assertSupplierInBusiness, assertWarehouseInBusiness } from "./validators.js";
+import { assertWarehouseAccess } from "../../lib/access-scope.js";
 
 function assertTenant(req: Request) {
   if (!req.tenant || !req.auth) {
@@ -107,6 +108,7 @@ export async function createPurchase(req: Request, res: Response) {
   const result = await prisma.$transaction(async (tx) => {
     await assertSupplierInBusiness(tx, tenant.businessId, input.supplierId);
     await assertWarehouseInBusiness(tx, tenant.businessId, input.warehouseId);
+    assertWarehouseAccess(input.warehouseId);
 
     let linkedOrder = null;
     if (input.purchaseOrderId) {

@@ -1,4 +1,4 @@
-import type { PaymentMethod } from "@daljir/types";
+import type { BranchComparison, EmployeePerformance, PaymentMethod } from "@daljir/types";
 import { ApiError, api, buildQuery } from "@/lib/api";
 import { REPORT_DEFAULT_LIMIT } from "./lib/constants";
 import type {
@@ -89,6 +89,14 @@ export function getSalesByBranch(params: DateRangeParams & PageParams) {
     data: res.data,
     meta: pageMeta(res.meta, params.limit),
   }));
+}
+
+export function getBranchComparison(params: DateRangeParams) {
+  return reportsRequest<BranchComparison>(`/reports/branches${buildQuery(params)}`).then((res) => res.data);
+}
+
+export function getEmployeePerformance(params: DateRangeParams) {
+  return reportsRequest<EmployeePerformance>(`/reports/employees${buildQuery(params)}`).then((res) => res.data);
 }
 
 export function getSalesByCustomer(params: DateRangeParams & PageParams) {

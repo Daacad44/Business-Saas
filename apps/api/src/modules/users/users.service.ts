@@ -118,6 +118,13 @@ export async function updateUser(req: Request, res: Response) {
     }
   }
 
+  if (input.status && input.status !== membership.status) {
+    // Keep the employee record in step: disabling access suspends the employee.
+    await prisma.employee.updateMany({
+      where: { membershipId: membership.id },
+      data: { employmentStatus: input.status === "ACTIVE" ? "ACTIVE" : "SUSPENDED", endedAt: null },
+    });
+  }
   const updated = await prisma.membership.update({
     where: { id: membership.id },
     data: {
