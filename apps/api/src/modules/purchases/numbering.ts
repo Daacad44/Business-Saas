@@ -28,7 +28,7 @@ import type { Prisma } from "@prisma/client";
  */
 export async function nextSequenceNumber(
   tx: Prisma.TransactionClient,
-  args: { businessId: string; entity: "PO" | "PUR" | "PRET"; count: () => Promise<number> },
+  args: { businessId: string; entity: "PO" | "PUR" | "PRET" | "PRQ"; count: () => Promise<number> },
 ): Promise<string> {
   const lockKey = `seq:${args.entity}:${args.businessId}`;
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;

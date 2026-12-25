@@ -13,6 +13,7 @@ import { NumberField, SelectField, TextareaField, TextField } from "@/components
 import { useToast } from "@/components/ui/toast";
 import { applyFieldErrors, userFacingError, withBlankAsUndefined } from "@/lib/form-resolver";
 import { useCreateCustomer, useUpdateCustomer } from "@/features/customers/hooks";
+import { useCustomerGroups } from "@/features/crm/hooks";
 
 interface CustomerFormValues {
   type: "INDIVIDUAL" | "BUSINESS";
@@ -23,6 +24,7 @@ interface CustomerFormValues {
   creditLimit: number;
   notes: string;
   status: "ACTIVE" | "ARCHIVED";
+  groupId: string;
 }
 
 function defaultsFor(customer: CustomerSummary | null): CustomerFormValues {
@@ -35,6 +37,7 @@ function defaultsFor(customer: CustomerSummary | null): CustomerFormValues {
     creditLimit: customer ? Number(customer.creditLimit) : 0,
     notes: "",
     status: customer?.status ?? "ACTIVE",
+    groupId: customer?.groupId ?? "",
   };
 }
 
@@ -53,6 +56,7 @@ export function CustomerFormModal({
   const createCustomer = useCreateCustomer();
   const updateCustomer = useUpdateCustomer();
   const isEdit = Boolean(customer);
+  const groups = useCustomerGroups();
   const pending = createCustomer.isPending || updateCustomer.isPending;
 
   const form = useForm<CustomerFormValues>({
@@ -80,6 +84,7 @@ export function CustomerFormModal({
       address: values.address || undefined,
       creditLimit: values.creditLimit,
       notes: values.notes || undefined,
+      groupId: values.groupId || undefined,
     };
     try {
       if (isEdit && customer) {
@@ -92,6 +97,7 @@ export function CustomerFormModal({
             address: values.address || null,
             notes: values.notes || undefined,
             status: values.status,
+            groupId: values.groupId || null,
           },
         });
         toast({ title: t("updated"), variant: "success" });
@@ -151,6 +157,14 @@ export function CustomerFormModal({
           error={form.formState.errors.email?.message}
         />
         <TextField label={t("address")} wrapperClassName="sm:col-span-2" {...form.register("address")} />
+        <SelectField label={t("group")} {...form.register("groupId")}>
+          <option value="">{t("noGroup")}</option>
+          {(groups.data ?? []).map((group) => (
+            <option key={group.id} value={group.id}>
+              {group.name}
+            </option>
+          ))}
+        </SelectField>
         {isEdit ? (
           <SelectField label={t("status")} {...form.register("status")}>
             <option value="ACTIVE">{t("statusActive")}</option>

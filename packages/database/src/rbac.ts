@@ -39,6 +39,11 @@ export const PERMISSION_CATALOG: Array<{
     family: "pos",
     description: "Give discounts above the business's discount limit",
   },
+  {
+    key: "purchases.approve",
+    family: "purchases",
+    description: "Approve purchase requests and supplier invoices that do not match",
+  },
 ];
 
 const ALL_KEYS = PERMISSION_CATALOG.map((item) => item.key);
@@ -86,6 +91,7 @@ export const SYSTEM_ROLE_TEMPLATES: Array<{
       "users.invite",
       "pos.manage",
       "pos.discount_override",
+      "purchases.approve",
     ],
   },
   {
@@ -98,6 +104,7 @@ export const SYSTEM_ROLE_TEMPLATES: Array<{
       "debts.read",
       "debts.collect",
       "purchases.read",
+      "purchases.approve",
       "reports.read",
       "expenses.create",
       "expenses.read",

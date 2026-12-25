@@ -15,11 +15,13 @@ import { userFacingError } from "@/lib/form-resolver";
 import { useHasPermission } from "@/lib/permissions";
 import { useCustomers } from "@/features/customers/hooks";
 import { useListState } from "@/features/inventory/lib/list-state";
+import { useCustomerGroups } from "@/features/crm/hooks";
 import { CustomerFormModal } from "./customer-form-modal";
 
 interface Filters {
   type: string;
   status: string;
+  groupId: string;
   [key: string]: string;
 }
 
@@ -30,7 +32,7 @@ export function CustomersPage() {
   const canUpdate = useHasPermission("customers.update");
 
   const { state, setPage, setPageSize, setSearch, setFilter, toggleSort } = useListState<Filters>(
-    { type: "", status: "" },
+    { type: "", status: "", groupId: "" },
     "createdAt",
   );
 
@@ -40,10 +42,12 @@ export function CustomersPage() {
     search: state.search || undefined,
     type: state.filters.type || undefined,
     status: state.filters.status || undefined,
+    groupId: state.filters.groupId || undefined,
     sortBy: state.sortBy,
     sortOrder: state.sortDirection,
   });
 
+  const groups = useCustomerGroups();
   const [formOpen, setFormOpen] = React.useState(false);
   const [editingCustomer, setEditingCustomer] = React.useState<CustomerSummary | null>(null);
 
@@ -134,6 +138,19 @@ export function CustomersPage() {
           <option value="">{t("allStatuses")}</option>
           <option value="ACTIVE">{t("statusActive")}</option>
           <option value="ARCHIVED">{t("statusArchived")}</option>
+        </SelectField>
+        <SelectField
+          label={t("group")}
+          wrapperClassName="w-44"
+          value={state.filters.groupId}
+          onChange={(event) => setFilter("groupId", event.target.value)}
+        >
+          <option value="">{t("allGroups")}</option>
+          {(groups.data ?? []).map((group) => (
+            <option key={group.id} value={group.id}>
+              {group.name}
+            </option>
+          ))}
         </SelectField>
       </div>
 

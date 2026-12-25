@@ -275,6 +275,30 @@ enum PurchaseReturnStatus {
   CANCELLED
 }
 
+/// DRAFT -> SUBMITTED -> APPROVED -> CONVERTED (into a purchase order);
+/// SUBMITTED -> REJECTED; DRAFT, SUBMITTED or APPROVED -> CANCELLED.
+enum PurchaseRequestStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  CONVERTED
+  CANCELLED
+}
+
+/// MATCHED: billed = received (= ordered cost). VARIANCE: they differ and wait
+/// for approval. APPROVED: a manager accepted the difference.
+enum SupplierInvoiceStatus {
+  MATCHED
+  VARIANCE
+  APPROVED
+}
+
+enum CustomerGroupStatus {
+  ACTIVE
+  ARCHIVED
+}
+
 enum AutomationTriggerType {
   INVOICE_DUE_SOON
   INVOICE_DUE_TODAY
@@ -392,6 +416,10 @@ model User {
   salesOrdersCreated       SalesOrder[]      @relation("SalesOrderCreatedBy")
   posTransactions          PosTransaction[]  @relation("PosTransactionCashier")
   posTransactionsResolved  PosTransaction[]  @relation("PosTransactionResolvedBy")
+  purchaseRequestsMade     PurchaseRequest[] @relation("PurchaseRequestRequestedBy")
+  purchaseRequestsDecided  PurchaseRequest[] @relation("PurchaseRequestDecidedBy")
+  supplierInvoicesRecorded SupplierInvoice[] @relation("SupplierInvoiceRecordedBy")
+  supplierInvoicesApproved SupplierInvoice[] @relation("SupplierInvoiceApprovedBy")
 
   @@map("users")
 }
@@ -492,14 +520,18 @@ model Business {
   salesOrderItems    SalesOrderItem[]
   posTransactions    PosTransaction[]
 
-  suppliers           Supplier[]
-  purchaseOrders      PurchaseOrder[]
-  purchaseOrderItems  PurchaseOrderItem[]
-  purchases           Purchase[]
-  purchaseItems       PurchaseItem[]
-  supplierPayments    SupplierPayment[]
-  purchaseReturns     PurchaseReturn[]
-  purchaseReturnItems PurchaseReturnItem[]
+  suppliers            Supplier[]
+  purchaseOrders       PurchaseOrder[]
+  purchaseOrderItems   PurchaseOrderItem[]
+  purchases            Purchase[]
+  purchaseItems        PurchaseItem[]
+  supplierPayments     SupplierPayment[]
+  purchaseReturns      PurchaseReturn[]
+  purchaseReturnItems  PurchaseReturnItem[]
+  purchaseRequests     PurchaseRequest[]
+  purchaseRequestItems PurchaseRequestItem[]
+  supplierInvoices     SupplierInvoice[]
+  customerGroups       CustomerGroup[]
 
   expenseCategories ExpenseCategory[]
   expenses          Expense[]
@@ -678,6 +710,7 @@ model Warehouse {
   purchases          Purchase[]
   posTerminals       PosTerminal[]
   salesOrders        SalesOrder[]
+  purchaseRequests   PurchaseRequest[]
 
   @@unique([businessId, code])
   @@index([businessId])
@@ -799,6 +832,7 @@ model Product {
   saleItems            SaleItem[]
   salesReturnItems     SalesReturnItem[]
   salesOrderItems      SalesOrderItem[]
+  purchaseRequestItems PurchaseRequestItem[]
   purchaseOrderItems   PurchaseOrderItem[]
   purchaseItems        PurchaseItem[]
   purchaseReturnItems  PurchaseReturnItem[]
@@ -843,6 +877,7 @@ model ProductVariant {
   saleItems            SaleItem[]
   salesReturnItems     SalesReturnItem[]
   salesOrderItems      SalesOrderItem[]
+  purchaseRequestItems PurchaseRequestItem[]
   purchaseOrderItems   PurchaseOrderItem[]
   purchaseItems        PurchaseItem[]
   purchaseReturnItems  PurchaseReturnItem[]
@@ -1052,6 +1087,7 @@ model Customer {
   phone          String?
   email          String?
   address        String?
+  groupId        String?        @map("group_id") @db.Uuid
   creditLimit    Decimal        @default(0) @map("credit_limit") @db.Decimal(18, 2)
   currentBalance Decimal        @default(0) @map("current_balance") @db.Decimal(18, 2)
   status         CustomerStatus @default(ACTIVE)
@@ -1070,8 +1106,10 @@ model Customer {
   salesReturns  SalesReturn[]
   salesOrders   SalesOrder[]
   notifications Notification[]
+  group         CustomerGroup?    @relation(fields: [groupId], references: [id], onDelete: Restrict)
 
   @@unique([businessId, phone])
+  @@index([businessId, groupId])
   @@index([businessId])
   @@map("customers")
 }
@@ -1596,6 +1634,7 @@ model Supplier {
   purchases        Purchase[]
   supplierPayments SupplierPayment[]
   purchaseReturns  PurchaseReturn[]
+  supplierInvoices SupplierInvoice[]
 
   @@index([businessId])
   @@map("suppliers")
@@ -1624,6 +1663,7 @@ model PurchaseOrder {
 
   items     PurchaseOrderItem[]
   purchases Purchase[]
+  requests  PurchaseRequest[]
 
   @@unique([businessId, orderNumber])
   @@index([businessId, supplierId])
@@ -1678,6 +1718,7 @@ model Purchase {
   items            PurchaseItem[]
   supplierPayments SupplierPayment[]
   purchaseReturns  PurchaseReturn[]
+  supplierInvoice  SupplierInvoice?
 
   @@unique([businessId, purchaseNumber])
   @@index([businessId, supplierId])
@@ -2556,4 +2597,113 @@ model InventoryReconciliationRun {
 
   @@index([businessId, createdAt])
   @@map("inventory_reconciliation_runs")
+}
+
+// =====================================================================
+// DALJIR ONE PHASE 5 — PURCHASING AND CRM
+// =====================================================================
+
+/// Staff ask for stock; a manager approves; the request becomes a purchase order.
+model PurchaseRequest {
+  id              String                @id @default(uuid(7)) @db.Uuid
+  businessId      String                @map("tenant_id") @db.Uuid
+  warehouseId     String                @map("warehouse_id") @db.Uuid
+  requestNumber   String                @map("request_number")
+  status          PurchaseRequestStatus @default(DRAFT)
+  neededBy        DateTime?             @map("needed_by")
+  notes           String?
+  requestedById   String?               @map("requested_by_id") @db.Uuid
+  submittedAt     DateTime?             @map("submitted_at")
+  decidedById     String?               @map("decided_by_id") @db.Uuid
+  decidedAt       DateTime?             @map("decided_at")
+  decisionNote    String?               @map("decision_note")
+  purchaseOrderId String?               @map("purchase_order_id") @db.Uuid
+  createdAt       DateTime              @default(now()) @map("created_at")
+  updatedAt       DateTime              @updatedAt @map("updated_at")
+
+  business      Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  warehouse     Warehouse      @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  requestedBy   User?          @relation("PurchaseRequestRequestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
+  decidedBy     User?          @relation("PurchaseRequestDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  purchaseOrder PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+
+  items PurchaseRequestItem[]
+
+  @@unique([businessId, requestNumber])
+  @@index([businessId, status])
+  @@map("purchase_requests")
+}
+
+model PurchaseRequestItem {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  businessId        String   @map("tenant_id") @db.Uuid
+  requestId         String   @map("request_id") @db.Uuid
+  productId         String   @map("product_id") @db.Uuid
+  variantId         String?  @map("variant_id") @db.Uuid
+  quantity          Decimal  @db.Decimal(18, 3)
+  /// A guide for the buyer; the purchase order sets the real cost.
+  estimatedUnitCost Decimal? @map("estimated_unit_cost") @db.Decimal(18, 2)
+  notes             String?
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  business Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  request  PurchaseRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  product  Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variant  ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, requestId])
+  @@map("purchase_request_items")
+}
+
+/// The supplier's bill for one goods receipt, matched against what was received and ordered.
+model SupplierInvoice {
+  id             String                @id @default(uuid(7)) @db.Uuid
+  businessId     String                @map("tenant_id") @db.Uuid
+  supplierId     String                @map("supplier_id") @db.Uuid
+  purchaseId     String                @unique @map("purchase_id") @db.Uuid
+  /// The supplier's own invoice number.
+  invoiceNumber  String                @map("invoice_number")
+  invoiceDate    DateTime              @map("invoice_date")
+  dueDate        DateTime?             @map("due_date")
+  billedAmount   Decimal               @map("billed_amount") @db.Decimal(18, 2)
+  receivedAmount Decimal               @map("received_amount") @db.Decimal(18, 2)
+  /// Received quantities at the purchase order's costs; null without an order.
+  orderedAmount  Decimal?              @map("ordered_amount") @db.Decimal(18, 2)
+  /// billed - received. Positive: the supplier charges more than was received.
+  variance       Decimal               @db.Decimal(18, 2)
+  status         SupplierInvoiceStatus
+  notes          String?
+  recordedById   String?               @map("recorded_by_id") @db.Uuid
+  approvedById   String?               @map("approved_by_id") @db.Uuid
+  approvedAt     DateTime?             @map("approved_at")
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  purchase   Purchase @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  recordedBy User?    @relation("SupplierInvoiceRecordedBy", fields: [recordedById], references: [id], onDelete: SetNull)
+  approvedBy User?    @relation("SupplierInvoiceApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@unique([businessId, supplierId, invoiceNumber])
+  @@index([businessId, status])
+  @@index([businessId, dueDate])
+  @@map("supplier_invoices")
+}
+
+/// A segment of customers (wholesale, retail, VIP...), for lists and reporting.
+model CustomerGroup {
+  id          String              @id @default(uuid(7)) @db.Uuid
+  businessId  String              @map("tenant_id") @db.Uuid
+  name        String
+  description String?
+  status      CustomerGroupStatus @default(ACTIVE)
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   DateTime            @updatedAt @map("updated_at")
+
+  business  Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customers Customer[]
+
+  @@unique([businessId, name])
+  @@map("customer_groups")
 }

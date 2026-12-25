@@ -65,7 +65,8 @@ export type PermissionKey =
   | "settings.manage"
   | "automation.manage"
   | "pos.manage"
-  | "pos.discount_override";
+  | "pos.discount_override"
+  | "purchases.approve";
 
 export type RoleSlug =
   | "owner"
@@ -368,6 +369,7 @@ export type CustomerSummary = {
   creditLimit: string;
   currentBalance: string;
   status: CustomerStatus;
+  groupId: string | null;
 };
 
 export type CustomerAddressSummary = {
@@ -986,4 +988,98 @@ export type PosCatalog = {
   canOverrideDiscount: boolean;
   generatedAt: string;
   items: PosCatalogItem[];
+};
+
+// =====================================================================
+// DALJIR ONE PHASE 5 — PURCHASING AND CRM
+// =====================================================================
+
+export type PurchaseRequestStatus = "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED" | "CONVERTED" | "CANCELLED";
+export type SupplierInvoiceStatus = "MATCHED" | "VARIANCE" | "APPROVED";
+export type CustomerGroupStatus = "ACTIVE" | "ARCHIVED";
+
+export type PurchaseRequestItemSummary = {
+  id: string;
+  productId: string;
+  variantId: string | null;
+  productName: string;
+  quantity: string;
+  estimatedUnitCost: string | null;
+  notes: string | null;
+};
+
+export type PurchaseRequestSummary = {
+  id: string;
+  warehouseId: string;
+  warehouseName: string | null;
+  requestNumber: string;
+  status: PurchaseRequestStatus;
+  neededBy: string | null;
+  notes: string | null;
+  requestedById: string | null;
+  requestedByName: string | null;
+  submittedAt: string | null;
+  decidedByName: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  purchaseOrderId: string | null;
+  purchaseOrderNumber: string | null;
+  estimatedTotal: string | null;
+  createdAt: string;
+};
+
+export type PurchaseRequestDetail = PurchaseRequestSummary & { items: PurchaseRequestItemSummary[] };
+
+export type SupplierInvoiceSummary = {
+  id: string;
+  supplierId: string;
+  supplierName: string | null;
+  purchaseId: string;
+  purchaseNumber: string | null;
+  invoiceNumber: string;
+  invoiceDate: string;
+  dueDate: string | null;
+  billedAmount: string;
+  receivedAmount: string;
+  orderedAmount: string | null;
+  variance: string;
+  status: SupplierInvoiceStatus;
+  notes: string | null;
+  approvedAt: string | null;
+  createdAt: string;
+};
+
+export type CustomerGroupSummary = {
+  id: string;
+  name: string;
+  description: string | null;
+  status: CustomerGroupStatus;
+  customerCount: number;
+};
+
+export type StatementEntryType =
+  "SALE" | "RETURN" | "PAYMENT" | "REFUND" | "PURCHASE" | "PURCHASE_RETURN" | "SUPPLIER_PAYMENT";
+
+export type StatementLine = {
+  date: string;
+  type: StatementEntryType;
+  reference: string;
+  description: string | null;
+  /** Increases what is owed (to the business for a customer, to the supplier for a supplier). */
+  debit: string;
+  credit: string;
+  balance: string;
+};
+
+export type AccountStatement = {
+  party: { id: string; name: string; phone: string | null; email: string | null; address: string | null };
+  business: { name: string; currency: string };
+  /** Calendar days (YYYY-MM-DD) in the business's time zone, both included. */
+  from: string;
+  to: string;
+  openingBalance: string;
+  totalDebit: string;
+  totalCredit: string;
+  closingBalance: string;
+  lines: StatementLine[];
 };

@@ -57,9 +57,11 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     key: "purchases",
     items: [
+      { href: "/purchase-requests", key: "purchaseRequests", permission: "purchases.read", module: "purchases" },
       { href: "/purchase-orders", key: "purchaseOrders", permission: "purchases.read", module: "purchases" },
       { href: "/purchases", key: "purchases", permission: "purchases.read", module: "purchases" },
       { href: "/purchases/returns", key: "purchaseReturns", permission: "purchases.read", module: "purchases" },
+      { href: "/supplier-invoices", key: "supplierInvoices", permission: "purchases.read", module: "purchases" },
     ],
   },
   {
@@ -74,6 +76,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     key: "customers",
     items: [
       { href: "/customers", key: "customers", permission: "customers.read", module: "customers" },
+      { href: "/customers/groups", key: "customerGroups", permission: "customers.read", module: "customers" },
       { href: "/debts", key: "debts", permission: "debts.read", module: "customers" },
     ],
   },

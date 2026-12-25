@@ -1,4 +1,4 @@
-import { createPurchaseOrderSchema } from "@daljir/validation";
+import { createPurchaseOrderSchema, type CreatePurchaseOrderInput } from "@daljir/validation";
 import { Prisma, type PurchaseOrderStatus } from "@prisma/client";
 import type { Request, Response } from "express";
 import { writeAudit } from "../../lib/audit.js";
@@ -83,83 +83,93 @@ export async function getPurchaseOrder(req: Request, res: Response) {
  * `StockLevel`/`StockMovement`. Stock only moves when the order is later
  * received via `POST /purchases` (goods receipt).
  */
+/**
+ * Writes a DRAFT purchase order inside the caller's transaction. Used by the
+ * endpoint below and by converting an approved purchase request.
+ */
+export async function insertPurchaseOrder(
+  tx: Prisma.TransactionClient,
+  actor: { businessId: string; userId: string; ipAddress: string | null },
+  input: CreatePurchaseOrderInput,
+) {
+  await assertSupplierInBusiness(tx, actor.businessId, input.supplierId);
+  await assertWarehouseInBusiness(tx, actor.businessId, input.warehouseId);
+
+  let subtotal = new Prisma.Decimal(0);
+  const lineData: Array<{
+    productId: string;
+    variantId: string | null;
+    quantity: Prisma.Decimal;
+    unitCost: Prisma.Decimal;
+    totalCost: Prisma.Decimal;
+  }> = [];
+
+  for (const item of input.items) {
+    await assertProductInBusiness(tx, actor.businessId, item.productId, item.variantId ?? null);
+    const quantity = new Prisma.Decimal(item.quantity);
+    const unitCost = new Prisma.Decimal(item.unitCost);
+    const totalCost = quantity.times(unitCost).toDecimalPlaces(2);
+    subtotal = subtotal.plus(totalCost);
+    lineData.push({ productId: item.productId, variantId: item.variantId ?? null, quantity, unitCost, totalCost });
+  }
+
+  const taxAmount = new Prisma.Decimal(0);
+  const totalAmount = subtotal.plus(taxAmount);
+
+  const orderNumber = await nextSequenceNumber(tx, {
+    businessId: actor.businessId,
+    entity: "PO",
+    count: () => tx.purchaseOrder.count({ where: { businessId: actor.businessId } }),
+  });
+
+  const order = await tx.purchaseOrder.create({
+    data: {
+      businessId: actor.businessId,
+      supplierId: input.supplierId,
+      warehouseId: input.warehouseId,
+      orderNumber,
+      status: "DRAFT",
+      subtotal,
+      taxAmount,
+      totalAmount,
+      expectedAt: input.expectedAt,
+      orderedById: actor.userId,
+      notes: input.notes,
+      items: {
+        create: lineData.map((line) => ({
+          businessId: actor.businessId,
+          productId: line.productId,
+          variantId: line.variantId,
+          quantity: line.quantity,
+          unitCost: line.unitCost,
+          totalCost: line.totalCost,
+        })),
+      },
+    },
+    include: { items: true },
+  });
+
+  await writeAudit(
+    {
+      businessId: actor.businessId,
+      userId: actor.userId,
+      action: "purchase_order.create",
+      entityType: "PurchaseOrder",
+      entityId: order.id,
+      ipAddress: actor.ipAddress,
+    },
+    tx,
+  );
+
+  return order;
+}
+
 export async function createPurchaseOrder(req: Request, res: Response) {
   const { tenant, auth } = assertTenant(req);
   const input = createPurchaseOrderSchema.parse(req.body);
-
-  const result = await prisma.$transaction(async (tx) => {
-    await assertSupplierInBusiness(tx, tenant.businessId, input.supplierId);
-    await assertWarehouseInBusiness(tx, tenant.businessId, input.warehouseId);
-
-    let subtotal = new Prisma.Decimal(0);
-    const lineData: Array<{
-      productId: string;
-      variantId: string | null;
-      quantity: Prisma.Decimal;
-      unitCost: Prisma.Decimal;
-      totalCost: Prisma.Decimal;
-    }> = [];
-
-    for (const item of input.items) {
-      await assertProductInBusiness(tx, tenant.businessId, item.productId, item.variantId ?? null);
-      const quantity = new Prisma.Decimal(item.quantity);
-      const unitCost = new Prisma.Decimal(item.unitCost);
-      const totalCost = quantity.times(unitCost).toDecimalPlaces(2);
-      subtotal = subtotal.plus(totalCost);
-      lineData.push({ productId: item.productId, variantId: item.variantId ?? null, quantity, unitCost, totalCost });
-    }
-
-    const taxAmount = new Prisma.Decimal(0);
-    const totalAmount = subtotal.plus(taxAmount);
-
-    const orderNumber = await nextSequenceNumber(tx, {
-      businessId: tenant.businessId,
-      entity: "PO",
-      count: () => tx.purchaseOrder.count({ where: { businessId: tenant.businessId } }),
-    });
-
-    const order = await tx.purchaseOrder.create({
-      data: {
-        businessId: tenant.businessId,
-        supplierId: input.supplierId,
-        warehouseId: input.warehouseId,
-        orderNumber,
-        status: "DRAFT",
-        subtotal,
-        taxAmount,
-        totalAmount,
-        expectedAt: input.expectedAt,
-        orderedById: auth.userId,
-        notes: input.notes,
-        items: {
-          create: lineData.map((line) => ({
-            businessId: tenant.businessId,
-            productId: line.productId,
-            variantId: line.variantId,
-            quantity: line.quantity,
-            unitCost: line.unitCost,
-            totalCost: line.totalCost,
-          })),
-        },
-      },
-      include: { items: true },
-    });
-
-    await writeAudit(
-      {
-        businessId: tenant.businessId,
-        userId: auth.userId,
-        action: "purchase_order.create",
-        entityType: "PurchaseOrder",
-        entityId: order.id,
-        ipAddress: clientIp(req.ip),
-      },
-      tx,
-    );
-
-    return order;
-  });
-
+  const result = await prisma.$transaction((tx) =>
+    insertPurchaseOrder(tx, { businessId: tenant.businessId, userId: auth.userId, ipAddress: clientIp(req.ip) }, input),
+  );
   return sendData(res, { ...serializePurchaseOrder(result), items: result.items.map(serializePurchaseOrderItem) }, 201);
 }
 

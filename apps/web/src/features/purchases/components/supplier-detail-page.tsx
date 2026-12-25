@@ -188,10 +188,18 @@ export function SupplierDetailPage({ supplierId }: { supplierId: string }) {
             {data.email ? ` · ${data.email}` : ""}
           </p>
         </div>
-        <SupplierStatusBadge
-          status={data.status}
-          label={data.status === "ACTIVE" ? t("statusActive") : t("statusArchived")}
-        />
+        <div className="flex items-center gap-3">
+          <Link
+            href={`/suppliers/${data.id}/statement`}
+            className="inline-flex h-9 items-center rounded-full border border-line px-3 text-xs font-semibold text-ink hover:border-ink"
+          >
+            {t("statement")}
+          </Link>
+          <SupplierStatusBadge
+            status={data.status}
+            label={data.status === "ACTIVE" ? t("statusActive") : t("statusArchived")}
+          />
+        </div>
       </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">

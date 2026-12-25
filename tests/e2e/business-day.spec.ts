@@ -142,6 +142,7 @@ test("every workspace page renders in both languages", async ({ page }) => {
     "settings/team settings/roles settings/locations settings/subscription account reports/sales reports/profit",
     "reports/inventory reports/receivables reports/purchases reports/payables",
     "pos/sessions pos/offline-sales sales-orders sales-orders/new settings/tills",
+    "purchase-requests purchase-requests/new supplier-invoices customers/groups",
   ].flatMap((line) => line.split(" "));
   for (const locale of ["en", "so"]) {
     await page.context().addCookies([{ name: "locale", value: locale, url: "http://localhost:3000" }]);
