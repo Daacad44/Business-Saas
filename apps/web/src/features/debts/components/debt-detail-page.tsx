@@ -15,6 +15,7 @@ import { isPositiveDecimal, userFacingError } from "@/lib/form-resolver";
 import { useHasPermission } from "@/lib/permissions";
 import { DebtStatusBadges } from "@/features/debts/components/debt-status-badges";
 import { useBusinessTimezone, useDebt, useRemindDebt } from "@/features/debts/hooks";
+import { RequestPaymentPanel } from "@/features/integrations/components/request-payment-panel";
 import { RecordPaymentModal } from "./record-payment-modal";
 import type { DebtPaymentSummary } from "@daljir/types";
 
@@ -125,6 +126,13 @@ export function DebtDetailPage({ debtId }: { debtId: string }) {
           />
         </div>
       </div>
+
+      <RequestPaymentPanel
+        debtId={debtId}
+        outstandingAmount={data.outstandingAmount}
+        customerPhone={data.customer.phone}
+        open={canPay}
+      />
 
       <RecordPaymentModal
         open={paymentModalOpen}

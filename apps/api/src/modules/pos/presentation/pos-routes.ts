@@ -27,6 +27,7 @@ posRouter.post("/sessions/:id/close", ...tills, idempotent, asyncHandler(control
 posRouter.get("/catalog", ...sell, asyncHandler(controller.getCatalog));
 posRouter.post("/checkout", ...sell, idempotent, asyncHandler(controller.postCheckout));
 posRouter.post("/sync", ...sell, idempotent, asyncHandler(controller.postSync));
+posRouter.post("/heartbeat", ...sell, asyncHandler(controller.postHeartbeat));
 posRouter.get("/transactions", ...tills, asyncHandler(controller.listTransactions));
 posRouter.post("/transactions/:id/resolve", ...manage, idempotent, asyncHandler(controller.resolveTransaction));
 

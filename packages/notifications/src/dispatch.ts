@@ -17,6 +17,12 @@ export type DispatchDeps = {
   maxRetries: number;
   /** Default exponential-backoff base delay (ms). Each app injects its own default. */
   retryBaseMs: number;
+  /**
+   * Settings of the business's own provider account for a channel, if it has
+   * one; messages then go out under the business's number. Falls back to the
+   * platform's drivers when absent or when loading fails.
+   */
+  businessDrivers?: (businessId: string, channel: NotificationChannel) => Promise<DriversConfig | null>;
 };
 
 export type DispatchInput = {
@@ -151,7 +157,24 @@ function isTerminalSuccess(status: MessageDeliveryStatus, provider: string) {
  * previously two structurally-identical copies existed, one per app.
  */
 export function createDispatchNotification(deps: DispatchDeps) {
-  const { prisma, logger, drivers, maxRetries, retryBaseMs: defaultRetryBaseMs } = deps;
+  const { prisma, logger, drivers, maxRetries, retryBaseMs: defaultRetryBaseMs, businessDrivers } = deps;
+
+  async function driverFor(input: DispatchInput): Promise<NotificationChannelDriver> {
+    if (input.driver) return input.driver;
+    if (businessDrivers) {
+      try {
+        const own = await businessDrivers(input.businessId, input.channel);
+        if (own) return resolveDriver(input.channel, own, logger);
+      } catch (error) {
+        logger.error("Could not load the business's messaging account; using the platform's", {
+          businessId: input.businessId,
+          channel: input.channel,
+          error: error instanceof Error ? error.message : "unknown error",
+        });
+      }
+    }
+    return resolveDriver(input.channel, drivers, logger);
+  }
 
   return async function dispatchNotification(input: DispatchInput): Promise<DispatchResult> {
     const maxAttempts = input.maxAttempts ?? maxRetries;
@@ -194,7 +217,7 @@ export function createDispatchNotification(deps: DispatchDeps) {
       return { notification, channelMessageId: channelMessage?.id ?? null };
     });
 
-    const driver = input.driver ?? resolveDriver(input.channel, drivers, logger);
+    const driver = await driverFor(input);
     let attempt = 0;
     let lastResult: ChannelSendResult = {
       status: "FAILED",

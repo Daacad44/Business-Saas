@@ -10,6 +10,7 @@ export type NotificationsServiceConfig = {
   drivers: DriversConfig;
   maxRetries: number;
   retryBaseMs: number;
+  businessDrivers?: (businessId: string, channel: NotificationChannel) => Promise<DriversConfig | null>;
 };
 
 export type NotificationsService = {
@@ -31,6 +32,7 @@ export function createNotificationsService(config: NotificationsServiceConfig): 
     drivers: config.drivers,
     maxRetries: config.maxRetries,
     retryBaseMs: config.retryBaseMs,
+    businessDrivers: config.businessDrivers,
   });
 
   return {

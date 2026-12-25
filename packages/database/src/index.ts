@@ -12,3 +12,4 @@ export {
 } from "./inventory-maintenance.js";
 export type { ReconciliationCheck, ReconciliationIssue } from "./inventory-maintenance.js";
 export * from "./ledger/index.js";
+export * from "./integrations/index.js";

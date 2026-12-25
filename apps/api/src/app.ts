@@ -36,6 +36,8 @@ import { posRouter } from "./modules/pos/index.js";
 import { crmRouter } from "./modules/crm/index.js";
 import { accountingRouter } from "./modules/accounting/index.js";
 import { activityRouter, employeesRouter } from "./modules/employees/index.js";
+import { externalRouter } from "./modules/external/index.js";
+import { integrationsRouter, paymentRequestsRouter } from "./modules/integrations/index.js";
 import { purchaseRequestsRouter, supplierInvoicesRouter } from "./modules/procurement/index.js";
 import { salesOrdersRouter } from "./modules/sales-orders/index.js";
 import { expenseCategoriesRouter } from "./modules/expenses/expense-categories.routes.js";
@@ -65,7 +67,17 @@ export function createApp() {
       exposedHeaders: ["X-Correlation-Id", "Idempotency-Replayed"],
     }),
   );
-  app.use(express.json({ limit: "1mb" }));
+  app.use(
+    express.json({
+      limit: "1mb",
+      // Provider callbacks are verified against the exact bytes they sent.
+      verify: (req, _res, buffer) => {
+        if ((req as { url?: string }).url?.startsWith("/api/v1/integrations/hooks/")) {
+          (req as { rawBody?: Buffer }).rawBody = Buffer.from(buffer);
+        }
+      },
+    }),
+  );
   app.use(cookieParser());
 
   app.get("/health", (_req, res) => {
@@ -110,6 +122,9 @@ export function createApp() {
   app.use("/api/v1/accounting", accountingRouter);
   app.use("/api/v1/employees", employeesRouter);
   app.use("/api/v1/activity", activityRouter);
+  app.use("/api/v1/integrations", integrationsRouter);
+  app.use("/api/v1/payment-requests", paymentRequestsRouter);
+  app.use("/api/ext/v1", externalRouter);
   app.use("/api/v1/admin", adminRouter);
   app.use("/api/v1/admin", adminSubscriptionsRouter);
   app.use("/api/v1/automation", automationRouter);

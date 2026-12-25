@@ -15,6 +15,7 @@ import { BUNDLE_SALE_REFERENCE } from "./sales.service.js";
 import { assertTenant, clampDecimal, toDecimal, ZERO } from "./helpers.js";
 import { nextSequenceNumber } from "./numbering.js";
 import { serializeDebt, serializeInvoice, serializePayment, serializeSalesReturn } from "./serialize.js";
+import { emitEvent } from "@daljir/database";
 
 export async function createSalesReturn(req: Request, res: Response) {
   const { tenant, auth } = assertTenant(req);
@@ -396,6 +397,15 @@ export async function createSalesReturn(req: Request, res: Response) {
       },
       tx,
     );
+
+    await emitEvent(tx, tenant.businessId, "sale.returned", {
+      returnId: salesReturn.id,
+      returnNumber,
+      saleId: sale.id,
+      customerId: sale.customerId ?? null,
+      totalAmount: totalAmount.toFixed(2),
+      refundAmount: refund ? refund.amount.toFixed(2) : "0.00",
+    });
 
     return { salesReturn, items: createdItems, invoice: updatedInvoice, debt: updatedDebt, customerBalance, refund };
   });

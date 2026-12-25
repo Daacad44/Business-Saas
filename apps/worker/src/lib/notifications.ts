@@ -1,3 +1,4 @@
+import { businessMessagingConfig, resolveIntegrationKey } from "@daljir/database";
 import { createNotificationsService, type DriversConfig } from "@daljir/notifications";
 import { env } from "../env.js";
 import { logger } from "./logger.js";
@@ -49,7 +50,16 @@ const notificationsService = createNotificationsService({
   drivers,
   maxRetries: env.NOTIFICATION_MAX_RETRIES,
   retryBaseMs: env.NOTIFICATION_RETRY_BASE_MS,
+  businessDrivers: businessDriversFor(),
 });
+
+/** A business's own WhatsApp or SMS account, when it has connected one. */
+function businessDriversFor() {
+  const key = resolveIntegrationKey(env.INTEGRATIONS_ENCRYPTION_KEY, env.NODE_ENV);
+  if (!key) return undefined;
+  return (businessId: string, channel: Parameters<typeof businessMessagingConfig>[3]) =>
+    businessMessagingConfig(prisma, key, businessId, channel);
+}
 
 export const dispatchNotification = notificationsService.dispatchNotification;
 export const resolveDriver = notificationsService.resolveDriver;

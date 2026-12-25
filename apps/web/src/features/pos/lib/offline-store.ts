@@ -24,7 +24,19 @@ export type QueuedSale = {
   receipt: ReceiptSnapshot;
   attempts: number;
   lastError: string | null;
+  /** Not sent again before this time (ISO), so a refused or failing sale backs off. */
+  nextAttemptAt?: string | null;
 };
+
+/** Wait before trying a sale again: 15s, 30s, 1m, 2m… up to 10 minutes. */
+export function syncBackoffMs(attempts: number) {
+  return Math.min(15_000 * 2 ** Math.max(0, attempts - 1), 10 * 60_000);
+}
+
+/** A sale is due when it has never failed or its wait is over. */
+export function isDue(sale: Pick<QueuedSale, "nextAttemptAt">, now = Date.now()) {
+  return !sale.nextAttemptAt || Date.parse(sale.nextAttemptAt) <= now;
+}
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -73,8 +85,14 @@ export function removeQueuedSale(clientTransactionId: string) {
   return run(QUEUE, "readwrite", (store) => store.delete(clientTransactionId));
 }
 
-export function markAttempt(sale: QueuedSale, error: string) {
-  return enqueueSale({ ...sale, attempts: sale.attempts + 1, lastError: error });
+export function markAttempt(sale: QueuedSale, error: string, now = Date.now()) {
+  const attempts = sale.attempts + 1;
+  return enqueueSale({
+    ...sale,
+    attempts,
+    lastError: error,
+    nextAttemptAt: new Date(now + syncBackoffMs(attempts)).toISOString(),
+  });
 }
 
 export function cacheCatalog(businessId: string, catalog: PosCatalog) {

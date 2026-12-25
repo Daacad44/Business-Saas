@@ -80,6 +80,9 @@ export const checkout = (body: CheckoutPayload) =>
   api<CheckoutResult>("/pos/checkout", { method: "POST", body: JSON.stringify(body) });
 export const sync = (transactions: OfflineTransaction[]) =>
   api<PosSyncResult[]>("/pos/sync", { method: "POST", body: JSON.stringify({ transactions }) });
+/** Tells the server this till is alive and how many offline sales it still holds. */
+export const heartbeat = (terminalId: string, queued: number) =>
+  api<{ recorded: true }>("/pos/heartbeat", { method: "POST", body: JSON.stringify({ terminalId, queued }) });
 
 export const listTransactions = (params: { page: number; pageSize: number; status?: string }) =>
   apiPaginated<PosTransactionSummary[]>(`/pos/transactions${buildQuery(params)}`);

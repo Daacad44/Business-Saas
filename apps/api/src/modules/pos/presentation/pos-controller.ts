@@ -3,6 +3,7 @@ import {
   createPosTerminalSchema,
   openCashierSessionSchema,
   posCheckoutSchema,
+  posHeartbeatSchema,
   posSyncSchema,
   resolvePosConflictSchema,
   updateDiscountPolicySchema,
@@ -10,7 +11,7 @@ import {
 } from "@daljir/validation";
 import type { Request, Response } from "express";
 import { clientIp } from "../../../lib/business-setup.js";
-import { badRequest, forbidden } from "../../../lib/errors.js";
+import { badRequest, forbidden, notFound } from "../../../lib/errors.js";
 import { prisma } from "../../../lib/prisma.js";
 import { sendData } from "../../../lib/response.js";
 import { paginationParams } from "../../inventory/mappers.js";
@@ -114,6 +115,18 @@ export async function postCheckout(req: Request, res: Response) {
     },
     replayed ? 200 : 201,
   );
+}
+
+/** Records that a till is alive and how many offline sales it holds, for the tills page. */
+export async function postHeartbeat(req: Request, res: Response) {
+  const input = posHeartbeatSchema.parse(req.body);
+  const who = actor(req);
+  const updated = await prisma.posTerminal.updateMany({
+    where: { id: input.terminalId, businessId: who.businessId },
+    data: { lastSyncAt: new Date(), lastSyncQueued: input.queued },
+  });
+  if (updated.count === 0) throw notFound("Till not found");
+  return sendData(res, { recorded: true });
 }
 
 export async function postSync(req: Request, res: Response) {

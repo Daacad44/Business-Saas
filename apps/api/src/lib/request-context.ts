@@ -4,7 +4,13 @@ import type { NextFunction, Request, Response } from "express";
 import type { AccessScope } from "./access-scope.js";
 
 /** `scope` is filled in once the tenant is known (see requireTenant). */
-type RequestContext = { correlationId: string; userAgent: string | null; scope?: AccessScope };
+type RequestContext = {
+  correlationId: string;
+  userAgent: string | null;
+  scope?: AccessScope;
+  /** Set when the request came in with an external API key. */
+  apiKeyId?: string;
+};
 
 const storage = new AsyncLocalStorage<RequestContext>();
 

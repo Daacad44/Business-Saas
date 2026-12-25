@@ -14,7 +14,7 @@ import { SelectField, TextareaField, TextField } from "@/components/ui/form-fiel
 import { Modal } from "@/components/ui/modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
-import { formatMoney } from "@/lib/format";
+import { formatDateTime, formatMoney } from "@/lib/format";
 import { isNonNegativeDecimal, userFacingError } from "@/lib/form-resolver";
 import { useHasPermission } from "@/lib/permissions";
 import { useCloseSession, useOpenSession, useTerminals } from "../hooks";
@@ -214,7 +214,7 @@ export function DrawerBar({
   onClose,
 }: {
   session: CashierSessionDetail;
-  sync: SyncState & { syncNow: () => void };
+  sync: SyncState & { syncNow: (options?: { force?: boolean }) => void };
   onClose: () => void;
 }) {
   const t = useTranslations("pos.drawer");
@@ -232,11 +232,18 @@ export function DrawerBar({
         </Badge>
       )}
       {sync.pending > 0 ? (
-        <Button size="sm" variant="secondary" onClick={sync.syncNow} disabled={sync.syncing || !sync.online}>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => sync.syncNow({ force: true })}
+          disabled={sync.syncing || !sync.online}
+          title={sync.nextRetryAt ? t("nextRetry", { time: formatDateTime(sync.nextRetryAt) }) : undefined}
+        >
           <RefreshCw className={sync.syncing ? "h-3 w-3 animate-spin" : "h-3 w-3"} aria-hidden="true" />
           {t("pending", { count: sync.pending })}
         </Button>
       ) : null}
+      {sync.error ? <span className="text-xs text-red-700">{t("syncError", { error: sync.error })}</span> : null}
       <div className="ml-auto flex flex-wrap gap-2">
         <Link href="/pos/sessions">
           <Button size="sm" variant="ghost">
