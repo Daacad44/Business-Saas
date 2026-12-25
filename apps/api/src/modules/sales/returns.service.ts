@@ -10,10 +10,11 @@ import { sendData } from "../../lib/response.js";
 import { recalculateCustomerBalance } from "../customers/credit.service.js";
 import { reversalTracking } from "../inventory/reversal.js";
 import { applyStockMovement, lockStockLines } from "../inventory/stock.service.js";
+import { lockOpenSession } from "../pos/index.js";
 import { BUNDLE_SALE_REFERENCE } from "./sales.service.js";
 import { assertTenant, clampDecimal, toDecimal, ZERO } from "./helpers.js";
 import { nextSequenceNumber } from "./numbering.js";
-import { serializeDebt, serializeInvoice, serializeSalesReturn } from "./serialize.js";
+import { serializeDebt, serializeInvoice, serializePayment, serializeSalesReturn } from "./serialize.js";
 
 export async function createSalesReturn(req: Request, res: Response) {
   const { tenant, auth } = assertTenant(req);
@@ -25,6 +26,15 @@ export async function createSalesReturn(req: Request, res: Response) {
     if (!sale) {
       throw notFound("Sale not found");
     }
+    // A refund at the till comes out of an open cash drawer.
+    const session = input.sessionId
+      ? await lockOpenSession(tx, {
+          businessId: tenant.businessId,
+          sessionId: input.sessionId,
+          userId: auth.userId,
+          canManage: tenant.permissions.includes("pos.manage"),
+        })
+      : null;
 
     const invoiceRef = await tx.invoice.findFirst({
       where: { businessId: tenant.businessId, saleId: sale.id },
@@ -151,6 +161,7 @@ export async function createSalesReturn(req: Request, res: Response) {
         status: "COMPLETED",
         totalAmount,
         processedById: auth.userId,
+        sessionId: session?.id ?? null,
       },
     });
 
@@ -297,6 +308,7 @@ export async function createSalesReturn(req: Request, res: Response) {
     let updatedInvoice = invoice;
     let updatedDebt = null;
     let customerBalance: string | null = null;
+    let refund = null;
 
     if (invoice) {
       const newInvoiceTotal = toDecimal(invoice.totalAmount).minus(totalAmount);
@@ -321,6 +333,27 @@ export async function createSalesReturn(req: Request, res: Response) {
           status: invoiceStatus,
         },
       });
+
+      // Money the customer paid for goods they brought back is handed back,
+      // and recorded, so the drawer and the reports know where it went.
+      const refundAmount = currentPaid.minus(newAmountPaid);
+      if (refundAmount.greaterThan(0)) {
+        refund = await tx.payment.create({
+          data: {
+            businessId: tenant.businessId,
+            invoiceId: invoice.id,
+            customerId: invoice.customerId,
+            method: input.refundMethod ?? "CASH",
+            kind: "REFUND",
+            amount: refundAmount,
+            status: "COMPLETED",
+            sessionId: session?.id ?? null,
+            salesReturnId: salesReturn.id,
+            receivedById: auth.userId,
+            notes: `Refund for ${returnNumber}`,
+          },
+        });
+      }
 
       const debt = await tx.customerDebt.findFirst({
         where: { businessId: tenant.businessId, invoiceId: invoice.id },
@@ -364,7 +397,7 @@ export async function createSalesReturn(req: Request, res: Response) {
       tx,
     );
 
-    return { salesReturn, items: createdItems, invoice: updatedInvoice, debt: updatedDebt, customerBalance };
+    return { salesReturn, items: createdItems, invoice: updatedInvoice, debt: updatedDebt, customerBalance, refund };
   });
 
   return sendData(
@@ -373,6 +406,7 @@ export async function createSalesReturn(req: Request, res: Response) {
       ...serializeSalesReturn({ ...result.salesReturn, items: result.items }),
       invoice: result.invoice ? serializeInvoice(result.invoice) : null,
       debt: result.debt ? serializeDebt(result.debt) : null,
+      refund: result.refund ? serializePayment(result.refund) : null,
       customerBalance: result.customerBalance,
     },
     201,

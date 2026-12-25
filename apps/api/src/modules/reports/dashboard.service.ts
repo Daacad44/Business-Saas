@@ -10,10 +10,14 @@ import { assertTenant } from "./lib/tenant.js";
 import { parseReportQuery } from "./lib/validate.js";
 
 async function periodSummary(businessId: string, start: Date, end: Date) {
-  const [totals, cashCollected] = await Promise.all([
+  const [totals, received, refunded] = await Promise.all([
     periodTotals({ businessId, start, end }),
     prisma.payment.aggregate({
-      where: { businessId, status: "COMPLETED", paidAt: { gte: start, lt: end } },
+      where: { businessId, status: "COMPLETED", kind: "RECEIPT", paidAt: { gte: start, lt: end } },
+      _sum: { amount: true },
+    }),
+    prisma.payment.aggregate({
+      where: { businessId, status: "COMPLETED", kind: "REFUND", paidAt: { gte: start, lt: end } },
       _sum: { amount: true },
     }),
   ]);
@@ -22,7 +26,8 @@ async function periodSummary(businessId: string, start: Date, end: Date) {
     revenue: moneyStr(subtractMoney(totals.sales_total, totals.returns_total)),
     transactionCount: Number(totals.transaction_count),
     grossProfit: moneyStr(totals.gross_profit),
-    cashCollected: moneyStr(cashCollected._sum.amount),
+    // Net of refunds handed back on returns.
+    cashCollected: moneyStr(subtractMoney(received._sum.amount, refunded._sum.amount)),
   };
 }
 

@@ -25,7 +25,17 @@ import { formatDate, formatDateTime, formatMoney, formatQuantity } from "@/lib/f
 import { useHasPermission } from "@/lib/permissions";
 import { useInvoice } from "../hooks";
 
-const METHODS = ["CASH", "MOBILE_MONEY", "BANK_TRANSFER", "CARD", "CREDIT_NOTE", "OTHER"] as const;
+const METHODS = [
+  "CASH",
+  "EVC_PLUS",
+  "ZAAD",
+  "SAHAL",
+  "MOBILE_MONEY",
+  "BANK_TRANSFER",
+  "CARD",
+  "CREDIT_NOTE",
+  "OTHER",
+] as const;
 
 const STATUS_VARIANT: Record<InvoiceStatus, "neutral" | "info" | "warning" | "success" | "danger"> = {
   DRAFT: "neutral",

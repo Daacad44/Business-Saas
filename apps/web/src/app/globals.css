@@ -54,3 +54,19 @@ h2,
   letter-spacing: -0.01em;
   font-weight: 600;
 }
+
+/* Till slips: when a receipt is on screen, print only the receipt, sized for an 80 mm printer. */
+@media print {
+  body:has(.pos-receipt) * {
+    visibility: hidden;
+  }
+  .pos-receipt,
+  .pos-receipt * {
+    visibility: visible;
+  }
+  .pos-receipt {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 80mm;
+  }
+}

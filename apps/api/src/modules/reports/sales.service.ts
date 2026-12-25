@@ -269,7 +269,8 @@ export async function getSalesByPaymentMethod(req: Request, res: Response) {
 
   const grouped = await prisma.payment.groupBy({
     by: ["method"],
-    where: { businessId: tenant.businessId, status: "COMPLETED", paidAt: { gte: start, lt: end } },
+    // Money taken in; refunds handed back on returns are not sales.
+    where: { businessId: tenant.businessId, status: "COMPLETED", kind: "RECEIPT", paidAt: { gte: start, lt: end } },
     _sum: { amount: true },
     _count: true,
     orderBy: { _sum: { amount: "desc" } },

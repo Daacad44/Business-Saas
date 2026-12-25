@@ -1,6 +1,6 @@
 import { stockLineLockKey } from "@daljir/database";
 import { Prisma, type StockMovementType } from "@prisma/client";
-import { badRequest, conflict, notFound } from "../../lib/errors.js";
+import { AppError, badRequest, conflict, notFound } from "../../lib/errors.js";
 import { consumeLayers, currentAverageCost, openLayer, type StockLine } from "./costing.js";
 import {
   applyAllocations,
@@ -217,7 +217,12 @@ export async function assertSufficientStock(
   const available = (level?.quantity ?? new Prisma.Decimal(0)).minus(level?.reservedQuantity ?? new Prisma.Decimal(0));
 
   if (available.lt(required)) {
-    throw conflict("Insufficient stock available for this operation");
+    throw new AppError(409, "INSUFFICIENT_STOCK", "Insufficient stock available for this operation", {
+      productId: args.productId,
+      variantId,
+      available: available.toFixed(3),
+      required: required.toFixed(3),
+    });
   }
 }
 
