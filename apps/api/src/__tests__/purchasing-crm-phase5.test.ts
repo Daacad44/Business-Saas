@@ -240,7 +240,9 @@ describe("Customer statements and groups", () => {
     expect(res.body.data.closingBalance).toBe("35.00");
 
     // A later period starts from that balance with nothing in it.
-    const tomorrow = inDays(1).slice(0, 10);
+    // "Tomorrow" in the business's time zone: the statement's own "to" is today there.
+    const [year, month, day] = (res.body.data.to as string).split("-").map(Number) as [number, number, number];
+    const tomorrow = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
     const later = await owner.agent.get(`/api/v1/customers/${customerId}/statement?from=${tomorrow}&to=${tomorrow}`);
     expect(later.body.data.openingBalance).toBe("35.00");
     expect(later.body.data.lines).toHaveLength(0);
