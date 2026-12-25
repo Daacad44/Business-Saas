@@ -519,6 +519,7 @@ export const createCustomerSchema = z.object({
   address: z.string().trim().max(240).optional(),
   creditLimit: money().default(0),
   notes: z.string().trim().max(500).optional(),
+  groupId: z.string().min(1).optional(),
 });
 
 export const updateCustomerSchema = z.object({
@@ -530,6 +531,7 @@ export const updateCustomerSchema = z.object({
   creditLimit: money().optional(),
   notes: z.string().trim().max(500).nullable().optional(),
   status: z.enum(["ACTIVE", "ARCHIVED"]).optional(),
+  groupId: z.string().min(1).nullable().optional(),
 });
 
 export const createCustomerAddressSchema = z.object({
@@ -1198,3 +1200,83 @@ export type CreateSalesOrderInput = z.infer<typeof createSalesOrderSchema>;
 export type UpdateSalesOrderInput = z.infer<typeof updateSalesOrderSchema>;
 export type FulfilSalesOrderInput = z.infer<typeof fulfilSalesOrderSchema>;
 export type CancelSalesOrderInput = z.infer<typeof cancelSalesOrderSchema>;
+
+// =====================================================================
+// DALJIR ONE PHASE 5 — PURCHASING AND CRM
+// =====================================================================
+
+const purchaseRequestItemSchema = z.object({
+  productId: z.string().min(1),
+  variantId: z.string().min(1).optional(),
+  quantity: quantity(),
+  estimatedUnitCost: positiveMoney().optional(),
+  notes: z.string().trim().max(240).optional(),
+});
+
+export const createPurchaseRequestSchema = z.object({
+  warehouseId: z.string().min(1),
+  neededBy: z.coerce.date().optional(),
+  notes: z.string().trim().max(500).optional(),
+  items: z.array(purchaseRequestItemSchema).min(1).max(500),
+});
+
+export const updatePurchaseRequestSchema = z.object({
+  neededBy: z.coerce.date().nullable().optional(),
+  notes: z.string().trim().max(500).nullable().optional(),
+  items: z.array(purchaseRequestItemSchema).min(1).max(500).optional(),
+});
+
+export const decidePurchaseRequestSchema = z.object({
+  note: z.string().trim().max(500).optional(),
+});
+
+export const convertPurchaseRequestSchema = z.object({
+  supplierId: z.string().min(1),
+  expectedAt: z.coerce.date().optional(),
+  /** Cost per request line; a line left out uses its estimate, else the product's cost price. */
+  costs: z
+    .array(z.object({ itemId: z.string().min(1), unitCost: positiveMoney() }))
+    .max(500)
+    .default([]),
+});
+
+export const createSupplierInvoiceSchema = z.object({
+  purchaseId: z.string().min(1),
+  invoiceNumber: z.string().trim().min(1).max(64),
+  invoiceDate: z.coerce.date(),
+  dueDate: z.coerce.date().optional(),
+  billedAmount: money(),
+  notes: z.string().trim().max(500).optional(),
+});
+
+export const approveSupplierInvoiceSchema = z.object({
+  note: z.string().trim().max(500).optional(),
+});
+
+export const createCustomerGroupSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(240).optional(),
+});
+
+export const updateCustomerGroupSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  description: z.string().trim().max(240).nullable().optional(),
+  status: z.enum(["ACTIVE", "ARCHIVED"]).optional(),
+});
+
+const calendarDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
+
+/** Calendar days in the business's own time zone, both included. */
+export const statementQuerySchema = z
+  .object({ from: calendarDay.optional(), to: calendarDay.optional() })
+  .refine((value) => !value.from || !value.to || value.from <= value.to, {
+    message: "from must be on or before to",
+    path: ["from"],
+  });
+
+export type CreatePurchaseRequestInput = z.infer<typeof createPurchaseRequestSchema>;
+export type UpdatePurchaseRequestInput = z.infer<typeof updatePurchaseRequestSchema>;
+export type ConvertPurchaseRequestInput = z.infer<typeof convertPurchaseRequestSchema>;
+export type CreateSupplierInvoiceInput = z.infer<typeof createSupplierInvoiceSchema>;
+export type CreateCustomerGroupInput = z.infer<typeof createCustomerGroupSchema>;
+export type UpdateCustomerGroupInput = z.infer<typeof updateCustomerGroupSchema>;

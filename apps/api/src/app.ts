@@ -33,6 +33,8 @@ import {
 import { catalogRouter } from "./modules/catalog/index.js";
 import { inventoryControlRouter } from "./modules/inventory-control/index.js";
 import { posRouter } from "./modules/pos/index.js";
+import { crmRouter } from "./modules/crm/index.js";
+import { purchaseRequestsRouter, supplierInvoicesRouter } from "./modules/procurement/index.js";
 import { salesOrdersRouter } from "./modules/sales-orders/index.js";
 import { expenseCategoriesRouter } from "./modules/expenses/expense-categories.routes.js";
 import { expensesRouter } from "./modules/expenses/expenses.routes.js";
@@ -96,6 +98,8 @@ export function createApp() {
   app.use("/api/v1/sales-orders", salesOrdersRouter);
   app.use("/api/v1/suppliers", suppliersRouter);
   app.use("/api/v1/purchase-orders", purchaseOrdersRouter);
+  app.use("/api/v1/purchase-requests", purchaseRequestsRouter);
+  app.use("/api/v1/supplier-invoices", supplierInvoicesRouter);
   app.use("/api/v1/purchases", purchasesRouter);
   app.use("/api/v1/payables", payablesRouter);
   app.use("/api/v1/expense-categories", expenseCategoriesRouter);
@@ -105,6 +109,7 @@ export function createApp() {
   app.use("/api/v1/admin", adminSubscriptionsRouter);
   app.use("/api/v1/automation", automationRouter);
   app.use("/api/v1/notifications", notificationsRouter);
+  app.use("/api/v1", crmRouter);
 
   app.use((_req, _res, next) => next(notFound("Route not found")));
   app.use(errorHandler);

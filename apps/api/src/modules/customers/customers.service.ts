@@ -37,12 +37,20 @@ async function findCustomerOr404(businessId: string, customerId: string) {
   return customer;
 }
 
+/** A customer may only join an active group of the same business. */
+async function assertActiveGroup(businessId: string, groupId: string) {
+  const group = await prisma.customerGroup.findFirst({ where: { id: groupId, businessId }, select: { status: true } });
+  if (!group) throw notFound("Customer group not found");
+  if (group.status !== "ACTIVE") throw conflict("This customer group is archived");
+}
+
 export async function listCustomers(req: Request, res: Response) {
   const { tenant } = assertTenant(req);
   const pagination = parsePagination(req);
   const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
   const type = typeof req.query.type === "string" ? req.query.type : undefined;
   const status = typeof req.query.status === "string" ? req.query.status : undefined;
+  const groupId = typeof req.query.groupId === "string" && req.query.groupId ? req.query.groupId : undefined;
   const sortBy = typeof req.query.sortBy === "string" ? req.query.sortBy : "createdAt";
   const sortOrder = req.query.sortOrder === "asc" ? "asc" : "desc";
 
@@ -53,6 +61,7 @@ export async function listCustomers(req: Request, res: Response) {
     businessId: tenant.businessId,
     ...(type ? { type: type as Prisma.EnumCustomerTypeFilter["equals"] } : {}),
     ...(status ? { status: status as Prisma.EnumCustomerStatusFilter["equals"] } : {}),
+    ...(groupId ? { groupId } : {}),
     ...(search
       ? {
           OR: [
@@ -80,6 +89,7 @@ export async function listCustomers(req: Request, res: Response) {
 export async function createCustomer(req: Request, res: Response) {
   const { tenant, auth } = assertTenant(req);
   const input = createCustomerSchema.parse(req.body);
+  if (input.groupId) await assertActiveGroup(tenant.businessId, input.groupId);
 
   if (input.phone) {
     const existing = await prisma.customer.findUnique({
@@ -100,6 +110,7 @@ export async function createCustomer(req: Request, res: Response) {
       address: input.address,
       creditLimit: input.creditLimit,
       notes: input.notes,
+      groupId: input.groupId ?? null,
     },
   });
 
@@ -125,6 +136,7 @@ export async function updateCustomer(req: Request, res: Response) {
   const { tenant, auth } = assertTenant(req);
   const input = updateCustomerSchema.parse(req.body);
   const customer = await findCustomerOr404(tenant.businessId, req.params.id as string);
+  if (input.groupId) await assertActiveGroup(tenant.businessId, input.groupId);
 
   if (input.phone && input.phone !== customer.phone) {
     const existing = await prisma.customer.findUnique({
@@ -146,6 +158,7 @@ export async function updateCustomer(req: Request, res: Response) {
       creditLimit: input.creditLimit,
       notes: input.notes,
       status: input.status,
+      groupId: input.groupId,
     },
   });
 

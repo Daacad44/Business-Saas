@@ -23,6 +23,7 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
   const t = useTranslations("customers");
   const tc = useTranslations("common");
   const canUpdate = useHasPermission("customers.update");
+  const canSeeBalances = useHasPermission("debts.read");
 
   const customer = useCustomer(customerId);
   const credit = useAvailableCredit(customerId);
@@ -64,9 +65,19 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
             {data.email ? ` · ${data.email}` : ""}
           </p>
         </div>
-        <Badge variant={data.status === "ACTIVE" ? "success" : "neutral"}>
-          {data.status === "ACTIVE" ? t("statusActive") : t("statusArchived")}
-        </Badge>
+        <div className="flex items-center gap-3">
+          {canSeeBalances ? (
+            <Link
+              href={`/customers/${data.id}/statement`}
+              className="inline-flex h-9 items-center rounded-full border border-line px-3 text-xs font-semibold text-ink hover:border-ink"
+            >
+              {t("statement")}
+            </Link>
+          ) : null}
+          <Badge variant={data.status === "ACTIVE" ? "success" : "neutral"}>
+            {data.status === "ACTIVE" ? t("statusActive") : t("statusArchived")}
+          </Badge>
+        </div>
       </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">

@@ -596,6 +596,51 @@ Payment methods: `CASH, EVC_PLUS, ZAAD, SAHAL, BANK_TRANSFER, CARD, OTHER`
 - Reports: sales by payment method counts receipts only; dashboard cash
   collected is net of refunds.
 
+## Daljir One Phase 5 — Purchasing and CRM
+
+See ADR-0009.
+
+### Purchase requests (`/api/v1/purchase-requests`)
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/?status=&mine=` | purchases.read | Paginated |
+| GET | `/:id` | purchases.read | With lines and estimated total |
+| POST | `/` | purchases.create | `{ warehouseId, neededBy?, notes?, items[{productId, variantId?, quantity, estimatedUnitCost?, notes?}] }` |
+| PATCH | `/:id` | purchases.create | Drafts only, by the requester or an approver |
+| POST | `/:id/submit` | purchases.create | DRAFT → SUBMITTED |
+| POST | `/:id/approve` | purchases.approve | `{ note? }`. Not one's own request without settings.manage |
+| POST | `/:id/reject` | purchases.approve | `{ note? }` |
+| POST | `/:id/cancel` | purchases.create | Requester or approver |
+| POST | `/:id/convert` | purchases.create | `{ supplierId, expectedAt?, costs[{itemId, unitCost}] }` → DRAFT purchase order |
+
+### Supplier invoices (`/api/v1/supplier-invoices`)
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/?status=&supplierId=` | purchases.read | Paginated |
+| GET | `/:id` | purchases.read | |
+| GET | `/by-purchase/:id` | purchases.read | The invoice for a goods receipt, or `null` |
+| POST | `/` | purchases.create | `{ purchaseId, invoiceNumber, invoiceDate, dueDate?, billedAmount, notes? }` → MATCHED or VARIANCE. One per receipt; the invoice number must be unique per supplier |
+| POST | `/:id/approve` | purchases.approve | VARIANCE → APPROVED. Moves the receipt's amount due and the supplier balance by the difference |
+
+### Customer groups and statements
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/api/v1/customer-groups?includeArchived=` | customers.read | With customer counts |
+| POST | `/api/v1/customer-groups` | customers.update | `{ name, description? }`; name unique per business |
+| PATCH | `/api/v1/customer-groups/:id` | customers.update | `{ name?, description?, status? }` |
+| GET | `/api/v1/customers/:id/statement?from=&to=` | customers.read + debts.read | `YYYY-MM-DD`, business time zone; default: this month |
+| GET | `/api/v1/suppliers/:id/statement?from=&to=` | purchases.read | Same shape |
+
+A statement has `openingBalance`, `lines[{date, type, reference, description,
+debit, credit, balance}]`, `totalDebit`, `totalCredit` and `closingBalance`.
+Debit raises what is owed.
+
+Other changes:
+- Customers take `groupId` on create and update, and `?groupId=` on the list.
+
 ## Phase 4 — Customers, Credit & Debts
 
 Source verified: `apps/api/src/modules/customers/*` on

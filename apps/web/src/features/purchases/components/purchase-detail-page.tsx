@@ -7,6 +7,7 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
+import { SupplierInvoiceCard } from "@/features/procurement/components/supplier-invoice-card";
 import { formatDateTime, formatMoney, formatQuantity } from "@/lib/format";
 import { isPositiveDecimal, userFacingError } from "@/lib/form-resolver";
 import { useHasPermission } from "@/lib/permissions";
@@ -117,6 +118,11 @@ export function PurchaseDetailPage({ purchaseId }: { purchaseId: string }) {
           ) : null}
         </div>
       ) : null}
+
+      <SupplierInvoiceCard
+        purchaseId={data.id}
+        receivedTotal={(Number(data.subtotal) + Number(data.taxAmount ?? 0)).toFixed(2)}
+      />
 
       <div className="mt-8">
         <DataTable

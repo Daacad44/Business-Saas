@@ -57,6 +57,17 @@ h2,
 
 /* Till slips: when a receipt is on screen, print only the receipt, sized for an 80 mm printer. */
 @media print {
+  body:has(.account-statement) * {
+    visibility: hidden;
+  }
+  .account-statement,
+  .account-statement * {
+    visibility: visible;
+  }
+  .account-statement {
+    position: absolute;
+    inset: 0 0 auto 0;
+  }
   body:has(.pos-receipt) * {
     visibility: hidden;
   }
