@@ -24,6 +24,15 @@ const app = createApp();
 const key = resolveIntegrationKey(undefined, "test")!;
 const deps = { key, fetch: fetch as unknown as FetchLike };
 
+/**
+ * Test files share one database, and others leave undispatched events
+ * behind. Fan out until the outbox is empty, as the worker does over
+ * successive ticks, so this business's events are never left in the queue.
+ */
+async function drainEvents() {
+  while ((await fanOutEvents(prisma)).events > 0);
+}
+
 type Owner = Awaited<ReturnType<typeof registerAndOnboard>>;
 
 /** A credit sale of 30.00 to a customer, leaving a debt to collect. */
@@ -317,7 +326,7 @@ describe("Webhooks", () => {
 
     received.length = 0;
     await owner.agent.post("/api/v1/customers").send({ fullName: "Hook Customer" });
-    await fanOutEvents(prisma);
+    await drainEvents();
     await deliverDueWebhooks(prisma, { ...deps, allowPrivate: true });
     const hit = received.find((row) => row.headers["daljir-event"] === "customer.created");
     expect(hit, JSON.stringify(received)).toBeTruthy();
@@ -334,7 +343,7 @@ describe("Webhooks", () => {
     // A failing receiver is retried later, not hammered.
     failNext = 1;
     await owner.agent.post("/api/v1/customers").send({ fullName: "Hook Customer Two" });
-    await fanOutEvents(prisma);
+    await drainEvents();
     await deliverDueWebhooks(prisma, { ...deps, allowPrivate: true });
     const deliveries = await owner.agent.get("/api/v1/integrations/deliveries?status=FAILED");
     expect(deliveries.body.data).toHaveLength(1);
@@ -351,7 +360,7 @@ describe("Webhooks", () => {
     const other = await registerAndOnboard(app, "P8HooksOther");
     received.length = 0;
     await other.agent.post("/api/v1/customers").send({ fullName: "Not Yours" });
-    await fanOutEvents(prisma);
+    await drainEvents();
     await deliverDueWebhooks(prisma, { ...deps, allowPrivate: true });
     expect(received.some((row) => row.body.includes("Not Yours"))).toBe(false);
   });

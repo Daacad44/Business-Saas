@@ -17,7 +17,14 @@ export async function runPaymentRequests() {
 /** Fans new events out to webhook endpoints, then sends what is due. */
 export async function runWebhooks() {
   if (!key) return { events: 0, sent: 0, skipped: "INTEGRATIONS_ENCRYPTION_KEY is not set" };
-  const fanned = await fanOutEvents(prisma);
+  // Up to 20 batches a tick, so a busy period never leaves the outbox behind.
+  const fanned = { events: 0, deliveries: 0 };
+  for (let batch = 0; batch < 20; batch += 1) {
+    const result = await fanOutEvents(prisma);
+    fanned.events += result.events;
+    fanned.deliveries += result.deliveries;
+    if (result.events < 200) break;
+  }
   const sent = await deliverDueWebhooks(prisma, { key, fetch, allowPrivate });
   if (fanned.events || sent.sent) logger.info("Webhooks processed", { ...fanned, ...sent });
   return { ...fanned, ...sent };
