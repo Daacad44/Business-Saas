@@ -478,6 +478,7 @@ model User {
   journalEntriesPosted     JournalEntry[]     @relation("JournalEntryPostedBy")
   periodsClosed            AccountingPeriod[] @relation("AccountingPeriodClosedBy")
   apiKeysCreated ApiKey[] @relation("ApiKeyCreatedBy")
+  aiConversations AiConversation[] @relation("AiConversationUser")
 
   @@map("users")
 }
@@ -618,6 +619,10 @@ model Business {
   webhookEndpoints    WebhookEndpoint[]
   webhookDeliveries   WebhookDelivery[]
   apiKeys             ApiKey[]
+  intelligenceFindings IntelligenceFinding[]
+  aiConversations      AiConversation[]
+  aiMessages           AiMessage[]
+  aiProposals          AiActionProposal[]
 
   @@index([status])
   @@map("tenants")
@@ -3172,4 +3177,125 @@ model ApiKey {
 
   @@index([businessId])
   @@map("api_keys")
+}
+
+// =====================================================================
+// PHASE 9 — AI AND INTELLIGENCE
+// =====================================================================
+
+enum FindingSeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum FindingStatus {
+  OPEN
+  DISMISSED
+  RESOLVED
+}
+
+/// Something unusual the anomaly scan found, kept for a person to review.
+model IntelligenceFinding {
+  id           String          @id @default(uuid(7)) @db.Uuid
+  businessId   String          @map("tenant_id") @db.Uuid
+  kind         String
+  severity     FindingSeverity
+  /// The business day it is about.
+  day          DateTime        @db.Date
+  branchId     String?         @map("branch_id") @db.Uuid
+  subjectType  String          @map("subject_type")
+  subjectId    String?         @map("subject_id")
+  /// The figures behind it (amounts, expected range, counts).
+  metrics      Json            @default("{}")
+  /// One finding per thing per day: re-running the scan adds nothing twice.
+  dedupeKey    String          @map("dedupe_key")
+  status       FindingStatus   @default(OPEN)
+  note         String?
+  reviewedById String?         @map("reviewed_by_id") @db.Uuid
+  reviewedAt   DateTime?       @map("reviewed_at")
+  createdAt    DateTime        @default(now()) @map("created_at")
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, dedupeKey])
+  @@index([businessId, status, day])
+  @@map("intelligence_findings")
+}
+
+model AiConversation {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  businessId String   @map("tenant_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  title      String
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  business  Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user      User               @relation("AiConversationUser", fields: [userId], references: [id], onDelete: Cascade)
+  messages  AiMessage[]
+  proposals AiActionProposal[]
+
+  @@index([businessId, userId, updatedAt])
+  @@map("ai_conversations")
+}
+
+enum AiMessageRole {
+  USER
+  ASSISTANT
+}
+
+model AiMessage {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  businessId     String        @map("tenant_id") @db.Uuid
+  conversationId String        @map("conversation_id") @db.Uuid
+  role           AiMessageRole
+  content        String
+  /// Which read-only tools answered it (names and arguments), for transparency.
+  toolCalls      Json          @default("[]") @map("tool_calls")
+  /// "claude" or "rules".
+  engine         String?
+  proposalId     String?       @unique @map("proposal_id") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  business     Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  conversation AiConversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  proposal     AiActionProposal? @relation(fields: [proposalId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt])
+  @@index([businessId, createdAt])
+  @@map("ai_messages")
+}
+
+enum AiProposalStatus {
+  PROPOSED
+  CONFIRMED
+  REJECTED
+  EXPIRED
+  FAILED
+}
+
+/// An action the assistant suggests. Nothing happens until a person with the right permission confirms it.
+model AiActionProposal {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  businessId     String           @map("tenant_id") @db.Uuid
+  conversationId String?          @map("conversation_id") @db.Uuid
+  userId         String           @map("user_id") @db.Uuid
+  kind           String
+  payload        Json
+  status         AiProposalStatus @default(PROPOSED)
+  /// What the action created (for example the purchase order id).
+  resultRef      String?          @map("result_ref")
+  error          String?
+  decidedById    String?          @map("decided_by_id") @db.Uuid
+  decidedAt      DateTime?        @map("decided_at")
+  expiresAt      DateTime         @map("expires_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  business     Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  conversation AiConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  message      AiMessage?
+
+  @@index([businessId, status])
+  @@map("ai_action_proposals")
 }

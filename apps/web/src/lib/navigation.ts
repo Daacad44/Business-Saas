@@ -110,6 +110,15 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     ],
   },
   {
+    key: "intelligence",
+    items: [
+      { href: "/assistant", key: "assistant", permission: "ai.use" },
+      { href: "/intelligence", key: "insights", permission: "reports.read" },
+      { href: "/intelligence/stock", key: "stockAdvice", permission: "inventory.read" },
+      { href: "/intelligence/findings", key: "findings", permission: "reports.read" },
+    ],
+  },
+  {
     key: "reports",
     items: [
       { href: "/reports/sales", key: "reportSales", permission: "reports.read", module: "reports" },

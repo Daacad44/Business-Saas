@@ -641,6 +641,41 @@ Debit raises what is owed.
 Other changes:
 - Customers take `groupId` on create and update, and `?groupId=` on the list.
 
+## Daljir One Phase 9 — AI and intelligence
+
+See ADR-0013. All figures are computed in code; the assistant only reads,
+and proposes actions that a person must confirm.
+
+### Intelligence (`/api/v1/intelligence`)
+| Method | Path | Permission |
+|---|---|---|
+| GET | `/insights?days=7\|14\|30\|90` | reports.read (branch scope applies) |
+| GET | `/forecast?horizon&search&warehouseId&page&pageSize` | inventory.read |
+| GET | `/reorder?warehouseId&leadTimeDays&coverDays` | inventory.read (warehouse scope applies) |
+| POST | `/reorder/purchase-orders` | purchases.create (idempotent) — creates a DRAFT order |
+| GET | `/findings?status&kind&page&pageSize` | reports.read |
+| PATCH | `/findings/:id` `{status: DISMISSED\|RESOLVED, note?}` | reports.read (audited) |
+| POST | `/findings/scan` | reports.read |
+
+### Assistant (`/api/v1/assistant`, permission `ai.use`)
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/status` | `{engine: "claude"\|"rules"}` |
+| GET | `/conversations` | the caller's own conversations |
+| GET | `/conversations/:id` | with messages and proposals |
+| DELETE | `/conversations/:id` | |
+| POST | `/conversations` | `{content, locale}` — starts a conversation |
+| POST | `/conversations/:id/messages` | `{content, locale}`; 429 `AI_LIMIT_REACHED` over the daily limit |
+| POST | `/proposals/:id/confirm` | idempotent; re-checks permissions; claims once |
+| POST | `/proposals/:id/reject` | |
+
+Assistant tools: `sales_summary`, `sales_trends`, `top_products`,
+`reorder_advice`, `demand_forecast`, `open_findings`, `receivables_summary`
+(whole-business users only), `propose_purchase_order` (prepares a proposal
+only). A tool is offered only if the user holds its permission.
+
+---
+
 ## Daljir One Phase 8 — Integrations
 
 See ADR-0012. Management routes need `integrations.manage`.
