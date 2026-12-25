@@ -11,3 +11,6 @@ export const RESERVATION_EXPIRY_SCHEDULER_ID = "reservation-expiry-repeat";
 
 export const INVENTORY_RECONCILIATION_JOB_NAME = "inventory-reconciliation";
 export const INVENTORY_RECONCILIATION_SCHEDULER_ID = "inventory-reconciliation-nightly";
+
+export const LEDGER_POSTING_JOB_NAME = "ledger-posting";
+export const LEDGER_POSTING_SCHEDULER_ID = "ledger-posting-repeat";

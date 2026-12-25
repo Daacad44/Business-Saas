@@ -743,11 +743,14 @@ export const createPurchaseReturnSchema = z.object({
 export const createExpenseCategorySchema = z.object({
   name: z.string().trim().min(1).max(120),
   description: z.string().trim().max(500).optional(),
+  /** Expense account its expenses post to. */
+  accountId: z.string().min(1).optional(),
 });
 
 export const updateExpenseCategorySchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
   description: z.string().trim().max(500).nullable().optional(),
+  accountId: z.string().min(1).nullable().optional(),
 });
 
 export const createExpenseSchema = z.object({
@@ -1280,3 +1283,92 @@ export type ConvertPurchaseRequestInput = z.infer<typeof convertPurchaseRequestS
 export type CreateSupplierInvoiceInput = z.infer<typeof createSupplierInvoiceSchema>;
 export type CreateCustomerGroupInput = z.infer<typeof createCustomerGroupSchema>;
 export type UpdateCustomerGroupInput = z.infer<typeof updateCustomerGroupSchema>;
+
+// =====================================================================
+// DALJIR ONE PHASE 6 — FINANCE AND ACCOUNTING
+// =====================================================================
+
+const accountType = z.enum(["ASSET", "LIABILITY", "EQUITY", "INCOME", "EXPENSE"]);
+const accountCode = z
+  .string()
+  .trim()
+  .min(1)
+  .max(20)
+  .regex(/^[A-Za-z0-9.-]+$/, "Letters, digits, dots and dashes only");
+
+export const createLedgerAccountSchema = z.object({
+  code: accountCode,
+  name: z.string().trim().min(1).max(120),
+  type: accountType,
+  parentId: z.string().min(1).optional(),
+  description: z.string().trim().max(240).optional(),
+});
+
+export const updateLedgerAccountSchema = z.object({
+  code: accountCode.optional(),
+  name: z.string().trim().min(1).max(120).optional(),
+  parentId: z.string().min(1).nullable().optional(),
+  description: z.string().trim().max(240).nullable().optional(),
+  status: z.enum(["ACTIVE", "ARCHIVED"]).optional(),
+});
+
+const journalLine = z
+  .object({
+    accountId: z.string().min(1),
+    debit: money().default(0),
+    credit: money().default(0),
+    description: z.string().trim().max(240).optional(),
+  })
+  .refine((line) => line.debit > 0 !== line.credit > 0, {
+    message: "Each line is a debit or a credit",
+    path: ["debit"],
+  });
+
+export const journalDraftSchema = z
+  .object({
+    entryDate: z.coerce.date(),
+    memo: z.string().trim().max(500).optional(),
+    lines: z.array(journalLine).min(2).max(200),
+  })
+  .refine(
+    (entry) =>
+      Math.round(entry.lines.reduce((sum, line) => sum + line.debit, 0) * 100) ===
+      Math.round(entry.lines.reduce((sum, line) => sum + line.credit, 0) * 100),
+    { message: "Debits and credits must be equal", path: ["lines"] },
+  );
+
+export const reverseJournalSchema = z.object({
+  entryDate: z.coerce.date().optional(),
+  memo: z.string().trim().max(500).optional(),
+});
+
+export const createPaymentAccountSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  type: z.enum(["CASH", "BANK", "MOBILE_MONEY"]),
+  /** An existing asset account; none creates one under the chart. */
+  accountId: z.string().min(1).optional(),
+  methods: z.array(paymentMethodSchema).max(10).default([]),
+});
+
+export const updatePaymentAccountSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  methods: z.array(paymentMethodSchema).max(10).optional(),
+  status: z.enum(["ACTIVE", "ARCHIVED"]).optional(),
+});
+
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
+
+export const ledgerRangeQuerySchema = z
+  .object({ from: day.optional(), to: day.optional() })
+  .refine((value) => !value.from || !value.to || value.from <= value.to, {
+    message: "from must be on or before to",
+    path: ["from"],
+  });
+
+export const ledgerAsOfQuerySchema = z.object({ asOf: day.optional() });
+
+export type CreateLedgerAccountInput = z.infer<typeof createLedgerAccountSchema>;
+export type UpdateLedgerAccountInput = z.infer<typeof updateLedgerAccountSchema>;
+export type JournalDraftInput = z.infer<typeof journalDraftSchema>;
+export type CreatePaymentAccountInput = z.infer<typeof createPaymentAccountSchema>;
+export type UpdatePaymentAccountInput = z.infer<typeof updatePaymentAccountSchema>;

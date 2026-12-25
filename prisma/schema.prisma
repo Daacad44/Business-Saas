@@ -299,6 +299,53 @@ enum CustomerGroupStatus {
   ARCHIVED
 }
 
+enum LedgerAccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  INCOME
+  EXPENSE
+}
+
+enum LedgerAccountStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum AccountingPeriodStatus {
+  OPEN
+  CLOSED
+}
+
+/// DRAFT: a manual journal still being written. POSTED: in the ledger, never changed again.
+enum JournalStatus {
+  DRAFT
+  POSTED
+}
+
+/// What produced a journal entry.
+enum JournalSource {
+  MANUAL
+  SALE
+  SALE_RETURN
+  CUSTOMER_PAYMENT
+  CUSTOMER_REFUND
+  PURCHASE
+  PURCHASE_RETURN
+  SUPPLIER_PAYMENT
+  SUPPLIER_INVOICE
+  EXPENSE
+  STOCK_MOVEMENT
+  CASH_DRAWER
+  REVERSAL
+}
+
+enum PaymentAccountType {
+  CASH
+  BANK
+  MOBILE_MONEY
+}
+
 enum AutomationTriggerType {
   INVOICE_DUE_SOON
   INVOICE_DUE_TODAY
@@ -398,28 +445,31 @@ model User {
   invitationsSent     Invitation[]         @relation("InvitedBy")
   auditLogs           AuditLog[]
 
-  stockMovementsPerformed  StockMovement[]   @relation("StockMovementPerformedBy")
-  stockAdjustmentsCreated  StockAdjustment[] @relation("StockAdjustmentCreatedBy")
-  stockTransfersRequested  StockTransfer[]   @relation("StockTransferRequestedBy")
-  customerNotesAuthored    CustomerNote[]    @relation("CustomerNoteAuthor")
-  debtPaymentsCollected    DebtPayment[]     @relation("DebtPaymentCollectedBy")
-  salesAsCashier           Sale[]            @relation("SaleCashier")
-  paymentsReceived         Payment[]         @relation("PaymentReceivedBy")
-  salesReturnsProcessed    SalesReturn[]     @relation("SalesReturnProcessedBy")
-  purchaseOrdersOrdered    PurchaseOrder[]   @relation("PurchaseOrderOrderedBy")
-  purchasesReceived        Purchase[]        @relation("PurchaseReceivedBy")
-  supplierPaymentsPaid     SupplierPayment[] @relation("SupplierPaymentPaidBy")
-  purchaseReturnsProcessed PurchaseReturn[]  @relation("PurchaseReturnProcessedBy")
-  expensesPaid             Expense[]         @relation("ExpensePaidBy")
-  cashierSessions          CashierSession[]  @relation("CashierSessionCashier")
-  cashierSessionsClosed    CashierSession[]  @relation("CashierSessionClosedBy")
-  salesOrdersCreated       SalesOrder[]      @relation("SalesOrderCreatedBy")
-  posTransactions          PosTransaction[]  @relation("PosTransactionCashier")
-  posTransactionsResolved  PosTransaction[]  @relation("PosTransactionResolvedBy")
-  purchaseRequestsMade     PurchaseRequest[] @relation("PurchaseRequestRequestedBy")
-  purchaseRequestsDecided  PurchaseRequest[] @relation("PurchaseRequestDecidedBy")
-  supplierInvoicesRecorded SupplierInvoice[] @relation("SupplierInvoiceRecordedBy")
-  supplierInvoicesApproved SupplierInvoice[] @relation("SupplierInvoiceApprovedBy")
+  stockMovementsPerformed  StockMovement[]    @relation("StockMovementPerformedBy")
+  stockAdjustmentsCreated  StockAdjustment[]  @relation("StockAdjustmentCreatedBy")
+  stockTransfersRequested  StockTransfer[]    @relation("StockTransferRequestedBy")
+  customerNotesAuthored    CustomerNote[]     @relation("CustomerNoteAuthor")
+  debtPaymentsCollected    DebtPayment[]      @relation("DebtPaymentCollectedBy")
+  salesAsCashier           Sale[]             @relation("SaleCashier")
+  paymentsReceived         Payment[]          @relation("PaymentReceivedBy")
+  salesReturnsProcessed    SalesReturn[]      @relation("SalesReturnProcessedBy")
+  purchaseOrdersOrdered    PurchaseOrder[]    @relation("PurchaseOrderOrderedBy")
+  purchasesReceived        Purchase[]         @relation("PurchaseReceivedBy")
+  supplierPaymentsPaid     SupplierPayment[]  @relation("SupplierPaymentPaidBy")
+  purchaseReturnsProcessed PurchaseReturn[]   @relation("PurchaseReturnProcessedBy")
+  expensesPaid             Expense[]          @relation("ExpensePaidBy")
+  cashierSessions          CashierSession[]   @relation("CashierSessionCashier")
+  cashierSessionsClosed    CashierSession[]   @relation("CashierSessionClosedBy")
+  salesOrdersCreated       SalesOrder[]       @relation("SalesOrderCreatedBy")
+  posTransactions          PosTransaction[]   @relation("PosTransactionCashier")
+  posTransactionsResolved  PosTransaction[]   @relation("PosTransactionResolvedBy")
+  purchaseRequestsMade     PurchaseRequest[]  @relation("PurchaseRequestRequestedBy")
+  purchaseRequestsDecided  PurchaseRequest[]  @relation("PurchaseRequestDecidedBy")
+  supplierInvoicesRecorded SupplierInvoice[]  @relation("SupplierInvoiceRecordedBy")
+  supplierInvoicesApproved SupplierInvoice[]  @relation("SupplierInvoiceApprovedBy")
+  journalEntriesCreated    JournalEntry[]     @relation("JournalEntryCreatedBy")
+  journalEntriesPosted     JournalEntry[]     @relation("JournalEntryPostedBy")
+  periodsClosed            AccountingPeriod[] @relation("AccountingPeriodClosedBy")
 
   @@map("users")
 }
@@ -532,6 +582,11 @@ model Business {
   purchaseRequestItems PurchaseRequestItem[]
   supplierInvoices     SupplierInvoice[]
   customerGroups       CustomerGroup[]
+  ledgerAccounts       LedgerAccount[]
+  accountingPeriods    AccountingPeriod[]
+  journalEntries       JournalEntry[]
+  journalLines         JournalLine[]
+  paymentAccounts      PaymentAccount[]
 
   expenseCategories ExpenseCategory[]
   expenses          Expense[]
@@ -1829,10 +1884,13 @@ model ExpenseCategory {
   businessId  String   @map("tenant_id") @db.Uuid
   name        String
   description String?
+  /// Ledger account its expenses are posted to; none means General expenses.
+  accountId   String?  @map("account_id") @db.Uuid
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  business Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  business Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  account  LedgerAccount? @relation(fields: [accountId], references: [id], onDelete: Restrict)
   expenses Expense[]
 
   @@unique([businessId, name])
@@ -2706,4 +2764,139 @@ model CustomerGroup {
 
   @@unique([businessId, name])
   @@map("customer_groups")
+}
+
+// =====================================================================
+// DALJIR ONE PHASE 6 — FINANCE AND ACCOUNTING
+// =====================================================================
+
+/// Chart of accounts. System accounts (systemKey set) are what automatic postings use.
+model LedgerAccount {
+  id          String              @id @default(uuid(7)) @db.Uuid
+  businessId  String              @map("tenant_id") @db.Uuid
+  code        String
+  name        String
+  type        LedgerAccountType
+  /// e.g. CASH, ACCOUNTS_RECEIVABLE, INVENTORY. Fixed; the account may be renamed.
+  systemKey   String?             @map("system_key")
+  parentId    String?             @map("parent_id") @db.Uuid
+  description String?
+  status      LedgerAccountStatus @default(ACTIVE)
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   DateTime            @updatedAt @map("updated_at")
+
+  business          Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  parent            LedgerAccount?    @relation("LedgerAccountParent", fields: [parentId], references: [id], onDelete: Restrict)
+  children          LedgerAccount[]   @relation("LedgerAccountParent")
+  lines             JournalLine[]
+  paymentAccounts   PaymentAccount[]
+  expenseCategories ExpenseCategory[]
+
+  @@unique([businessId, code])
+  @@unique([businessId, systemKey])
+  @@index([businessId, type])
+  @@map("chart_of_accounts")
+}
+
+/// A month (or other span) of the books. Nothing posts into a closed period.
+model AccountingPeriod {
+  id         String                 @id @default(uuid(7)) @db.Uuid
+  businessId String                 @map("tenant_id") @db.Uuid
+  name       String
+  /// Inclusive start and exclusive end, at midnight in the business's time zone.
+  startsAt   DateTime               @map("starts_at")
+  endsAt     DateTime               @map("ends_at")
+  status     AccountingPeriodStatus @default(OPEN)
+  closedAt   DateTime?              @map("closed_at")
+  closedById String?                @map("closed_by_id") @db.Uuid
+  createdAt  DateTime               @default(now()) @map("created_at")
+  updatedAt  DateTime               @updatedAt @map("updated_at")
+
+  business Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  closedBy User?          @relation("AccountingPeriodClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+  entries  JournalEntry[]
+
+  @@unique([businessId, startsAt])
+  @@map("accounting_periods")
+}
+
+/// A journal entry. Once POSTED it cannot change (database trigger); corrections are reversals.
+model JournalEntry {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  businessId  String        @map("tenant_id") @db.Uuid
+  /// Given when posted: gap-free per business.
+  entryNumber String?       @map("entry_number")
+  entryDate   DateTime      @map("entry_date")
+  periodId    String?       @map("period_id") @db.Uuid
+  status      JournalStatus @default(DRAFT)
+  source      JournalSource
+  sourceId    String?       @map("source_id")
+  /// One entry per source document version: the guard against posting twice.
+  sourceKey   String?       @map("source_key")
+  memo        String?
+  totalDebit  Decimal       @default(0) @map("total_debit") @db.Decimal(18, 2)
+  totalCredit Decimal       @default(0) @map("total_credit") @db.Decimal(18, 2)
+  reversesId  String?       @unique @map("reverses_id") @db.Uuid
+  createdById String?       @map("created_by_id") @db.Uuid
+  postedById  String?       @map("posted_by_id") @db.Uuid
+  postedAt    DateTime?     @map("posted_at")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  business  Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  period    AccountingPeriod? @relation(fields: [periodId], references: [id], onDelete: Restrict)
+  reverses  JournalEntry?     @relation("JournalReversal", fields: [reversesId], references: [id], onDelete: Restrict)
+  reversal  JournalEntry?     @relation("JournalReversal")
+  createdBy User?             @relation("JournalEntryCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  postedBy  User?             @relation("JournalEntryPostedBy", fields: [postedById], references: [id], onDelete: SetNull)
+  lines     JournalLine[]
+
+  @@unique([businessId, entryNumber])
+  @@unique([businessId, sourceKey])
+  @@index([businessId, entryDate])
+  @@index([businessId, source, sourceId])
+  @@map("journal_entries")
+}
+
+model JournalLine {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  businessId  String   @map("tenant_id") @db.Uuid
+  entryId     String   @map("entry_id") @db.Uuid
+  lineNo      Int      @map("line_no")
+  accountId   String   @map("account_id") @db.Uuid
+  debit       Decimal  @default(0) @db.Decimal(18, 2)
+  credit      Decimal  @default(0) @db.Decimal(18, 2)
+  description String?
+  /// CUSTOMER or SUPPLIER, for receivable and payable lines.
+  partyType   String?  @map("party_type")
+  partyId     String?  @map("party_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  business Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  entry    JournalEntry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account  LedgerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, accountId])
+  @@index([entryId])
+  @@map("journal_entry_lines")
+}
+
+/// Where money is kept: a cash box, a bank account, a mobile money wallet.
+model PaymentAccount {
+  id         String              @id @default(uuid(7)) @db.Uuid
+  businessId String              @map("tenant_id") @db.Uuid
+  name       String
+  type       PaymentAccountType
+  accountId  String              @map("account_id") @db.Uuid
+  /// Payment methods received into or paid from this account.
+  methods    PaymentMethod[]
+  status     LedgerAccountStatus @default(ACTIVE)
+  createdAt  DateTime            @default(now()) @map("created_at")
+  updatedAt  DateTime            @updatedAt @map("updated_at")
+
+  business Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  account  LedgerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@unique([businessId, name])
+  @@map("payment_accounts")
 }

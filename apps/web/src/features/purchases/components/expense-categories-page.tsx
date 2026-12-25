@@ -11,10 +11,11 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Modal } from "@/components/ui/modal";
-import { TextareaField, TextField } from "@/components/ui/form-field";
+import { SelectField, TextareaField, TextField } from "@/components/ui/form-field";
 import { useToast } from "@/components/ui/toast";
 import { applyFieldErrors, userFacingError, withBlankAsUndefined } from "@/lib/form-resolver";
 import { useHasPermission } from "@/lib/permissions";
+import { useAccounts } from "@/features/accounting/hooks";
 import {
   useCreateExpenseCategory,
   useDeleteExpenseCategory,
@@ -25,6 +26,7 @@ import {
 interface CategoryFormValues {
   name: string;
   description: string;
+  accountId: string;
 }
 
 function CategoryFormModal({
@@ -43,6 +45,11 @@ function CategoryFormModal({
   const updateCategory = useUpdateExpenseCategory();
   const isEdit = Boolean(category);
   const pending = createCategory.isPending || updateCategory.isPending;
+  const canSeeAccounts = useHasPermission("accounting.read");
+  const accounts = useAccounts(canSeeAccounts);
+  const expenseAccounts = (accounts.data ?? []).filter(
+    (account) => account.type === "EXPENSE" && (account.status === "ACTIVE" || account.id === category?.accountId),
+  );
 
   const form = useForm<CategoryFormValues>({
     resolver: withBlankAsUndefined(
@@ -53,11 +60,19 @@ function CategoryFormModal({
         >,
       ) as Resolver<CategoryFormValues>,
     ),
-    defaultValues: { name: category?.name ?? "", description: category?.description ?? "" },
+    defaultValues: {
+      name: category?.name ?? "",
+      description: category?.description ?? "",
+      accountId: category?.accountId ?? "",
+    },
   });
 
   React.useEffect(() => {
-    form.reset({ name: category?.name ?? "", description: category?.description ?? "" });
+    form.reset({
+      name: category?.name ?? "",
+      description: category?.description ?? "",
+      accountId: category?.accountId ?? "",
+    });
   }, [category, form]);
 
   async function onSubmit(values: CategoryFormValues) {
@@ -65,13 +80,18 @@ function CategoryFormModal({
       if (isEdit && category) {
         await updateCategory.mutateAsync({
           id: category.id,
-          input: { name: values.name, description: values.description || null },
+          input: {
+            name: values.name,
+            description: values.description || null,
+            ...(canSeeAccounts ? { accountId: values.accountId || null } : {}),
+          },
         });
         toast({ title: t("updated"), variant: "success" });
       } else {
         await createCategory.mutateAsync({
           name: values.name,
           description: values.description || undefined,
+          accountId: values.accountId || undefined,
         });
         toast({ title: t("created"), variant: "success" });
       }
@@ -103,6 +123,16 @@ function CategoryFormModal({
       <form id="expense-category-form" className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
         <TextField label={t("name")} required {...form.register("name")} error={form.formState.errors.name?.message} />
         <TextareaField label={t("description")} {...form.register("description")} />
+        {canSeeAccounts ? (
+          <SelectField label={t("account")} description={t("accountHelp")} {...form.register("accountId")}>
+            <option value="">{t("defaultAccount")}</option>
+            {expenseAccounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.code} {account.name}
+              </option>
+            ))}
+          </SelectField>
+        ) : null}
       </form>
     </Modal>
   );

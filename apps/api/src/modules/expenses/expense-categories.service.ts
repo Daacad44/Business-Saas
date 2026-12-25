@@ -32,9 +32,18 @@ export async function listExpenseCategories(req: Request, res: Response) {
   return sendData(res, categories);
 }
 
+/** Expenses may only post to an active expense account of the same business. */
+async function assertExpenseAccount(businessId: string, accountId: string) {
+  const account = await prisma.ledgerAccount.findFirst({ where: { id: accountId, businessId } });
+  if (!account) throw notFound("Account not found");
+  if (account.type !== "EXPENSE") throw conflict("Choose an expense account");
+  if (account.status !== "ACTIVE") throw conflict("This account is archived");
+}
+
 export async function createExpenseCategory(req: Request, res: Response) {
   const { tenant, auth } = assertTenant(req);
   const input = createExpenseCategorySchema.parse(req.body);
+  if (input.accountId) await assertExpenseAccount(tenant.businessId, input.accountId);
 
   const existing = await prisma.expenseCategory.findUnique({
     where: { businessId_name: { businessId: tenant.businessId, name: input.name } },
@@ -48,6 +57,7 @@ export async function createExpenseCategory(req: Request, res: Response) {
       businessId: tenant.businessId,
       name: input.name,
       description: input.description,
+      accountId: input.accountId ?? null,
     },
   });
 
@@ -73,6 +83,7 @@ export async function updateExpenseCategory(req: Request, res: Response) {
   const { tenant, auth } = assertTenant(req);
   const input = updateExpenseCategorySchema.parse(req.body);
   const category = await findCategoryOr404(tenant.businessId, req.params.id as string);
+  if (input.accountId) await assertExpenseAccount(tenant.businessId, input.accountId);
 
   if (input.name && input.name !== category.name) {
     const existing = await prisma.expenseCategory.findUnique({
@@ -85,7 +96,7 @@ export async function updateExpenseCategory(req: Request, res: Response) {
 
   const updated = await prisma.expenseCategory.update({
     where: { id: category.id },
-    data: { name: input.name, description: input.description },
+    data: { name: input.name, description: input.description, accountId: input.accountId },
   });
 
   await writeAudit({
