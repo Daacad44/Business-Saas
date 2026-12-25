@@ -15,6 +15,8 @@ import {
   PAYMENT_REQUESTS_SCHEDULER_ID,
   WEBHOOKS_JOB_NAME,
   WEBHOOKS_SCHEDULER_ID,
+  ANOMALY_SCAN_JOB_NAME,
+  ANOMALY_SCAN_SCHEDULER_ID,
   RESERVATION_EXPIRY_JOB_NAME,
   RESERVATION_EXPIRY_SCHEDULER_ID,
   NOTIFICATION_DISPATCH_JOB_NAME,
@@ -22,6 +24,7 @@ import {
 } from "./queues/names.js";
 import { runDebtScan } from "./jobs/debt-scan.job.js";
 import { runNightlyReconciliation, runReservationExpiry } from "./jobs/inventory-maintenance.job.js";
+import { runAnomalyScan } from "./jobs/anomaly-scan.job.js";
 import { runPaymentRequests, runWebhooks } from "./jobs/integrations.job.js";
 import { runLedgerPosting } from "./jobs/ledger-posting.job.js";
 import { processNotificationDispatchJob } from "./jobs/notification-dispatch.job.js";
@@ -85,6 +88,16 @@ async function main() {
       opts: { removeOnComplete: { count: 50 }, removeOnFail: { count: 50 } },
     },
   );
+  // Unusual activity, every 6 hours.
+  await schedulerQueue.upsertJobScheduler(
+    ANOMALY_SCAN_SCHEDULER_ID,
+    { every: 6 * 60 * 60_000 },
+    {
+      name: ANOMALY_SCAN_JOB_NAME,
+      data: {},
+      opts: { removeOnComplete: { count: 20 }, removeOnFail: { count: 20 } },
+    },
+  );
   // Webhook events and deliveries.
   await schedulerQueue.upsertJobScheduler(
     WEBHOOKS_SCHEDULER_ID,
@@ -123,6 +136,7 @@ async function main() {
       if (job.name === LEDGER_POSTING_JOB_NAME) return runLedgerPosting();
       if (job.name === PAYMENT_REQUESTS_JOB_NAME) return runPaymentRequests();
       if (job.name === WEBHOOKS_JOB_NAME) return runWebhooks();
+      if (job.name === ANOMALY_SCAN_JOB_NAME) return runAnomalyScan();
       if (job.name === INVENTORY_RECONCILIATION_JOB_NAME) {
         const result = await runNightlyReconciliation();
         logger.info("Inventory reconciliation finished", { jobId: job.id, ...result });
