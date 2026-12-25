@@ -3,7 +3,14 @@
  * decimal strings returned by the API — never `formatMoney` output or a
  * JS number. `downloadCsv` writes those strings through unchanged.
  */
-function escapeCsvCell(value: string): string {
+/** A cell a spreadsheet would run as a formula (=, +, -, @, tab), unless it is just a number. */
+function looksLikeFormula(value: string): boolean {
+  return /^[=+\-@\t\r]/.test(value) && !/^[-+]?\d+(\.\d+)?$/.test(value);
+}
+
+export function escapeCsvCell(raw: string): string {
+  // Neutralise formulas so an exported name like =HYPERLINK(...) stays text.
+  const value = looksLikeFormula(raw) ? `'${raw}` : raw;
   if (/[",\n\r]/.test(value)) {
     return `"${value.replaceAll('"', '""')}"`;
   }

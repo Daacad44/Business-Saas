@@ -1372,3 +1372,65 @@ export type UpdateLedgerAccountInput = z.infer<typeof updateLedgerAccountSchema>
 export type JournalDraftInput = z.infer<typeof journalDraftSchema>;
 export type CreatePaymentAccountInput = z.infer<typeof createPaymentAccountSchema>;
 export type UpdatePaymentAccountInput = z.infer<typeof updatePaymentAccountSchema>;
+
+// ---------------------------------------------------------------------
+// Phase 7 — Employees, activity and report exports
+// ---------------------------------------------------------------------
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((value) => (value === "" ? null : value))
+    .nullable()
+    .optional();
+
+export const employmentStatusSchema = z.enum(["ACTIVE", "ON_LEAVE", "SUSPENDED", "TERMINATED"]);
+
+export const updateEmployeeSchema = z
+  .object({
+    jobTitle: optionalText(120),
+    department: optionalText(120),
+    phone: optionalText(40),
+    hireDate: day.nullable().optional(),
+    employmentStatus: employmentStatusSchema.optional(),
+    roleId: z.string().uuid().optional(),
+    notes: optionalText(2000),
+  })
+  .strict();
+
+export const employeeAssignmentsSchema = z
+  .object({
+    branchIds: z.array(z.string().uuid()).max(100).default([]),
+    warehouseIds: z.array(z.string().uuid()).max(200).default([]),
+  })
+  .strict();
+
+export const activityQuerySchema = z
+  .object({
+    userId: z.string().uuid().optional(),
+    action: z.string().trim().max(80).optional(),
+    entityType: z.string().trim().max(80).optional(),
+    from: day.optional(),
+    to: day.optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    pageSize: z.coerce.number().int().min(1).max(100).default(25),
+  })
+  .refine((value) => !value.from || !value.to || value.from <= value.to, {
+    message: "from must be on or before to",
+    path: ["from"],
+  });
+
+export const reportExportSchema = z
+  .object({
+    report: z.string().trim().min(1).max(80),
+    rowCount: z.number().int().min(0).max(1_000_000),
+    filters: z.record(z.string().max(80), z.string().max(200)).default({}),
+  })
+  .strict();
+
+export type UpdateEmployeeInput = z.infer<typeof updateEmployeeSchema>;
+export type EmployeeAssignmentsInput = z.infer<typeof employeeAssignmentsSchema>;
+export type ActivityQuery = z.infer<typeof activityQuerySchema>;
+export type ReportExportInput = z.infer<typeof reportExportSchema>;

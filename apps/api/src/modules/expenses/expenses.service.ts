@@ -8,6 +8,7 @@ import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { parsePagination, paginationMeta } from "./pagination.js";
 import { money, serializeExpense } from "./serialize.js";
+import { assertBranchAccess } from "../../lib/access-scope.js";
 
 function assertTenant(req: Request) {
   if (!req.tenant || !req.auth) {
@@ -86,6 +87,7 @@ export async function createExpense(req: Request, res: Response) {
   await assertCategoryInBusiness(tenant.businessId, input.categoryId);
   if (input.branchId) {
     await assertBranchInBusiness(tenant.businessId, input.branchId);
+    assertBranchAccess(input.branchId);
   }
 
   const expense = await prisma.expense.create({
@@ -131,6 +133,7 @@ export async function updateExpense(req: Request, res: Response) {
   }
   if (input.branchId) {
     await assertBranchInBusiness(tenant.businessId, input.branchId);
+    assertBranchAccess(input.branchId);
   }
 
   const updated = await prisma.expense.update({

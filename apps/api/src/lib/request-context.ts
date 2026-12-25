@@ -1,8 +1,10 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
+import type { AccessScope } from "./access-scope.js";
 
-type RequestContext = { correlationId: string; userAgent: string | null };
+/** `scope` is filled in once the tenant is known (see requireTenant). */
+type RequestContext = { correlationId: string; userAgent: string | null; scope?: AccessScope };
 
 const storage = new AsyncLocalStorage<RequestContext>();
 

@@ -10,6 +10,7 @@ import { conflict, forbidden, notFound } from "../../../lib/errors.js";
 import { prisma } from "../../../lib/prisma.js";
 import { cashVariance, expectedCash } from "../domain/pos-policy.js";
 import * as repo from "../infrastructure/pos-repository.js";
+import { assertBranchAccess } from "../../../lib/access-scope.js";
 
 export type PosActor = {
   businessId: string;
@@ -122,6 +123,7 @@ export function openSession(actor: PosActor, input: OpenCashierSessionInput) {
   return prisma.$transaction(async (tx) => {
     const terminal = await repo.findTerminalOr404(tx, actor.businessId, input.terminalId);
     if (terminal.status !== "ACTIVE") throw conflict("This till is archived");
+    assertBranchAccess(terminal.branchId);
     await repo.lockSessionOpening(tx, actor.businessId, terminal.id, actor.userId);
     const busyTill = await tx.cashierSession.findFirst({
       where: { terminalId: terminal.id, status: "OPEN" },

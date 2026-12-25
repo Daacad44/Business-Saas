@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { requireUnscoped } from "../../../lib/access-scope.js";
 import { asyncHandler } from "../../../lib/async.js";
 import { requireAuth } from "../../../middleware/auth.js";
 import { idempotent } from "../../../middleware/idempotency.js";
@@ -8,8 +9,9 @@ import * as controller from "./accounting-controller.js";
 /** Mounted at /api/v1/accounting. */
 export const accountingRouter = Router();
 
-const read = [requireAuth, requireTenant, requirePermission("accounting.read")];
-const manage = [requireAuth, requireTenant, requirePermission("accounting.manage")];
+// The ledger covers the whole business, so members limited to some branches cannot use it.
+const read = [requireAuth, requireTenant, requirePermission("accounting.read"), requireUnscoped];
+const manage = [requireAuth, requireTenant, requirePermission("accounting.manage"), requireUnscoped];
 
 accountingRouter.get("/accounts", ...read, asyncHandler(controller.listAccounts));
 accountingRouter.post("/accounts", ...manage, asyncHandler(controller.createAccount));

@@ -68,7 +68,10 @@ export type PermissionKey =
   | "pos.discount_override"
   | "purchases.approve"
   | "accounting.read"
-  | "accounting.manage";
+  | "accounting.manage"
+  | "employees.read"
+  | "audit.read"
+  | "reports.export";
 
 export type RoleSlug =
   | "owner"
@@ -1260,3 +1263,102 @@ export type LedgerCheck = {
 };
 
 export type LedgerHealth = { checkedAt: string; checks: LedgerCheck[]; pending: number };
+
+// ---------------------------------------------------------------------
+// Phase 7 — Employees, activity and analytics
+// ---------------------------------------------------------------------
+
+export type EmploymentStatus = "ACTIVE" | "ON_LEAVE" | "SUSPENDED" | "TERMINATED";
+
+export type EmployeeSummary = {
+  id: string;
+  membershipId: string;
+  userId: string;
+  employeeCode: string;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  jobTitle: string | null;
+  department: string | null;
+  hireDate: string | null;
+  employmentStatus: EmploymentStatus;
+  endedAt: string | null;
+  notes: string | null;
+  role: { id: string; name: string; slug: string };
+  membershipStatus: "ACTIVE" | "DISABLED";
+  lastLoginAt: string | null;
+  /** True for owners and admins, who always work everywhere. */
+  unrestricted: boolean;
+  branches: Array<{ id: string; name: string }>;
+  warehouses: Array<{ id: string; name: string }>;
+};
+
+export type ActivityEntry = {
+  id: string;
+  createdAt: string;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  userId: string | null;
+  userName: string | null;
+  ipAddress: string | null;
+  metadata: Record<string, unknown>;
+  hasChanges: boolean;
+  beforeState: unknown;
+  afterState: unknown;
+};
+
+export type BranchComparisonRow = {
+  branchId: string;
+  branchName: string;
+  branchCode: string;
+  transactionCount: number;
+  salesTotal: string;
+  returnsTotal: string;
+  netSales: string;
+  averageBasket: string;
+  revenue: string;
+  grossProfit: string;
+  marginPercent: string;
+  expenses: string;
+  operatingProfit: string;
+};
+
+export type BranchComparison = {
+  range: { startDate: string; endDate: string };
+  rows: BranchComparisonRow[];
+  totals: {
+    transactionCount: number;
+    salesTotal: string;
+    returnsTotal: string;
+    netSales: string;
+    revenue: string;
+    grossProfit: string;
+    unassignedExpenses: string;
+    expenses: string;
+    operatingProfit: string;
+  };
+};
+
+export type EmployeePerformanceRow = {
+  userId: string | null;
+  employeeId: string | null;
+  employeeCode: string | null;
+  name: string | null;
+  roleName: string | null;
+  transactionCount: number;
+  salesTotal: string;
+  discounts: string;
+  returnsCount: number;
+  returnsTotal: string;
+  netSales: string;
+  averageBasket: string;
+  grossProfit: string;
+  voidedCount: number;
+};
+
+export type EmployeePerformance = {
+  range: { startDate: string; endDate: string };
+  rows: EmployeePerformanceRow[];
+  totals: { transactionCount: number; salesTotal: string; netSales: string; grossProfit: string };
+};

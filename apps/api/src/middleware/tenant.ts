@@ -1,9 +1,11 @@
 import type { PermissionKey } from "@daljir/types";
 import type { NextFunction, Request, Response } from "express";
 import { BUSINESS_COOKIE, setBusinessCookie } from "../lib/cookies.js";
+import { scopeFromAssignments } from "../lib/access-scope.js";
 import { AppError, forbidden, unauthorized } from "../lib/errors.js";
 import { activeModules, moduleForRoute } from "../lib/modules.js";
 import { prisma } from "../lib/prisma.js";
+import { requestContext } from "../lib/request-context.js";
 import { subscriptionAccess } from "../modules/subscriptions/domain/subscription-policy.js";
 
 export async function requireTenant(req: Request, res: Response, next: NextFunction) {
@@ -17,6 +19,18 @@ export async function requireTenant(req: Request, res: Response, next: NextFunct
       include: {
         role: {
           include: { permissions: { include: { permission: true } } },
+        },
+        employee: {
+          select: {
+            assignments: {
+              select: {
+                branchId: true,
+                warehouseId: true,
+                branch: { select: { warehouses: { select: { id: true } } } },
+                warehouse: { select: { branchId: true } },
+              },
+            },
+          },
         },
         business: {
           include: {
@@ -81,11 +95,18 @@ export async function requireTenant(req: Request, res: Response, next: NextFunct
       );
     }
 
+    const unrestricted =
+      membership.role.slug === "owner" || membership.role.slug === "admin" || permissions.includes("settings.manage");
+    const scope = scopeFromAssignments(unrestricted, membership.employee?.assignments);
+    const context = requestContext();
+    if (context) context.scope = scope;
+
     req.tenant = {
       businessId: membership.businessId,
       membership,
       permissions,
       modules,
+      scope,
     };
     next();
   } catch (error) {

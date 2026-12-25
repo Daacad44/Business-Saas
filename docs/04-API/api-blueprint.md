@@ -641,6 +641,45 @@ Debit raises what is owed.
 Other changes:
 - Customers take `groupId` on create and update, and `?groupId=` on the list.
 
+## Daljir One Phase 7 — Employees and Reporting
+
+See ADR-0011.
+
+### Employees (`/api/v1/employees`)
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/` | employees.read or users.manage | Every member with profile, role, status, workplaces and last sign-in |
+| GET | `/:id` | employees.read or users.manage | |
+| PATCH | `/:id` | users.manage | `{ jobTitle?, department?, phone?, hireDate? (YYYY-MM-DD), employmentStatus?, roleId?, notes? }`. SUSPENDED and TERMINATED disable access; not for the owner or oneself |
+| PUT | `/:id/assignments` | users.manage | `{ branchIds[], warehouseIds[] }` replaces them; empty means everywhere. 409 for owners and admins |
+| GET | `/:id/activity?page=&pageSize=&action=&entityType=&from=&to=` | employees.read or users.manage | That person's entries in the activity log |
+
+### Activity log (`/api/v1/activity`)
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/?userId=&action=&entityType=&from=&to=&page=&pageSize=` | audit.read | `action` matches a prefix (`employee.`). Days in the business time zone. Not for branch-scoped members |
+| GET | `/filters` | audit.read | `{ actions[], entityTypes[] }` seen in this business |
+
+### Reports
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/api/v1/reports/branches?startDate=&endDate=` | reports.read | Per branch: transactions, sales, returns, net sales, average basket, revenue, gross profit, margin, expenses, profit after expenses. Totals equal the sales, profit and expenses reports |
+| GET | `/api/v1/reports/employees?startDate=&endDate=` | reports.read | Per cashier: transactions, sales, discounts, returns, net sales, average basket, gross profit, voided sales |
+| POST | `/api/v1/reports/exports` | reports.export | `{ report, rowCount, filters? }`. Records `report.export` in the activity log |
+
+### Branch scope
+
+An employee with branch or warehouse assignments is limited to them:
+- Sales, POS sessions, branch expenses, goods receipts, stock adjustments and
+  transfers out of a warehouse give `403 OUT_OF_SCOPE` elsewhere.
+- Sales, dashboard, profit and inventory reports cover only their branches
+  and warehouses.
+- Receivables, payables, purchases, expenses, `/accounting/*` and
+  `/activity` give `403 BRANCH_SCOPED`.
+
 ## Daljir One Phase 6 — Finance and Accounting
 
 See ADR-0010. Mounted at `/api/v1/accounting`. Reads need `accounting.read`,

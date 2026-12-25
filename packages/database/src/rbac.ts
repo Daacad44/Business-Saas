@@ -50,6 +50,9 @@ export const PERMISSION_CATALOG: Array<{
     family: "accounting",
     description: "Manage the chart of accounts, manual journals and accounting periods",
   },
+  { key: "employees.read", family: "employees", description: "View employee profiles, assignments and activity" },
+  { key: "audit.read", family: "audit", description: "View the business activity log" },
+  { key: "reports.export", family: "reports", description: "Export reports to CSV" },
 ];
 
 const ALL_KEYS = PERMISSION_CATALOG.map((item) => item.key);
@@ -99,6 +102,9 @@ export const SYSTEM_ROLE_TEMPLATES: Array<{
       "pos.discount_override",
       "purchases.approve",
       "accounting.read",
+      "employees.read",
+      "audit.read",
+      "reports.export",
     ],
   },
   {
@@ -117,6 +123,8 @@ export const SYSTEM_ROLE_TEMPLATES: Array<{
       "expenses.read",
       "accounting.read",
       "accounting.manage",
+      "audit.read",
+      "reports.export",
     ],
   },
   {

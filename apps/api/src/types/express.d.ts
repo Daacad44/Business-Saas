@@ -1,3 +1,4 @@
+import type { AccessScope } from "../lib/access-scope.js";
 import type { ModuleKey, PermissionKey } from "@daljir/types";
 import type { Membership, Role, User } from "@prisma/client";
 
@@ -12,6 +13,8 @@ export type TenantContext = {
   membership: Membership & { role: Role };
   permissions: PermissionKey[];
   modules: ModuleKey[];
+  /** Branches and warehouses this member may work in; `null` means all. */
+  scope: AccessScope;
 };
 
 declare global {

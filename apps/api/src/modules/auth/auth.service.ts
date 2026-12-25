@@ -1,3 +1,4 @@
+import { addEmployeeRecord } from "../employees/index.js";
 import { InvitationStatus } from "@prisma/client";
 import type { Request, Response } from "express";
 import { acceptInvitationSchema, loginSchema, registerSchema, switchBusinessSchema } from "@daljir/validation";
@@ -89,7 +90,7 @@ export async function register(req: Request, res: Response) {
 
     if (invitation) {
       await assertWithinPlan(tx, invitation.businessId, "users");
-      await tx.membership.create({
+      const membership = await tx.membership.create({
         data: {
           businessId: invitation.businessId,
           userId: created.id,
@@ -97,6 +98,7 @@ export async function register(req: Request, res: Response) {
           status: "ACTIVE",
         },
       });
+      await addEmployeeRecord(tx, membership);
       await tx.invitation.update({
         where: { id: invitation.id },
         data: { status: "ACCEPTED", acceptedAt: new Date() },

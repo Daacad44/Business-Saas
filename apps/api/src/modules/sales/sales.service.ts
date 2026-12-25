@@ -104,6 +104,8 @@ export async function listSales(req: Request, res: Response) {
   const where: Prisma.SaleWhereInput = {
     businessId: tenant.businessId,
     ...(branchId ? { branchId } : {}),
+    // Members limited to some branches see only those branches' sales.
+    ...(tenant.scope ? { AND: [{ branchId: { in: tenant.scope.branchIds } }] } : {}),
     ...(warehouseId ? { warehouseId } : {}),
     ...(customerId ? { customerId } : {}),
     ...(type ? { type } : {}),
