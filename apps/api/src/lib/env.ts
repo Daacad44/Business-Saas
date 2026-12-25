@@ -40,6 +40,12 @@ const envSchema = z
       .transform((value) => value === "true"),
     /** Requests allowed per API key per minute on the external API. */
     API_KEY_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(120),
+    /** Claude API key for the AI assistant. Without it the assistant answers with its built-in rules. */
+    ANTHROPIC_API_KEY: z.string().min(1).optional(),
+    ANTHROPIC_API_URL: z.string().url().default("https://api.anthropic.com/v1/messages"),
+    AI_MODEL: z.string().min(1).default("claude-sonnet-5-6"),
+    /** Questions one person may ask the assistant per day. */
+    AI_DAILY_MESSAGE_LIMIT: z.coerce.number().int().positive().default(200),
   })
   .refine((value) => value.NODE_ENV !== "production" || !value.JWT_ACCESS_SECRET.startsWith("replace-with"), {
     message: "JWT_ACCESS_SECRET still has the placeholder value from .env.example",
