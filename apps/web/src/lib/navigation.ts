@@ -13,11 +13,19 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     key: "dashboard",
     items: [{ href: "/dashboard", key: "dashboard", permission: "reports.read", module: "reports" }],
   },
-  { key: "pos", items: [{ href: "/pos", key: "pos", permission: "sales.create", module: "pos" }] },
+  {
+    key: "pos",
+    items: [
+      { href: "/pos", key: "pos", permission: "sales.create", module: "pos" },
+      { href: "/pos/sessions", key: "drawers", permission: "sales.create", module: "pos" },
+      { href: "/pos/offline-sales", key: "offlineSales", permission: "pos.manage", module: "pos" },
+    ],
+  },
   {
     key: "sales",
     items: [
       { href: "/sales", key: "sales", permission: "sales.read", module: "sales" },
+      { href: "/sales-orders", key: "salesOrders", permission: "sales.read", module: "sales" },
       { href: "/invoices", key: "invoices", permission: "sales.read", module: "sales" },
     ],
   },
@@ -100,6 +108,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { href: "/settings", key: "settings", permission: "settings.manage" },
       { href: "/settings/subscription", key: "subscription", permission: "settings.manage" },
+      { href: "/settings/tills", key: "tills", permission: "pos.manage", module: "pos" },
     ],
   },
 ];

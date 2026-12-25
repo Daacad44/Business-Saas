@@ -74,8 +74,19 @@ test("from an empty account to reports, with an employee and a second business",
   const invitation = await page.locator("p.font-mono").innerText();
   const cashier = await (await browser.newContext({ timezoneId: "Africa/Mogadishu" })).newPage();
   await english(cashier);
+  // A till for the counter; the cashier opens its drawer before selling.
+  const branches = await api<Array<{ id: string }>>(page, "GET", "/branches");
+  const warehouses = await api<Array<{ id: string }>>(page, "GET", "/warehouses");
+  await api(page, "POST", "/pos/terminals", {
+    name: "Counter 1",
+    code: "C1",
+    branchId: branches[0]!.id,
+    warehouseId: warehouses[0]!.id,
+  });
   await register(cashier, invitation, "Cashier", `cashier-${run}@daljir.test`);
   await cashier.waitForURL("**/pos");
+  await cashier.getByRole("button", { name: "Open drawer" }).click();
+  await expect(cashier.getByRole("button", { name: "Close drawer" })).toBeVisible();
   await expect(cashier.getByRole("navigation").getByText("Settings")).toHaveCount(0);
 
   // The access token expires while the cart is open; the sale still goes through, once.
@@ -86,8 +97,9 @@ test("from an empty account to reports, with an employee and a second business",
   await cashier.waitForTimeout(11_000);
   await cashier.keyboard.press("F4");
   await cashier.getByRole("dialog").getByRole("button").last().click();
-  await cashier.waitForURL("**/receipt**");
+  await cashier.waitForURL("**/pos/receipts/**");
   await expect(cashier.locator("main")).toContainText("S-000001");
+  await expect(cashier.locator("main")).toContainText("R-000001");
   expect(await api<unknown[]>(page, "GET", "/sales")).toHaveLength(1);
 
   // The report matches the sale: 1 x 2.00 sold, 1.00 cost.
@@ -129,6 +141,7 @@ test("every workspace page renders in both languages", async ({ page }) => {
     "purchases/returns payments payments/new payables expenses expenses/new expenses/categories settings",
     "settings/team settings/roles settings/locations settings/subscription account reports/sales reports/profit",
     "reports/inventory reports/receivables reports/purchases reports/payables",
+    "pos/sessions pos/offline-sales sales-orders sales-orders/new settings/tills",
   ].flatMap((line) => line.split(" "));
   for (const locale of ["en", "so"]) {
     await page.context().addCookies([{ name: "locale", value: locale, url: "http://localhost:3000" }]);

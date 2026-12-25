@@ -22,59 +22,74 @@ import type { Actor } from "./stock-count-service.js";
  * sum of ACTIVE reservations, which reconciliation checks.
  */
 export function createReservation(actor: Actor, input: z.infer<typeof createReservationSchema>) {
-  return prisma.$transaction(async (tx) => {
-    await repo.findWarehouseOr404(tx, actor.businessId, input.warehouseId);
-    const product = await tx.product.findFirst({
-      where: { id: input.productId, businessId: actor.businessId },
-      select: { id: true, name: true, trackStock: true, isBundle: true, status: true },
-    });
-    if (!product) throw notFound("Product not found");
-    if (!product.trackStock || product.isBundle) throw conflict(`${product.name} holds no stock to reserve`);
-    if (input.variantId) {
-      const variant = await tx.productVariant.findFirst({
-        where: { id: input.variantId, productId: product.id, businessId: actor.businessId },
-      });
-      if (!variant) throw notFound("Variant not found");
-    }
-    const line = {
-      businessId: actor.businessId,
-      warehouseId: input.warehouseId,
-      productId: product.id,
-      variantId: input.variantId ?? null,
-    };
-    await lockStockLines(tx, [line]);
-    const level = await tx.stockLevel.findFirst({ where: line });
-    const quantity = new Prisma.Decimal(input.quantity);
-    const available = level ? availableStock(level.quantity, level.reservedQuantity) : new Prisma.Decimal(0);
-    if (!level || available.lt(quantity)) {
-      throw conflict(`Only ${available.toFixed(3)} of ${product.name} is available to reserve`);
-    }
-    const reservation = await tx.inventoryReservation.create({
-      data: {
-        ...line,
-        quantity,
-        expiresAt: input.expiresAt ?? null,
-        referenceType: input.referenceType ?? null,
-        referenceId: input.referenceId ?? null,
-        notes: input.notes ?? null,
-        createdById: actor.userId,
-      },
-    });
-    await tx.stockLevel.update({ where: { id: level.id }, data: { reservedQuantity: { increment: quantity } } });
-    await writeAudit(
-      {
-        businessId: actor.businessId,
-        userId: actor.userId,
-        action: "reservation.create",
-        entityType: "InventoryReservation",
-        entityId: reservation.id,
-        metadata: { quantity: quantity.toFixed(3) },
-        ipAddress: actor.ipAddress,
-      },
-      tx,
-    );
-    return reservation;
+  return prisma.$transaction((tx) => reserveStock(tx, actor, input));
+}
+
+/**
+ * Same as createReservation, inside the caller's transaction (Phase 4 sales
+ * orders reserve every line of an order at once). Takes stock-line locks.
+ */
+export async function reserveStock(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  input: z.infer<typeof createReservationSchema>,
+) {
+  await repo.findWarehouseOr404(tx, actor.businessId, input.warehouseId);
+  const product = await tx.product.findFirst({
+    where: { id: input.productId, businessId: actor.businessId },
+    select: { id: true, name: true, trackStock: true, isBundle: true, status: true },
   });
+  if (!product) throw notFound("Product not found");
+  if (!product.trackStock || product.isBundle) throw conflict(`${product.name} holds no stock to reserve`);
+  if (input.variantId) {
+    const variant = await tx.productVariant.findFirst({
+      where: { id: input.variantId, productId: product.id, businessId: actor.businessId },
+    });
+    if (!variant) throw notFound("Variant not found");
+  }
+  const line = {
+    businessId: actor.businessId,
+    warehouseId: input.warehouseId,
+    productId: product.id,
+    variantId: input.variantId ?? null,
+  };
+  await lockStockLines(tx, [line]);
+  const level = await tx.stockLevel.findFirst({ where: line });
+  const quantity = new Prisma.Decimal(input.quantity);
+  const available = level ? availableStock(level.quantity, level.reservedQuantity) : new Prisma.Decimal(0);
+  if (!level || available.lt(quantity)) {
+    throw conflict(`Only ${available.toFixed(3)} of ${product.name} is available to reserve`);
+  }
+  const reservation = await tx.inventoryReservation.create({
+    data: {
+      ...line,
+      quantity,
+      expiresAt: input.expiresAt ?? null,
+      referenceType: input.referenceType ?? null,
+      referenceId: input.referenceId ?? null,
+      notes: input.notes ?? null,
+      createdById: actor.userId,
+    },
+  });
+  await tx.stockLevel.update({ where: { id: level.id }, data: { reservedQuantity: { increment: quantity } } });
+  await writeAudit(
+    {
+      businessId: actor.businessId,
+      userId: actor.userId,
+      action: "reservation.create",
+      entityType: "InventoryReservation",
+      entityId: reservation.id,
+      metadata: { quantity: quantity.toFixed(3) },
+      ipAddress: actor.ipAddress,
+    },
+    tx,
+  );
+  return reservation;
+}
+
+/** releaseReservation inside the caller's transaction (cancelling a sales order). */
+export function releaseReservationIn(tx: Prisma.TransactionClient, businessId: string, id: string) {
+  return closeReservation(tx, businessId, id, "RELEASED");
 }
 
 async function closeReservation(

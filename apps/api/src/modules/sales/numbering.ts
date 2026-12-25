@@ -25,12 +25,12 @@ import type { Prisma } from "@prisma/client";
  * Callers that need more than one kind of number inside the same
  * transaction (e.g. sale then invoice) MUST always acquire them in the same
  * fixed order across the whole codebase to avoid a lock-order-inversion
- * deadlock. This module always generates in the order: sale, invoice,
- * return.
+ * deadlock. This module always generates in the order: order, sale,
+ * invoice, receipt, return. Stock-line locks are always taken after these.
  */
 export async function nextSequenceNumber(
   tx: Prisma.TransactionClient,
-  args: { businessId: string; kind: "sale" | "invoice" | "return"; prefix: string },
+  args: { businessId: string; kind: "order" | "sale" | "invoice" | "receipt" | "return"; prefix: string },
 ): Promise<string> {
   const lockKey = `seq:${args.businessId}:${args.kind}`;
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
@@ -40,6 +40,10 @@ export async function nextSequenceNumber(
     count = await tx.sale.count({ where: { businessId: args.businessId } });
   } else if (args.kind === "invoice") {
     count = await tx.invoice.count({ where: { businessId: args.businessId } });
+  } else if (args.kind === "receipt") {
+    count = await tx.receipt.count({ where: { businessId: args.businessId } });
+  } else if (args.kind === "order") {
+    count = await tx.salesOrder.count({ where: { businessId: args.businessId } });
   } else {
     count = await tx.salesReturn.count({ where: { businessId: args.businessId } });
   }

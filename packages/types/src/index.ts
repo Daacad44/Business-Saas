@@ -63,7 +63,9 @@ export type PermissionKey =
   | "users.invite"
   | "users.manage"
   | "settings.manage"
-  | "automation.manage";
+  | "automation.manage"
+  | "pos.manage"
+  | "pos.discount_override";
 
 export type RoleSlug =
   | "owner"
@@ -421,8 +423,12 @@ export type DebtPaymentSummary = {
 export type SaleType = "CASH" | "CREDIT";
 export type SaleStatus = "DRAFT" | "COMPLETED" | "VOIDED";
 export type InvoiceStatus = "DRAFT" | "ISSUED" | "PARTIALLY_PAID" | "PAID" | "OVERDUE" | "VOID";
-export type PaymentMethod = "CASH" | "MOBILE_MONEY" | "BANK_TRANSFER" | "CARD" | "CREDIT_NOTE" | "OTHER";
-export type PaymentStatus = "PENDING" | "COMPLETED" | "FAILED" | "REFUNDED";
+export type PaymentMethod =
+  "CASH" | "MOBILE_MONEY" | "EVC_PLUS" | "ZAAD" | "SAHAL" | "BANK_TRANSFER" | "CARD" | "CREDIT_NOTE" | "OTHER";
+export type PaymentStatus = "PENDING" | "COMPLETED" | "FAILED" | "REVERSED" | "REFUNDED";
+/** RECEIPT: money in. REFUND: money handed back on a return. */
+export type PaymentKind = "RECEIPT" | "REFUND";
+export type SaleChannel = "BACK_OFFICE" | "POS" | "SALES_ORDER";
 export type SalesReturnStatus = "PENDING" | "COMPLETED" | "CANCELLED";
 
 export type SaleSummary = {
@@ -435,6 +441,11 @@ export type SaleSummary = {
   saleNumber: string;
   type: SaleType;
   status: SaleStatus;
+  channel: SaleChannel;
+  sessionId: string | null;
+  terminalId: string | null;
+  salesOrderId: string | null;
+  clientTransactionId: string | null;
   subtotal: string;
   discountAmount: string;
   taxAmount: string;
@@ -480,8 +491,11 @@ export type PaymentSummary = {
   invoiceId: string | null;
   customerId: string | null;
   method: PaymentMethod;
+  kind: PaymentKind;
   amount: string;
   status: PaymentStatus;
+  sessionId: string | null;
+  salesReturnId: string | null;
   reference: string | null;
   receivedById: string | null;
   paidAt: string;
@@ -793,4 +807,183 @@ export type EmailMessageSummary = {
   errorMessage: string | null;
   sentAt: string | null;
   deliveredAt: string | null;
+};
+
+// =====================================================================
+// DALJIR ONE PHASE 4 — SALES AND POS
+// =====================================================================
+
+export type PosTerminalStatus = "ACTIVE" | "ARCHIVED";
+export type CashierSessionStatus = "OPEN" | "CLOSED";
+export type SalesOrderStatus = "QUOTATION" | "CONFIRMED" | "FULFILLED" | "CANCELLED";
+export type PosTransactionStatus = "SYNCED" | "CONFLICT" | "REJECTED";
+export type PosConflictType =
+  "PRICE_CHANGED" | "INSUFFICIENT_STOCK" | "SESSION_CLOSED" | "CASHIER_SUSPENDED" | "INVALID_CONFIGURATION";
+
+export type PosTerminalSummary = {
+  id: string;
+  branchId: string;
+  warehouseId: string;
+  name: string;
+  code: string;
+  status: PosTerminalStatus;
+  branchName: string | null;
+  warehouseName: string | null;
+};
+
+export type SessionPaymentTotal = { method: PaymentMethod; received: string; refunded: string };
+
+export type CashierSessionSummary = {
+  id: string;
+  terminalId: string;
+  terminalName: string | null;
+  cashierId: string;
+  cashierName: string | null;
+  status: CashierSessionStatus;
+  openingFloat: string;
+  expectedCash: string | null;
+  countedCash: string | null;
+  cashVariance: string | null;
+  closingNotes: string | null;
+  openedAt: string;
+  closedAt: string | null;
+};
+
+export type CashierSessionDetail = CashierSessionSummary & {
+  salesCount: number;
+  salesTotal: string;
+  /** Float + cash received - cash refunded, so far. */
+  cashInDrawer: string;
+  payments: SessionPaymentTotal[];
+};
+
+export type ReceiptLine = {
+  name: string;
+  quantity: string;
+  unitPrice: string;
+  discountAmount: string;
+  taxAmount: string;
+  totalAmount: string;
+};
+
+export type ReceiptSnapshot = {
+  businessName: string;
+  branchName: string | null;
+  terminalName: string | null;
+  cashierName: string | null;
+  customerName: string | null;
+  saleNumber: string;
+  invoiceNumber: string | null;
+  currency: string;
+  soldAt: string;
+  lines: ReceiptLine[];
+  subtotal: string;
+  discountAmount: string;
+  taxAmount: string;
+  totalAmount: string;
+  payments: Array<{ method: PaymentMethod; amount: string; reference: string | null }>;
+  tendered: string;
+  change: string;
+  amountDue: string;
+  offline: boolean;
+};
+
+export type ReceiptSummary = {
+  id: string;
+  saleId: string;
+  receiptNumber: string;
+  printCount: number;
+  lastPrintedAt: string | null;
+  issuedAt: string;
+  snapshot: ReceiptSnapshot;
+};
+
+export type SalesOrderItemSummary = {
+  id: string;
+  productId: string;
+  variantId: string | null;
+  productName: string | null;
+  quantity: string;
+  unitPrice: string;
+  discountAmount: string;
+  taxAmount: string;
+  totalAmount: string;
+  reservationId: string | null;
+};
+
+export type SalesOrderSummary = {
+  id: string;
+  branchId: string;
+  warehouseId: string;
+  customerId: string | null;
+  customerName: string | null;
+  orderNumber: string;
+  status: SalesOrderStatus;
+  subtotal: string;
+  discountAmount: string;
+  taxAmount: string;
+  totalAmount: string;
+  validUntil: string | null;
+  notes: string | null;
+  confirmedAt: string | null;
+  fulfilledAt: string | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  saleId: string | null;
+  createdAt: string;
+};
+
+export type SalesOrderDetail = SalesOrderSummary & { items: SalesOrderItemSummary[] };
+
+export type PosTransactionSummary = {
+  id: string;
+  clientTransactionId: string;
+  terminalId: string | null;
+  sessionId: string | null;
+  cashierId: string | null;
+  cashierName: string | null;
+  status: PosTransactionStatus;
+  clientCreatedAt: string;
+  saleId: string | null;
+  conflictType: PosConflictType | null;
+  conflictDetail: string | null;
+  resolution: string | null;
+  resolvedAt: string | null;
+  receivedAt: string;
+  totalAmount: string | null;
+};
+
+/** One line of the outcome of `/pos/sync`, in the order the device sent them. */
+export type PosSyncResult = {
+  clientTransactionId: string;
+  status: PosTransactionStatus;
+  saleId: string | null;
+  saleNumber: string | null;
+  conflictType: PosConflictType | null;
+  message: string | null;
+};
+
+/** What a till downloads to keep selling while offline. */
+export type PosCatalogItem = {
+  productId: string;
+  variantId: string | null;
+  name: string;
+  sku: string | null;
+  barcodes: string[];
+  unitPrice: string;
+  taxRate: string;
+  trackStock: boolean;
+  isBundle: boolean;
+  trackingMethod: string;
+  available: string | null;
+};
+
+export type PosCatalog = {
+  terminalId: string;
+  warehouseId: string;
+  currency: string;
+  maxDiscountPercent: string | null;
+  canOverrideDiscount: boolean;
+  generatedAt: string;
+  items: PosCatalogItem[];
 };

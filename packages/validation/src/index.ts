@@ -208,6 +208,20 @@ const money = () => z.number().finite().nonnegative().max(MAX_AMOUNT).multipleOf
 const positiveMoney = () => z.number().finite().positive().max(MAX_AMOUNT).multipleOf(0.01);
 const quantity = () => z.number().finite().positive().max(MAX_AMOUNT).multipleOf(0.001);
 
+/** Blueprint 17.3: cash, bank transfer, EVC Plus, ZAAD, SAHAL, card. MOBILE_MONEY stays for older records. */
+export const PAYMENT_METHODS = [
+  "CASH",
+  "MOBILE_MONEY",
+  "EVC_PLUS",
+  "ZAAD",
+  "SAHAL",
+  "BANK_TRANSFER",
+  "CARD",
+  "CREDIT_NOTE",
+  "OTHER",
+] as const;
+export const paymentMethodSchema = z.enum(PAYMENT_METHODS);
+
 /** One batch a stock line goes into or comes out of. Name it by id or by number. */
 export const batchAllocationSchema = z
   .object({
@@ -534,7 +548,7 @@ export const createCustomerNoteSchema = z.object({
 
 export const createDebtPaymentSchema = z.object({
   amount: positiveMoney(),
-  method: z.enum(["CASH", "MOBILE_MONEY", "BANK_TRANSFER", "CARD", "CREDIT_NOTE", "OTHER"]),
+  method: paymentMethodSchema,
   reference: z.string().trim().max(120).optional(),
   notes: z.string().trim().max(500).optional(),
   paidAt: z.coerce.date().optional(),
@@ -579,8 +593,15 @@ export const saleItemInputSchema = z.object({
   productId: z.string().min(1),
   variantId: z.string().min(1).optional(),
   quantity: quantity(),
-  unitPrice: positiveMoney(),
+  /**
+   * The price the till showed. The server charges its own catalogue price;
+   * when this differs it refuses the sale (PRICE_CHANGED) instead of
+   * silently charging another amount.
+   */
+  unitPrice: positiveMoney().optional(),
   discountAmount: money().default(0),
+  /** Alternative to discountAmount: percent of the line subtotal. */
+  discountPercent: z.number().finite().min(0).max(100).multipleOf(0.01).optional(),
   taxAmount: money().default(0),
   ...trackingFields,
 });
@@ -615,11 +636,15 @@ export const salesReturnItemInputSchema = z.object({
 export const createSalesReturnSchema = z.object({
   reason: z.string().trim().max(500).optional(),
   items: z.array(salesReturnItemInputSchema).min(1),
+  /** How money owed back is handed over. Default CASH. */
+  refundMethod: paymentMethodSchema.optional(),
+  /** Open cash drawer the refund comes out of (POS returns). */
+  sessionId: z.string().min(1).optional(),
 });
 
 export const createSalePaymentSchema = z.object({
   amount: positiveMoney(),
-  method: z.enum(["CASH", "MOBILE_MONEY", "BANK_TRANSFER", "CARD", "CREDIT_NOTE", "OTHER"]),
+  method: paymentMethodSchema,
   reference: z.string().trim().max(120).optional(),
   notes: z.string().trim().max(500).optional(),
   paidAt: z.coerce.date().optional(),
@@ -696,7 +721,7 @@ export const createPurchaseSchema = z.object({
 export const createSupplierPaymentSchema = z.object({
   purchaseId: z.string().min(1).optional(),
   amount: positiveMoney(),
-  method: z.enum(["CASH", "MOBILE_MONEY", "BANK_TRANSFER", "CARD", "CREDIT_NOTE", "OTHER"]),
+  method: paymentMethodSchema,
   reference: z.string().trim().max(120).optional(),
   notes: z.string().trim().max(500).optional(),
   paidAt: z.coerce.date().optional(),
@@ -728,7 +753,7 @@ export const createExpenseSchema = z.object({
   branchId: z.string().min(1).optional(),
   amount: positiveMoney(),
   description: z.string().trim().min(1).max(500),
-  method: z.enum(["CASH", "MOBILE_MONEY", "BANK_TRANSFER", "CARD", "CREDIT_NOTE", "OTHER"]).optional(),
+  method: paymentMethodSchema.optional(),
   reference: z.string().trim().max(120).optional(),
   expenseDate: z.coerce.date().optional(),
 });
@@ -738,7 +763,7 @@ export const updateExpenseSchema = z.object({
   branchId: z.string().min(1).nullable().optional(),
   amount: positiveMoney().optional(),
   description: z.string().trim().min(1).max(500).optional(),
-  method: z.enum(["CASH", "MOBILE_MONEY", "BANK_TRANSFER", "CARD", "CREDIT_NOTE", "OTHER"]).nullable().optional(),
+  method: paymentMethodSchema.nullable().optional(),
   reference: z.string().trim().max(120).nullable().optional(),
   expenseDate: z.coerce.date().optional(),
 });
@@ -1042,3 +1067,134 @@ export type ReportCollectionsQuery = z.infer<typeof reportCollectionsQuerySchema
 export type ReportPurchasesQuery = z.infer<typeof reportPurchasesQuerySchema>;
 export type ReportExpensesQuery = z.infer<typeof reportExpensesQuerySchema>;
 export type ReportPayablesQuery = z.infer<typeof reportPayablesQuerySchema>;
+
+// =====================================================================
+// DALJIR ONE PHASE 4 — SALES AND POS
+// =====================================================================
+
+export const tenderSchema = z.object({
+  method: paymentMethodSchema.refine((method) => method !== "CREDIT_NOTE", {
+    message: "Credit notes are not a tender at the till",
+  }),
+  amount: positiveMoney(),
+  reference: z.string().trim().max(120).optional(),
+});
+
+const saleLines = z.array(saleItemInputSchema).min(1).max(500);
+const clientTransactionId = z.string().regex(/^[\w-]{8,100}$/, "8-100 letters, digits, dashes or underscores");
+
+/**
+ * One checkout at a till. Tenders may be split across methods. Cash may be
+ * more than what is owed (change is given back); other tenders may not.
+ * Less than the total needs a customer, a due date and available credit.
+ */
+export const posCheckoutSchema = z.object({
+  sessionId: z.string().min(1),
+  clientTransactionId,
+  customerId: z.string().min(1).optional(),
+  items: saleLines,
+  discountAmount: money().default(0),
+  discountPercent: z.number().finite().min(0).max(100).multipleOf(0.01).optional(),
+  tenders: z.array(tenderSchema).max(10).default([]),
+  dueDate: z.coerce.date().optional(),
+  notes: z.string().trim().max(500).optional(),
+});
+
+/** A checkout made while the till was offline, sent later. */
+export const offlinePosTransactionSchema = posCheckoutSchema.extend({
+  clientCreatedAt: z.coerce.date(),
+});
+
+export const posSyncSchema = z.object({
+  transactions: z.array(offlinePosTransactionSchema).min(1).max(100),
+});
+
+export const createPosTerminalSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  code: z
+    .string()
+    .trim()
+    .min(1)
+    .max(20)
+    .regex(/^[A-Za-z0-9_-]+$/, "Letters, digits, dashes and underscores only"),
+  branchId: z.string().min(1),
+  warehouseId: z.string().min(1),
+});
+
+export const updatePosTerminalSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  warehouseId: z.string().min(1).optional(),
+  status: z.enum(["ACTIVE", "ARCHIVED"]).optional(),
+});
+
+export const openCashierSessionSchema = z.object({
+  terminalId: z.string().min(1),
+  openingFloat: money(),
+});
+
+export const closeCashierSessionSchema = z.object({
+  countedCash: money(),
+  closingNotes: z.string().trim().max(500).optional(),
+});
+
+export const resolvePosConflictSchema = z.object({
+  /**
+   * ACCEPT: record the sale anyway (a price conflict keeps the prices the
+   * customer paid). RETRY: try again as sent, e.g. after stock arrived.
+   * REJECT: do not record it.
+   */
+  action: z.enum(["ACCEPT", "RETRY", "REJECT"]),
+  note: z.string().trim().max(500).optional(),
+});
+
+const salesOrderLine = z.object({
+  productId: z.string().min(1),
+  variantId: z.string().min(1).optional(),
+  quantity: quantity(),
+  discountAmount: money().default(0),
+  discountPercent: z.number().finite().min(0).max(100).multipleOf(0.01).optional(),
+});
+
+export const createSalesOrderSchema = z.object({
+  branchId: z.string().min(1),
+  warehouseId: z.string().min(1),
+  customerId: z.string().min(1).optional(),
+  items: z.array(salesOrderLine).min(1).max(500),
+  discountAmount: money().default(0),
+  discountPercent: z.number().finite().min(0).max(100).multipleOf(0.01).optional(),
+  validUntil: z.coerce.date().optional(),
+  notes: z.string().trim().max(500).optional(),
+});
+
+export const updateSalesOrderSchema = createSalesOrderSchema
+  .omit({ branchId: true, warehouseId: true })
+  .partial()
+  .extend({ customerId: z.string().min(1).nullable().optional() });
+
+export const fulfilSalesOrderSchema = z.object({
+  tenders: z.array(tenderSchema).max(10).default([]),
+  dueDate: z.coerce.date().optional(),
+  notes: z.string().trim().max(500).optional(),
+});
+
+export const cancelSalesOrderSchema = z.object({
+  reason: z.string().trim().min(1).max(500),
+});
+
+export const updateDiscountPolicySchema = z.object({
+  maxDiscountPercent: z.number().finite().min(0).max(100).multipleOf(0.01).nullable(),
+});
+
+export type TenderInput = z.infer<typeof tenderSchema>;
+export type PosCheckoutInput = z.infer<typeof posCheckoutSchema>;
+export type OfflinePosTransactionInput = z.infer<typeof offlinePosTransactionSchema>;
+export type PosSyncInput = z.infer<typeof posSyncSchema>;
+export type CreatePosTerminalInput = z.infer<typeof createPosTerminalSchema>;
+export type UpdatePosTerminalInput = z.infer<typeof updatePosTerminalSchema>;
+export type OpenCashierSessionInput = z.infer<typeof openCashierSessionSchema>;
+export type CloseCashierSessionInput = z.infer<typeof closeCashierSessionSchema>;
+export type ResolvePosConflictInput = z.infer<typeof resolvePosConflictSchema>;
+export type CreateSalesOrderInput = z.infer<typeof createSalesOrderSchema>;
+export type UpdateSalesOrderInput = z.infer<typeof updateSalesOrderSchema>;
+export type FulfilSalesOrderInput = z.infer<typeof fulfilSalesOrderSchema>;
+export type CancelSalesOrderInput = z.infer<typeof cancelSalesOrderSchema>;

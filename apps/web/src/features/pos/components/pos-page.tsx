@@ -1,9 +1,16 @@
 "use client";
 
-import type { CustomerSummary, ProductSummary, ProductVariantSummary, SaleType } from "@daljir/types";
-import { createSaleSchema } from "@daljir/validation";
-import { useQueryClient } from "@tanstack/react-query";
-import { ShoppingCart, Trash2 } from "lucide-react";
+import type {
+  CashierSessionDetail,
+  CustomerSummary,
+  PosCatalog,
+  PosCatalogItem,
+  ProductSummary,
+  ProductVariantSummary,
+  ReceiptSnapshot,
+} from "@daljir/types";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { CloudOff, ShoppingCart, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import * as React from "react";
@@ -12,109 +19,241 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Card } from "@/components/ui/form";
-import { DateField, SelectField, TextareaField, TextField } from "@/components/ui/form-field";
+import { DateField, TextareaField, TextField } from "@/components/ui/form-field";
+import { Modal } from "@/components/ui/modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { listProductVariants } from "@/features/inventory/api";
-import { inventoryKeys, useBranches, useWarehouses } from "@/features/inventory/hooks";
-import { ProductPicker } from "@/features/shared/product-picker";
+import { lookupBarcode } from "@/features/inventory/control-api";
+import { inventoryKeys } from "@/features/inventory/hooks";
+import { parseSerialList } from "@/features/inventory/lib/tracking";
 import { saleErrorMessage } from "@/features/sales/lib/sale-error-message";
-import { useCreateSale } from "@/features/sales/hooks";
+import { ProductPicker } from "@/features/shared/product-picker";
+import { ApiError } from "@/lib/api";
+import { getSession } from "@/lib/auth";
 import { formatMoney, formatQuantity } from "@/lib/format";
 import { isNonNegativeDecimal, isPositiveDecimal, userFacingError } from "@/lib/form-resolver";
 import { useHasPermission } from "@/lib/permissions";
+import * as posApi from "../api";
+import { posKeys, useCurrentSession } from "../hooks";
 import { cartLineKey, incrementQuantity, type CartLine } from "../lib/cart";
 import { previewCartTotals } from "../lib/cart-totals";
 import { decimalStringToJsonNumber } from "../lib/decimal-math";
-import { warehouseBranchId } from "../lib/locations";
+import { cacheCatalog, cachedCatalog, enqueueSale, findInCatalog, isNetworkFailure } from "../lib/offline-store";
+import { newClientTransactionId, previewTenders, type TenderDraft } from "../lib/tenders";
+import { useOfflineSync } from "../use-offline-sync";
 import { CustomerPicker } from "./customer-picker";
+import { CloseDrawerModal, DrawerBar, OpenDrawerPanel } from "./drawer";
+import { ReceiptView } from "./receipt-view";
+import { newTender, TenderPanel } from "./tender-panel";
 import { VariantPickerModal } from "./variant-picker-modal";
-import { lookupBarcode } from "@/features/inventory/control-api";
-import { parseSerialList } from "@/features/inventory/lib/tracking";
 
 function defaultDueDate(): string {
   const date = new Date();
   date.setDate(date.getDate() + 30);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+const drawerKey = (businessId: string, userId: string) => `daljir-pos-drawer:${businessId}:${userId}`;
+
+function rememberDrawer(owner: { businessId: string; userId: string }, session: CashierSessionDetail | null) {
+  try {
+    if (session) localStorage.setItem(drawerKey(owner.businessId, owner.userId), JSON.stringify(session));
+    else localStorage.removeItem(drawerKey(owner.businessId, owner.userId));
+  } catch {
+    // Storage off: the till still works online.
+  }
+}
+
+function rememberedDrawer(owner: { businessId: string; userId: string }): CashierSessionDetail | null {
+  try {
+    const raw = localStorage.getItem(drawerKey(owner.businessId, owner.userId));
+    return raw ? (JSON.parse(raw) as CashierSessionDetail) : null;
+  } catch {
+    return null;
+  }
 }
 
 export function PosPage() {
   const t = useTranslations("pos");
   const tc = useTranslations("common");
+  const me = useQuery({ queryKey: ["session"], queryFn: getSession });
+  const businessId = me.data?.currentMembership?.businessId;
+  const businessName = me.data?.currentMembership?.businessName ?? "";
+  const userId = me.data?.user.id;
+  const owner = React.useMemo(
+    () => (businessId && userId ? { businessId, userId, businessName } : null),
+    [businessId, userId, businessName],
+  );
+  const current = useCurrentSession();
+  const sync = useOfflineSync(owner);
+
+  React.useEffect(() => {
+    if (owner && current.isSuccess) rememberDrawer(owner, current.data);
+  }, [owner, current.isSuccess, current.data]);
+
+  if (me.isLoading || current.isLoading) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  // Offline: keep selling into the drawer this device last saw open.
+  const offlineDrawer = current.isError && owner && isNetworkFailure(current.error) ? rememberedDrawer(owner) : null;
+  const drawer = current.data ?? offlineDrawer;
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand">{t("eyebrow")}</p>
+          <h1 className="mt-1 font-display text-4xl">{t("title")}</h1>
+        </div>
+        <p className="text-xs text-muted">{t("shortcuts")}</p>
+      </div>
+      {drawer && owner ? (
+        <Register key={drawer.id} session={drawer} owner={owner} sync={sync} />
+      ) : current.isError && !offlineDrawer ? (
+        isNetworkFailure(current.error) ? (
+          <EmptyState
+            icon={CloudOff}
+            title={t("offline.noDrawerTitle")}
+            description={t("offline.noDrawerDescription")}
+          />
+        ) : (
+          <ErrorState
+            description={userFacingError(current.error, tc("error"), tc("forbidden"))}
+            onRetry={() => current.refetch()}
+          />
+        )
+      ) : (
+        <OpenDrawerPanel />
+      )}
+    </div>
+  );
+}
+
+function Register({
+  session,
+  owner,
+  sync,
+}: {
+  session: CashierSessionDetail;
+  owner: { businessId: string; userId: string; businessName: string };
+  sync: ReturnType<typeof useOfflineSync>;
+}) {
+  const t = useTranslations("pos");
+  const tc = useTranslations("common");
   const { toast } = useToast();
   const router = useRouter();
-  const canCreate = useHasPermission("sales.create");
-
-  const branches = useBranches();
-  const warehouses = useWarehouses();
-  const createSale = useCreateSale();
   const queryClient = useQueryClient();
+  const canCreate = useHasPermission("sales.create");
 
   const [lines, setLines] = React.useState<CartLine[]>([]);
   const [orderDiscount, setOrderDiscount] = React.useState("0.00");
   const [notes, setNotes] = React.useState("");
-  const [branchId, setBranchId] = React.useState("");
-  const [warehouseId, setWarehouseId] = React.useState("");
-  const [saleType, setSaleType] = React.useState<SaleType>("CASH");
   const [customer, setCustomer] = React.useState<CustomerSummary | null>(null);
   const [dueDate, setDueDate] = React.useState(defaultDueDate);
+  const [tenders, setTenders] = React.useState<TenderDraft[]>(() => [newTender("CASH")]);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
+  const [closeOpen, setCloseOpen] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
+  const [submitting, setSubmitting] = React.useState(false);
+  const [offlineReceipt, setOfflineReceipt] = React.useState<ReceiptSnapshot | null>(null);
+  const [catalog, setCatalog] = React.useState<PosCatalog | null>(null);
   const [pendingProduct, setPendingProduct] = React.useState<ProductSummary | null>(null);
   const [variantOptions, setVariantOptions] = React.useState<ProductVariantSummary[] | null>(null);
   const [variantError, setVariantError] = React.useState<unknown>(null);
   const [variantLoading, setVariantLoading] = React.useState(false);
-  const [submitLocked, setSubmitLocked] = React.useState(false);
+  const [scanCode, setScanCode] = React.useState("");
+  const [scanning, setScanning] = React.useState(false);
+  // One id per cart: a retry after a lost answer is recognised, not sold twice.
+  const transactionId = React.useRef(newClientTransactionId());
   const lastQtyRef = React.useRef<HTMLInputElement | null>(null);
 
-  const defaultBranch = (branches.data ?? []).find((branch) => branch.isDefault) ?? branches.data?.[0];
-  const effectiveBranchId = branchId || defaultBranch?.id || "";
-  const warehousesForBranch = (warehouses.data ?? []).filter((warehouse) => {
-    if (!effectiveBranchId) return true;
-    const parent = warehouseBranchId(warehouse);
-    return parent === null || parent === effectiveBranchId;
-  });
-  const defaultWarehouse = warehousesForBranch.find((warehouse) => warehouse.isDefault) ?? warehousesForBranch[0];
-  const effectiveWarehouseId = warehouseId || defaultWarehouse?.id || "";
-
   const preview = previewCartTotals(lines, orderDiscount);
+  // No amounts typed: the customer pays the total in cash, the most common checkout.
+  const effectiveTenders = tenders.every((tender) => !tender.amount.trim())
+    ? [{ ...(tenders[0] ?? newTender("CASH")), amount: preview.totalAmount }]
+    : tenders;
+  const tenderPreview = previewTenders(preview.totalAmount, effectiveTenders);
+  const onAccount = Number(tenderPreview.remainder) > 0;
 
-  function addProduct(product: ProductSummary, variant?: ProductVariantSummary, quantity = "1") {
-    const variantId = variant?.id ?? null;
-    const key = cartLineKey(product.id, variantId);
-    const unitPrice = variant?.sellingPrice ?? product.sellingPrice;
-    setLines((current) => {
-      const existing = current.find((line) => line.key === key);
-      if (existing) {
-        return current.map((line) =>
-          line.key === key && line.trackingMethod !== "SERIAL"
-            ? { ...line, quantity: incrementQuantity(line.quantity, quantity) }
-            : line,
+  const loadCatalog = React.useCallback(async () => {
+    try {
+      const fresh = await posApi.getCatalog(session.terminalId);
+      setCatalog(fresh);
+      await cacheCatalog(owner.businessId, fresh).catch(() => undefined);
+      return fresh;
+    } catch {
+      const cached = await cachedCatalog(owner.businessId, session.terminalId).catch(() => null);
+      if (cached) setCatalog(cached);
+      return cached;
+    }
+  }, [owner.businessId, session.terminalId]);
+
+  React.useEffect(() => {
+    // Loaded after mount (network, then IndexedDB); nothing is set during the effect itself.
+    const timer = window.setTimeout(() => void loadCatalog(), 0);
+    return () => window.clearTimeout(timer);
+  }, [loadCatalog]);
+
+  function addLine(line: Omit<CartLine, "key" | "quantity" | "discountAmount" | "serials">, quantity = "1") {
+    const key = cartLineKey(line.productId, line.variantId);
+    setLines((existing) => {
+      const found = existing.find((row) => row.key === key);
+      if (found) {
+        return existing.map((row) =>
+          row.key === key && row.trackingMethod !== "SERIAL"
+            ? { ...row, quantity: incrementQuantity(row.quantity, quantity) }
+            : row,
         );
       }
       return [
-        ...current,
+        ...existing,
         {
+          ...line,
           key,
-          productId: product.id,
-          variantId,
-          productName: product.name,
-          variantName: variant?.name ?? null,
-          sku: variant?.sku ?? product.sku,
-          unitPrice,
-          taxRate: product.taxRate,
           // A serial-tracked line starts empty: its quantity is the number of serials entered.
-          quantity: product.trackingMethod === "SERIAL" ? "0.000" : incrementQuantity("0", quantity),
+          quantity: line.trackingMethod === "SERIAL" ? "0.000" : incrementQuantity("0", quantity),
           discountAmount: "0.00",
-          trackingMethod: product.trackingMethod,
           serials: "",
         },
       ];
     });
     setFormError(null);
+  }
+
+  function addProduct(product: ProductSummary, variant?: ProductVariantSummary, quantity = "1") {
+    addLine(
+      {
+        productId: product.id,
+        variantId: variant?.id ?? null,
+        productName: product.name,
+        variantName: variant?.name ?? null,
+        sku: variant?.sku ?? product.sku,
+        unitPrice: variant?.sellingPrice ?? product.sellingPrice,
+        taxRate: product.taxRate,
+        trackingMethod: product.trackingMethod,
+      },
+      quantity,
+    );
+  }
+
+  function addCatalogItem(item: PosCatalogItem) {
+    addLine({
+      productId: item.productId,
+      variantId: item.variantId,
+      productName: item.name,
+      variantName: null,
+      sku: item.sku ?? "",
+      unitPrice: item.unitPrice,
+      taxRate: item.taxRate,
+      trackingMethod: item.trackingMethod as CartLine["trackingMethod"],
+    });
   }
 
   async function onPickerSelect(product: ProductSummary) {
@@ -135,7 +274,6 @@ export function PosPage() {
       if (active.length <= 1) {
         addProduct(product, active[0]);
         setPendingProduct(null);
-        setVariantOptions(null);
       } else {
         setVariantOptions(active);
       }
@@ -146,10 +284,7 @@ export function PosPage() {
     }
   }
 
-  const [scanCode, setScanCode] = React.useState("");
-  const [scanning, setScanning] = React.useState(false);
-
-  /** Barcode scanners type the code and press Enter. A pack barcode adds the whole pack. */
+  /** Barcode scanners type the code and press Enter. Offline, the cached catalogue answers. */
   async function scan(event: React.FormEvent) {
     event.preventDefault();
     const code = scanCode.trim();
@@ -163,48 +298,53 @@ export function PosPage() {
       else addProduct(found.product, undefined, packQuantity);
       setScanCode("");
     } catch (error) {
-      toast({ title: userFacingError(error, t("scanNotFound"), tc("forbidden")), variant: "error" });
+      // Offline, the saved catalogue answers; online, it also knows SKUs the barcode lookup does not.
+      const offline = isNetworkFailure(error);
+      const notFound = error instanceof ApiError && error.status === 404;
+      const cached = catalog && (offline || notFound) ? findInCatalog(catalog, code, !offline) : null;
+      if (cached) {
+        addCatalogItem(cached);
+        setScanCode("");
+      } else {
+        toast({ title: userFacingError(error, t("scanNotFound"), tc("forbidden")), variant: "error" });
+      }
     } finally {
       setScanning(false);
     }
   }
 
-  function updateLine(key: string, patch: Partial<CartLine>) {
-    setLines((current) => current.map((line) => (line.key === key ? { ...line, ...patch } : line)));
-  }
+  const updateLine = (key: string, patch: Partial<CartLine>) =>
+    setLines((existing) => existing.map((line) => (line.key === key ? { ...line, ...patch } : line)));
 
-  function removeLine(key: string) {
-    setLines((current) => current.filter((line) => line.key !== key));
-  }
-
-  function buildPayload() {
+  function buildPayload(): posApi.CheckoutPayload {
     return {
-      branchId: effectiveBranchId,
-      warehouseId: effectiveWarehouseId,
+      sessionId: session.id,
+      clientTransactionId: transactionId.current,
       customerId: customer?.id,
-      type: saleType,
       items: lines.map((line) => ({
         productId: line.productId,
         variantId: line.variantId ?? undefined,
         quantity: decimalStringToJsonNumber(line.quantity),
         unitPrice: decimalStringToJsonNumber(line.unitPrice),
         discountAmount: decimalStringToJsonNumber(line.discountAmount),
-        taxAmount: 0,
         ...(line.trackingMethod === "SERIAL" ? { serials: parseSerialList(line.serials) } : {}),
       })),
       discountAmount: decimalStringToJsonNumber(orderDiscount),
+      tenders: effectiveTenders
+        .filter((tender) => Number(tender.amount) > 0)
+        .map((tender) => ({
+          method: tender.method as posApi.Tender["method"],
+          amount: decimalStringToJsonNumber(tender.amount),
+          reference: tender.reference.trim() || undefined,
+        })),
+      dueDate: onAccount ? new Date(`${dueDate}T00:00:00`).toISOString() : undefined,
       notes: notes.trim() || undefined,
-      dueDate: saleType === "CREDIT" ? new Date(`${dueDate}T00:00:00`) : undefined,
     };
   }
 
   function validateCart(): string | null {
     if (!canCreate) return tc("forbidden");
     if (lines.length === 0) return t("emptyCart");
-    if (!effectiveBranchId) return t("branchRequired");
-    if (!effectiveWarehouseId) return t("warehouseRequired");
-    if (saleType === "CREDIT" && !customer) return t("customerRequiredCredit");
-    if (saleType === "CREDIT" && !dueDate) return t("dueDateRequired");
     for (const line of lines) {
       if (line.trackingMethod === "SERIAL" && parseSerialList(line.serials).length === 0) {
         return t("serialsRequired", { name: line.productName });
@@ -213,11 +353,10 @@ export function PosPage() {
       if (!isNonNegativeDecimal(line.discountAmount)) return t("invalidDiscount");
     }
     if (!isNonNegativeDecimal(orderDiscount)) return t("invalidDiscount");
-    const parsed = createSaleSchema.safeParse(buildPayload());
-    if (!parsed.success) {
-      const first = parsed.error.issues[0];
-      return first?.message ?? t("invalidCart");
-    }
+    if (!tenderPreview.valid) return t("tender.invalid");
+    if (onAccount && !customer) return t("tender.customerRequired");
+    if (onAccount && !dueDate) return t("dueDateRequired");
+    if (onAccount && !sync.online) return t("offline.payInFull");
     return null;
   }
 
@@ -232,27 +371,130 @@ export function PosPage() {
     setConfirmOpen(true);
   }
 
+  function resetCart() {
+    setLines([]);
+    setOrderDiscount("0.00");
+    setNotes("");
+    setCustomer(null);
+    setTenders([newTender("CASH")]);
+    transactionId.current = newClientTransactionId();
+  }
+
+  /** The till's own slip for a sale it could not send yet. */
+  function offlineSnapshot(payload: posApi.CheckoutPayload, soldAt: string): ReceiptSnapshot {
+    return {
+      businessName: owner.businessName,
+      branchName: null,
+      terminalName: session.terminalName,
+      cashierName: session.cashierName,
+      customerName: customer?.fullName ?? null,
+      saleNumber: payload.clientTransactionId.slice(-8).toUpperCase(),
+      invoiceNumber: null,
+      currency: catalog?.currency ?? "",
+      soldAt,
+      lines: lines.map((line, index) => ({
+        name: line.variantName ? `${line.productName} — ${line.variantName}` : line.productName,
+        quantity: line.quantity,
+        unitPrice: line.unitPrice,
+        discountAmount: preview.lines[index]?.discountAmount ?? "0.00",
+        taxAmount: preview.lines[index]?.taxAmount ?? "0.00",
+        totalAmount: preview.lines[index]?.lineTotal ?? "0.00",
+      })),
+      subtotal: preview.subtotal,
+      discountAmount: preview.discountAmount,
+      taxAmount: preview.taxAmount,
+      totalAmount: preview.totalAmount,
+      payments: payload.tenders.map((tender) => ({
+        method: tender.method,
+        amount: tender.amount.toFixed(2),
+        reference: tender.reference ?? null,
+      })),
+      tendered: tenderPreview.tendered,
+      change: tenderPreview.change,
+      amountDue: "0.00",
+      offline: true,
+    };
+  }
+
+  async function saveOffline(payload: posApi.CheckoutPayload) {
+    const soldAt = new Date().toISOString();
+    const receipt = offlineSnapshot(payload, soldAt);
+    await enqueueSale({
+      clientTransactionId: payload.clientTransactionId,
+      businessId: owner.businessId,
+      userId: owner.userId,
+      transaction: { ...payload, clientCreatedAt: soldAt },
+      receipt,
+      attempts: 0,
+      lastError: null,
+    });
+    await sync.refreshCount();
+    setOfflineReceipt(receipt);
+    resetCart();
+  }
+
+  async function repriceFromCatalog() {
+    const fresh = await loadCatalog();
+    if (!fresh) return;
+    setLines((existing) =>
+      existing.map((line) => {
+        const item = fresh.items.find((row) => row.productId === line.productId && row.variantId === line.variantId);
+        return item ? { ...line, unitPrice: item.unitPrice, taxRate: item.taxRate } : line;
+      }),
+    );
+  }
+
   async function confirmSale() {
-    if (submitLocked || createSale.isPending) return;
-    setSubmitLocked(true);
+    if (submitting) return;
     const message = validateCart();
     if (message) {
-      setSubmitLocked(false);
-      setFormError(message);
       setConfirmOpen(false);
-      toast({ title: message, variant: "error" });
+      setFormError(message);
       return;
     }
+    setSubmitting(true);
+    const payload = buildPayload();
     try {
-      const result = await createSale.mutateAsync(buildPayload());
+      if (!sync.online) {
+        await saveOffline(payload);
+        setConfirmOpen(false);
+        return;
+      }
+      const result = await posApi.checkout(payload);
+      await queryClient.invalidateQueries({ queryKey: posKeys.current });
       toast({ title: t("saleCompleted"), variant: "success" });
       setConfirmOpen(false);
-      router.push(`/sales/${result.id}/receipt?created=1`);
+      resetCart();
+      router.push(`/pos/receipts/${result.id}?new=1`);
     } catch (error) {
-      setSubmitLocked(false);
-      const description = saleErrorMessage(error, (key) => t(key), tc("error"), tc("forbidden"));
+      if (isNetworkFailure(error)) {
+        try {
+          await saveOffline(payload);
+          setConfirmOpen(false);
+          return;
+        } catch (storeError) {
+          setFormError(userFacingError(storeError, tc("error"), tc("forbidden")));
+          setConfirmOpen(false);
+          return;
+        }
+      }
+      setConfirmOpen(false);
+      let description: string;
+      if (error instanceof ApiError && error.code === "PRICE_CHANGED") {
+        await repriceFromCatalog();
+        description = t("priceChanged");
+      } else if (error instanceof ApiError && error.code === "DISCOUNT_LIMIT_EXCEEDED") {
+        description = error.message;
+      } else if (error instanceof ApiError && error.code === "SESSION_CLOSED") {
+        await queryClient.invalidateQueries({ queryKey: posKeys.current });
+        description = error.message;
+      } else {
+        description = saleErrorMessage(error, (key) => t(key), tc("error"), tc("forbidden"));
+      }
       setFormError(description);
       toast({ title: description, variant: "error" });
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -269,61 +511,39 @@ export function PosPage() {
     }
   }
 
-  if (branches.isLoading || warehouses.isLoading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-10 w-48" />
-        <Skeleton className="h-12 w-full" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
-  }
-
-  if (branches.isError) {
-    return (
-      <ErrorState
-        description={userFacingError(branches.error, tc("error"), tc("forbidden"))}
-        onRetry={() => branches.refetch()}
-      />
-    );
-  }
-
-  if (warehouses.isError) {
-    return (
-      <ErrorState
-        description={userFacingError(warehouses.error, tc("error"), tc("forbidden"))}
-        onRetry={() => warehouses.refetch()}
-      />
-    );
-  }
-
-  if ((branches.data ?? []).length === 0 || (warehouses.data ?? []).length === 0) {
-    return <EmptyState title={t("noLocations")} description={t("noLocationsDescription")} />;
-  }
-
   const lastIndex = lines.length - 1;
-  const submitting = submitLocked || createSale.isPending;
 
   return (
     <div onKeyDown={onPageKeyDown}>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand">{t("eyebrow")}</p>
-          <h1 className="mt-1 font-display text-4xl">{t("title")}</h1>
+      <DrawerBar session={session} sync={sync} onClose={() => setCloseOpen(true)} />
+      {sync.conflicts.length > 0 ? (
+        <div
+          role="status"
+          className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900"
+        >
+          <span>{t("offline.conflicts", { count: sync.conflicts.length })}</span>
+          <Button size="sm" variant="ghost" onClick={sync.dismissConflicts}>
+            {tc("close")}
+          </Button>
         </div>
-        <p className="text-xs text-muted">{t("shortcuts")}</p>
-      </div>
+      ) : null}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-4">
-          <ProductPicker
-            label={t("searchLabel")}
-            placeholder={t("searchPlaceholder")}
-            autoFocus
-            clearOnSelect
-            onSelect={onPickerSelect}
-            disabled={!canCreate || submitting}
-          />
+          {sync.online ? (
+            <ProductPicker
+              label={t("searchLabel")}
+              placeholder={t("searchPlaceholder")}
+              autoFocus
+              clearOnSelect
+              onSelect={onPickerSelect}
+              disabled={!canCreate || submitting}
+            />
+          ) : (
+            <p className="rounded-2xl border border-dashed border-line p-3 text-sm text-muted">
+              {catalog ? t("offline.scanOnly") : t("offline.noCatalog")}
+            </p>
+          )}
           <form onSubmit={scan} className="flex gap-2">
             <input
               aria-label={t("scanLabel")}
@@ -367,72 +587,69 @@ export function PosPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {lines.map((line, index) => {
-                    const linePreview = preview.lines[index];
-                    return (
-                      <tr key={line.key} className="border-b border-line last:border-0">
-                        <td className="px-4 py-3">
-                          <p className="font-semibold text-ink">{line.productName}</p>
-                          <p className="text-xs text-muted">
-                            {line.sku}
-                            {line.variantName ? ` · ${line.variantName}` : ""}
-                          </p>
-                          {line.trackingMethod === "SERIAL" ? (
-                            <input
-                              aria-label={t("serialsFor", { name: line.productName })}
-                              placeholder={t("serialsPlaceholder")}
-                              value={line.serials ?? ""}
-                              disabled={submitting}
-                              onChange={(event) =>
-                                updateLine(line.key, {
-                                  serials: event.target.value,
-                                  quantity: `${parseSerialList(event.target.value).length}.000`,
-                                })
-                              }
-                              className="mt-2 h-9 w-full min-w-56 rounded-lg border border-line bg-paper px-2 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-brand"
-                            />
-                          ) : null}
-                        </td>
-                        <td className="px-4 py-3 text-right">{formatMoney(line.unitPrice)}</td>
-                        <td className="px-4 py-3">
+                  {lines.map((line, index) => (
+                    <tr key={line.key} className="border-b border-line last:border-0">
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-ink">{line.productName}</p>
+                        <p className="text-xs text-muted">
+                          {line.sku}
+                          {line.variantName ? ` · ${line.variantName}` : ""}
+                        </p>
+                        {line.trackingMethod === "SERIAL" ? (
                           <input
-                            ref={index === lastIndex ? lastQtyRef : undefined}
-                            aria-label={t("quantity")}
-                            inputMode="decimal"
-                            value={line.quantity}
-                            disabled={submitting || line.trackingMethod === "SERIAL"}
-                            onChange={(event) => updateLine(line.key, { quantity: event.target.value })}
-                            className="h-10 w-24 rounded-xl border border-line bg-paper px-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
-                          />
-                        </td>
-                        <td className="px-4 py-3">
-                          <input
-                            aria-label={t("lineDiscount")}
-                            inputMode="decimal"
-                            value={line.discountAmount}
+                            aria-label={t("serialsFor", { name: line.productName })}
+                            placeholder={t("serialsPlaceholder")}
+                            value={line.serials ?? ""}
                             disabled={submitting}
-                            onChange={(event) => updateLine(line.key, { discountAmount: event.target.value })}
-                            className="h-10 w-24 rounded-xl border border-line bg-paper px-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                            onChange={(event) =>
+                              updateLine(line.key, {
+                                serials: event.target.value,
+                                quantity: `${parseSerialList(event.target.value).length}.000`,
+                              })
+                            }
+                            className="mt-2 h-9 w-full min-w-56 rounded-lg border border-line bg-paper px-2 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-brand"
                           />
-                        </td>
-                        <td className="px-4 py-3 text-right font-semibold">
-                          {linePreview ? formatMoney(linePreview.lineTotal) : "—"}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            disabled={submitting}
-                            onClick={() => removeLine(line.key)}
-                            aria-label={t("removeLine")}
-                          >
-                            <Trash2 className="h-4 w-4" aria-hidden="true" />
-                          </Button>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                        ) : null}
+                      </td>
+                      <td className="px-4 py-3 text-right">{formatMoney(line.unitPrice)}</td>
+                      <td className="px-4 py-3">
+                        <input
+                          ref={index === lastIndex ? lastQtyRef : undefined}
+                          aria-label={t("quantity")}
+                          inputMode="decimal"
+                          value={line.quantity}
+                          disabled={submitting || line.trackingMethod === "SERIAL"}
+                          onChange={(event) => updateLine(line.key, { quantity: event.target.value })}
+                          className="h-10 w-24 rounded-xl border border-line bg-paper px-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                        />
+                      </td>
+                      <td className="px-4 py-3">
+                        <input
+                          aria-label={t("lineDiscount")}
+                          inputMode="decimal"
+                          value={line.discountAmount}
+                          disabled={submitting}
+                          onChange={(event) => updateLine(line.key, { discountAmount: event.target.value })}
+                          className="h-10 w-24 rounded-xl border border-line bg-paper px-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                        />
+                      </td>
+                      <td className="px-4 py-3 text-right font-semibold">
+                        {preview.lines[index] ? formatMoney(preview.lines[index].lineTotal) : "—"}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={submitting}
+                          onClick={() => setLines((existing) => existing.filter((row) => row.key !== line.key))}
+                          aria-label={t("removeLine")}
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -440,98 +657,8 @@ export function PosPage() {
         </div>
 
         <Card className="h-fit space-y-4">
-          <SelectField
-            label={t("branch")}
-            required
-            value={effectiveBranchId}
-            disabled={submitting}
-            onChange={(event) => {
-              const nextBranch = event.target.value;
-              setBranchId(nextBranch);
-              const nextWarehouses = (warehouses.data ?? []).filter(
-                (warehouse) => warehouseBranchId(warehouse) === nextBranch,
-              );
-              setWarehouseId(nextWarehouses[0]?.id ?? "");
-            }}
-          >
-            {(branches.data ?? []).map((branch) => (
-              <option key={branch.id} value={branch.id}>
-                {branch.name}
-              </option>
-            ))}
-          </SelectField>
-          <SelectField
-            label={t("warehouse")}
-            required
-            value={effectiveWarehouseId}
-            disabled={submitting}
-            onChange={(event) => setWarehouseId(event.target.value)}
-          >
-            {warehousesForBranch.map((warehouse) => (
-              <option key={warehouse.id} value={warehouse.id}>
-                {warehouse.name}
-              </option>
-            ))}
-          </SelectField>
-
-          <fieldset>
-            <legend className="mb-1.5 block text-sm font-medium text-ink">{t("saleType")}</legend>
-            <div className="grid grid-cols-2 gap-2">
-              <Button
-                type="button"
-                variant={saleType === "CASH" ? "primary" : "secondary"}
-                disabled={submitting}
-                onClick={() => setSaleType("CASH")}
-              >
-                {t("typeCash")}
-              </Button>
-              <Button
-                type="button"
-                variant={saleType === "CREDIT" ? "primary" : "secondary"}
-                disabled={submitting}
-                onClick={() => setSaleType("CREDIT")}
-              >
-                {t("typeCredit")}
-              </Button>
-            </div>
-          </fieldset>
-
-          {saleType === "CREDIT" ? (
-            <>
-              <CustomerPicker
-                label={t("customer")}
-                value={customer}
-                onChange={setCustomer}
-                disabled={submitting}
-                required
-              />
-              <DateField
-                label={t("dueDate")}
-                required
-                value={dueDate}
-                disabled={submitting}
-                onChange={(event) => setDueDate(event.target.value)}
-              />
-            </>
-          ) : null}
-
-          <TextField
-            label={t("orderDiscount")}
-            inputMode="decimal"
-            value={orderDiscount}
-            disabled={submitting}
-            onChange={(event) => setOrderDiscount(event.target.value)}
-          />
-          <TextareaField
-            label={t("notes")}
-            value={notes}
-            disabled={submitting}
-            onChange={(event) => setNotes(event.target.value)}
-          />
-
           <div className="rounded-2xl bg-canvas/70 p-4 text-sm">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("previewLabel")}</p>
-            <dl className="mt-2 space-y-1">
+            <dl className="space-y-1">
               <div className="flex justify-between">
                 <dt>{t("subtotal")}</dt>
                 <dd>{formatMoney(preview.subtotal)}</dd>
@@ -549,8 +676,51 @@ export function PosPage() {
                 <dd>{formatMoney(preview.totalAmount)}</dd>
               </div>
             </dl>
-            <p className="mt-2 text-xs text-muted">{t("previewHint")}</p>
           </div>
+
+          <TextField
+            label={t("orderDiscount")}
+            inputMode="decimal"
+            value={orderDiscount}
+            disabled={submitting}
+            description={
+              catalog?.maxDiscountPercent && !catalog.canOverrideDiscount
+                ? t("discountLimit", { percent: catalog.maxDiscountPercent })
+                : undefined
+            }
+            onChange={(event) => setOrderDiscount(event.target.value)}
+          />
+
+          <TenderPanel
+            tenders={tenders}
+            onChange={setTenders}
+            total={preview.totalAmount}
+            preview={tenderPreview}
+            disabled={submitting}
+          />
+
+          <CustomerPicker
+            label={t("customer")}
+            value={customer}
+            onChange={setCustomer}
+            disabled={submitting || !sync.online}
+            required={onAccount}
+          />
+          {onAccount ? (
+            <DateField
+              label={t("dueDate")}
+              required
+              value={dueDate}
+              disabled={submitting}
+              onChange={(event) => setDueDate(event.target.value)}
+            />
+          ) : null}
+          <TextareaField
+            label={t("notes")}
+            value={notes}
+            disabled={submitting}
+            onChange={(event) => setNotes(event.target.value)}
+          />
 
           {formError ? (
             <p role="alert" className="text-sm text-red-700">
@@ -564,7 +734,7 @@ export function PosPage() {
             disabled={!canCreate || submitting || lines.length === 0}
             onClick={requestCheckout}
           >
-            {t("checkout")}
+            {sync.online ? t("checkout") : t("offline.checkout")}
           </Button>
         </Card>
       </div>
@@ -577,13 +747,39 @@ export function PosPage() {
         onConfirm={confirmSale}
         pending={submitting}
         title={t("confirmTitle")}
-        description={t("confirmBody", {
-          type: saleType === "CASH" ? t("typeCash") : t("typeCredit"),
+        description={t("confirmTenders", {
           total: formatMoney(preview.totalAmount),
           items: formatQuantity(String(lines.length), { maximumFractionDigits: 0 }),
+          change: formatMoney(tenderPreview.change),
+          remainder: formatMoney(tenderPreview.remainder),
         })}
         confirmLabel={t("confirmSale")}
       />
+
+      <CloseDrawerModal
+        key={closeOpen ? "open" : "closed"}
+        session={session}
+        open={closeOpen}
+        onClose={() => setCloseOpen(false)}
+        pendingSync={sync.pending}
+      />
+
+      <Modal
+        open={Boolean(offlineReceipt)}
+        onClose={() => setOfflineReceipt(null)}
+        title={t("offline.savedTitle")}
+        description={t("offline.savedDescription")}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setOfflineReceipt(null)}>
+              {tc("close")}
+            </Button>
+            <Button onClick={() => window.print()}>{t("receipt.print")}</Button>
+          </>
+        }
+      >
+        {offlineReceipt ? <ReceiptView receipt={offlineReceipt} receiptNumber={null} /> : null}
+      </Modal>
 
       <VariantPickerModal
         open={Boolean(pendingProduct) && ((variantOptions?.length ?? 0) > 1 || variantLoading || Boolean(variantError))}

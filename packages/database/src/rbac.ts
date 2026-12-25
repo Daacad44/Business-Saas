@@ -29,6 +29,16 @@ export const PERMISSION_CATALOG: Array<{
   { key: "users.manage", family: "users", description: "Manage users and roles" },
   { key: "settings.manage", family: "settings", description: "Manage business settings" },
   { key: "automation.manage", family: "automation", description: "Manage automation rules" },
+  {
+    key: "pos.manage",
+    family: "pos",
+    description: "Manage tills, close any cash drawer and resolve offline sale conflicts",
+  },
+  {
+    key: "pos.discount_override",
+    family: "pos",
+    description: "Give discounts above the business's discount limit",
+  },
 ];
 
 const ALL_KEYS = PERMISSION_CATALOG.map((item) => item.key);
@@ -74,6 +84,8 @@ export const SYSTEM_ROLE_TEMPLATES: Array<{
       "expenses.create",
       "expenses.read",
       "users.invite",
+      "pos.manage",
+      "pos.discount_override",
     ],
   },
   {

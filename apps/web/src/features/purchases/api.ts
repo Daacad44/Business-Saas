@@ -24,7 +24,17 @@ import type {
 } from "@daljir/validation";
 import { api, apiPaginated, apiWithMeta, buildQuery, type PaginationMeta } from "@/lib/api";
 
-export const PAYMENT_METHODS = ["CASH", "MOBILE_MONEY", "BANK_TRANSFER", "CARD", "CREDIT_NOTE", "OTHER"] as const;
+export const PAYMENT_METHODS = [
+  "CASH",
+  "EVC_PLUS",
+  "ZAAD",
+  "SAHAL",
+  "MOBILE_MONEY",
+  "BANK_TRANSFER",
+  "CARD",
+  "CREDIT_NOTE",
+  "OTHER",
+] as const;
 
 export type SupplierRecord = SupplierSummary & {
   notes: string | null;

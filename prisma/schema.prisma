@@ -181,6 +181,9 @@ enum InvoiceStatus {
 enum PaymentMethod {
   CASH
   MOBILE_MONEY
+  EVC_PLUS
+  ZAAD
+  SAHAL
   BANK_TRANSFER
   CARD
   CREDIT_NOTE
@@ -191,7 +194,54 @@ enum PaymentStatus {
   PENDING
   COMPLETED
   FAILED
+  REVERSED
   REFUNDED
+}
+
+/// RECEIPT: money in from the customer. REFUND: money handed back (returns).
+enum PaymentKind {
+  RECEIPT
+  REFUND
+}
+
+/// Where a sale was recorded.
+enum SaleChannel {
+  BACK_OFFICE
+  POS
+  SALES_ORDER
+}
+
+enum PosTerminalStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum CashierSessionStatus {
+  OPEN
+  CLOSED
+}
+
+/// QUOTATION -> CONFIRMED -> FULFILLED; QUOTATION or CONFIRMED -> CANCELLED.
+enum SalesOrderStatus {
+  QUOTATION
+  CONFIRMED
+  FULFILLED
+  CANCELLED
+}
+
+/// Outcome of one offline transaction sent by a POS device.
+enum PosTransactionStatus {
+  SYNCED
+  CONFLICT
+  REJECTED
+}
+
+enum PosConflictType {
+  PRICE_CHANGED
+  INSUFFICIENT_STOCK
+  SESSION_CLOSED
+  CASHIER_SUSPENDED
+  INVALID_CONFIGURATION
 }
 
 enum SalesReturnStatus {
@@ -337,6 +387,11 @@ model User {
   supplierPaymentsPaid     SupplierPayment[] @relation("SupplierPaymentPaidBy")
   purchaseReturnsProcessed PurchaseReturn[]  @relation("PurchaseReturnProcessedBy")
   expensesPaid             Expense[]         @relation("ExpensePaidBy")
+  cashierSessions          CashierSession[]  @relation("CashierSessionCashier")
+  cashierSessionsClosed    CashierSession[]  @relation("CashierSessionClosedBy")
+  salesOrdersCreated       SalesOrder[]      @relation("SalesOrderCreatedBy")
+  posTransactions          PosTransaction[]  @relation("PosTransactionCashier")
+  posTransactionsResolved  PosTransaction[]  @relation("PosTransactionResolvedBy")
 
   @@map("users")
 }
@@ -430,6 +485,12 @@ model Business {
   paymentAllocations PaymentAllocation[]
   salesReturns       SalesReturn[]
   salesReturnItems   SalesReturnItem[]
+  posTerminals       PosTerminal[]
+  cashierSessions    CashierSession[]
+  receipts           Receipt[]
+  salesOrders        SalesOrder[]
+  salesOrderItems    SalesOrderItem[]
+  posTransactions    PosTransaction[]
 
   suppliers           Supplier[]
   purchaseOrders      PurchaseOrder[]
@@ -465,6 +526,8 @@ model BusinessSettings {
   lowStockAlerts           Boolean                  @default(true) @map("low_stock_alerts")
   /// How issues from stock are costed. Can change only while the business has no stock movements.
   inventoryValuationMethod InventoryValuationMethod @default(WEIGHTED_AVERAGE) @map("inventory_valuation_method")
+  /// Largest discount, as a percent of the subtotal, a user without `pos.discount_override` may give. Null: no limit.
+  maxDiscountPercent       Decimal?                 @map("max_discount_percent") @db.Decimal(5, 2)
   /// Snapshot of the modules switched on for this tenant. Never rewritten by a template update.
   enabledModules           String[]                 @default([]) @map("enabled_modules")
   templateVersionId        String?                  @map("template_version_id") @db.Uuid
@@ -573,10 +636,12 @@ model Branch {
   createdAt  DateTime     @default(now()) @map("created_at")
   updatedAt  DateTime     @updatedAt @map("updated_at")
 
-  business   Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  warehouses Warehouse[]
-  sales      Sale[]
-  expenses   Expense[]
+  business     Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  warehouses   Warehouse[]
+  sales        Sale[]
+  expenses     Expense[]
+  posTerminals PosTerminal[]
+  salesOrders  SalesOrder[]
 
   @@unique([businessId, code])
   @@index([businessId])
@@ -611,6 +676,8 @@ model Warehouse {
   sales              Sale[]
   purchaseOrders     PurchaseOrder[]
   purchases          Purchase[]
+  posTerminals       PosTerminal[]
+  salesOrders        SalesOrder[]
 
   @@unique([businessId, code])
   @@index([businessId])
@@ -731,6 +798,7 @@ model Product {
   stockTransferItems   StockTransferItem[]
   saleItems            SaleItem[]
   salesReturnItems     SalesReturnItem[]
+  salesOrderItems      SalesOrderItem[]
   purchaseOrderItems   PurchaseOrderItem[]
   purchaseItems        PurchaseItem[]
   purchaseReturnItems  PurchaseReturnItem[]
@@ -774,6 +842,7 @@ model ProductVariant {
   stockTransferItems   StockTransferItem[]
   saleItems            SaleItem[]
   salesReturnItems     SalesReturnItem[]
+  salesOrderItems      SalesOrderItem[]
   purchaseOrderItems   PurchaseOrderItem[]
   purchaseItems        PurchaseItem[]
   purchaseReturnItems  PurchaseReturnItem[]
@@ -999,6 +1068,7 @@ model Customer {
   invoices      Invoice[]
   payments      Payment[]
   salesReturns  SalesReturn[]
+  salesOrders   SalesOrder[]
   notifications Notification[]
 
   @@unique([businessId, phone])
@@ -1099,35 +1169,48 @@ model DebtPayment {
 // =====================================================================
 
 model Sale {
-  id             String     @id @default(uuid(7)) @db.Uuid
-  businessId     String     @map("tenant_id") @db.Uuid
-  branchId       String     @map("branch_id") @db.Uuid
-  warehouseId    String     @map("warehouse_id") @db.Uuid
-  customerId     String?    @map("customer_id") @db.Uuid
-  cashierId      String?    @map("cashier_id") @db.Uuid
-  saleNumber     String     @map("sale_number")
-  type           SaleType   @default(CASH)
-  status         SaleStatus @default(COMPLETED)
-  subtotal       Decimal    @db.Decimal(18, 2)
-  discountAmount Decimal    @default(0) @map("discount_amount") @db.Decimal(18, 2)
-  taxAmount      Decimal    @default(0) @map("tax_amount") @db.Decimal(18, 2)
-  totalAmount    Decimal    @map("total_amount") @db.Decimal(18, 2)
-  notes          String?
-  soldAt         DateTime   @default(now()) @map("sold_at")
-  createdAt      DateTime   @default(now()) @map("created_at")
-  updatedAt      DateTime   @updatedAt @map("updated_at")
+  id                  String      @id @default(uuid(7)) @db.Uuid
+  businessId          String      @map("tenant_id") @db.Uuid
+  branchId            String      @map("branch_id") @db.Uuid
+  warehouseId         String      @map("warehouse_id") @db.Uuid
+  customerId          String?     @map("customer_id") @db.Uuid
+  cashierId           String?     @map("cashier_id") @db.Uuid
+  saleNumber          String      @map("sale_number")
+  type                SaleType    @default(CASH)
+  status              SaleStatus  @default(COMPLETED)
+  channel             SaleChannel @default(BACK_OFFICE)
+  sessionId           String?     @map("session_id") @db.Uuid
+  terminalId          String?     @map("terminal_id") @db.Uuid
+  salesOrderId        String?     @unique @map("sales_order_id") @db.Uuid
+  /// Id the POS device gave the sale; the guard against recording one checkout twice.
+  clientTransactionId String?     @map("client_transaction_id")
+  subtotal            Decimal     @db.Decimal(18, 2)
+  discountAmount      Decimal     @default(0) @map("discount_amount") @db.Decimal(18, 2)
+  taxAmount           Decimal     @default(0) @map("tax_amount") @db.Decimal(18, 2)
+  totalAmount         Decimal     @map("total_amount") @db.Decimal(18, 2)
+  notes               String?
+  soldAt              DateTime    @default(now()) @map("sold_at")
+  createdAt           DateTime    @default(now()) @map("created_at")
+  updatedAt           DateTime    @updatedAt @map("updated_at")
 
-  business  Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  branch    Branch    @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
-  customer  Customer? @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  cashier   User?     @relation("SaleCashier", fields: [cashierId], references: [id], onDelete: SetNull)
+  business   Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch     Branch          @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  warehouse  Warehouse       @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  customer   Customer?       @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  cashier    User?           @relation("SaleCashier", fields: [cashierId], references: [id], onDelete: SetNull)
+  session    CashierSession? @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  terminal   PosTerminal?    @relation(fields: [terminalId], references: [id], onDelete: Restrict)
+  salesOrder SalesOrder?     @relation(fields: [salesOrderId], references: [id], onDelete: Restrict)
 
-  items        SaleItem[]
-  invoice      Invoice?
-  salesReturns SalesReturn[]
+  items           SaleItem[]
+  invoice         Invoice?
+  salesReturns    SalesReturn[]
+  receipt         Receipt?
+  posTransactions PosTransaction[]
 
   @@unique([businessId, saleNumber])
+  @@unique([businessId, clientTransactionId])
+  @@index([businessId, sessionId])
   @@index([businessId, customerId])
   @@index([businessId, soldAt])
   @@index([businessId, branchId])
@@ -1197,27 +1280,33 @@ model Invoice {
 }
 
 model Payment {
-  id           String        @id @default(uuid(7)) @db.Uuid
-  businessId   String        @map("tenant_id") @db.Uuid
-  invoiceId    String?       @map("invoice_id") @db.Uuid
-  customerId   String?       @map("customer_id") @db.Uuid
-  method       PaymentMethod
-  amount       Decimal       @db.Decimal(18, 2)
-  status       PaymentStatus @default(COMPLETED)
-  reference    String?
-  receivedById String?       @map("received_by_id") @db.Uuid
-  paidAt       DateTime      @default(now()) @map("paid_at")
-  notes        String?
-  createdAt    DateTime      @default(now()) @map("created_at")
-  updatedAt    DateTime      @updatedAt @map("updated_at")
+  id            String        @id @default(uuid(7)) @db.Uuid
+  businessId    String        @map("tenant_id") @db.Uuid
+  invoiceId     String?       @map("invoice_id") @db.Uuid
+  customerId    String?       @map("customer_id") @db.Uuid
+  method        PaymentMethod
+  kind          PaymentKind   @default(RECEIPT)
+  amount        Decimal       @db.Decimal(18, 2)
+  status        PaymentStatus @default(COMPLETED)
+  sessionId     String?       @map("session_id") @db.Uuid
+  salesReturnId String?       @map("sales_return_id") @db.Uuid
+  reference     String?
+  receivedById  String?       @map("received_by_id") @db.Uuid
+  paidAt        DateTime      @default(now()) @map("paid_at")
+  notes         String?
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
 
-  business   Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  invoice    Invoice?  @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
-  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  receivedBy User?     @relation("PaymentReceivedBy", fields: [receivedById], references: [id], onDelete: SetNull)
+  business    Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  invoice     Invoice?        @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  customer    Customer?       @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  receivedBy  User?           @relation("PaymentReceivedBy", fields: [receivedById], references: [id], onDelete: SetNull)
+  session     CashierSession? @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  salesReturn SalesReturn?    @relation(fields: [salesReturnId], references: [id], onDelete: Restrict)
 
   allocations PaymentAllocation[]
 
+  @@index([businessId, sessionId])
   @@index([businessId, invoiceId])
   @@index([businessId, customerId])
   @@index([businessId, paidAt])
@@ -1254,16 +1343,19 @@ model SalesReturn {
   status        SalesReturnStatus @default(COMPLETED)
   totalAmount   Decimal           @map("total_amount") @db.Decimal(18, 2)
   processedById String?           @map("processed_by_id") @db.Uuid
+  sessionId     String?           @map("session_id") @db.Uuid
   returnedAt    DateTime          @default(now()) @map("returned_at")
   createdAt     DateTime          @default(now()) @map("created_at")
   updatedAt     DateTime          @updatedAt @map("updated_at")
 
-  business    Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  sale        Sale      @relation(fields: [saleId], references: [id], onDelete: Restrict)
-  customer    Customer? @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  processedBy User?     @relation("SalesReturnProcessedBy", fields: [processedById], references: [id], onDelete: SetNull)
+  business    Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  sale        Sale            @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  customer    Customer?       @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  processedBy User?           @relation("SalesReturnProcessedBy", fields: [processedById], references: [id], onDelete: SetNull)
+  session     CashierSession? @relation(fields: [sessionId], references: [id], onDelete: Restrict)
 
-  items SalesReturnItem[]
+  items   SalesReturnItem[]
+  refunds Payment[]
 
   @@unique([businessId, returnNumber])
   @@index([businessId, saleId])
@@ -1292,6 +1384,192 @@ model SalesReturnItem {
 
   @@index([businessId, returnId])
   @@map("sales_return_items")
+}
+
+// =====================================================================
+// PHASE 4 — SALES AND POS (Daljir One blueprint)
+// =====================================================================
+
+/// A till: a named checkout point in a branch, selling from one warehouse.
+model PosTerminal {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  businessId  String            @map("tenant_id") @db.Uuid
+  branchId    String            @map("branch_id") @db.Uuid
+  warehouseId String            @map("warehouse_id") @db.Uuid
+  name        String
+  code        String
+  status      PosTerminalStatus @default(ACTIVE)
+  createdAt   DateTime          @default(now()) @map("created_at")
+  updatedAt   DateTime          @updatedAt @map("updated_at")
+
+  business  Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch    Branch    @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+
+  sessions        CashierSession[]
+  sales           Sale[]
+  receipts        Receipt[]
+  posTransactions PosTransaction[]
+
+  @@unique([businessId, code])
+  @@index([businessId, branchId])
+  @@map("pos_terminals")
+}
+
+/// A cash drawer shift. At most one OPEN session per terminal and per cashier
+/// (partial unique indexes in the migration).
+model CashierSession {
+  id           String               @id @default(uuid(7)) @db.Uuid
+  businessId   String               @map("tenant_id") @db.Uuid
+  terminalId   String               @map("terminal_id") @db.Uuid
+  cashierId    String               @map("cashier_id") @db.Uuid
+  status       CashierSessionStatus @default(OPEN)
+  openingFloat Decimal              @map("opening_float") @db.Decimal(18, 2)
+  /// Set at closing: float + cash taken - cash refunded.
+  expectedCash Decimal?             @map("expected_cash") @db.Decimal(18, 2)
+  countedCash  Decimal?             @map("counted_cash") @db.Decimal(18, 2)
+  cashVariance Decimal?             @map("cash_variance") @db.Decimal(18, 2)
+  closingNotes String?              @map("closing_notes")
+  openedAt     DateTime             @default(now()) @map("opened_at")
+  closedAt     DateTime?            @map("closed_at")
+  closedById   String?              @map("closed_by_id") @db.Uuid
+  createdAt    DateTime             @default(now()) @map("created_at")
+  updatedAt    DateTime             @updatedAt @map("updated_at")
+
+  business Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  terminal PosTerminal @relation(fields: [terminalId], references: [id], onDelete: Restrict)
+  cashier  User        @relation("CashierSessionCashier", fields: [cashierId], references: [id], onDelete: Restrict)
+  closedBy User?       @relation("CashierSessionClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+
+  sales           Sale[]
+  payments        Payment[]
+  salesReturns    SalesReturn[]
+  receipts        Receipt[]
+  posTransactions PosTransaction[]
+
+  @@index([businessId, terminalId])
+  @@index([businessId, cashierId])
+  @@index([businessId, openedAt])
+  @@map("cashier_sessions")
+}
+
+/// What the customer was handed. The snapshot keeps reprints identical to the original.
+model Receipt {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  businessId    String    @map("tenant_id") @db.Uuid
+  saleId        String    @unique @map("sale_id") @db.Uuid
+  receiptNumber String    @map("receipt_number")
+  sessionId     String?   @map("session_id") @db.Uuid
+  terminalId    String?   @map("terminal_id") @db.Uuid
+  snapshot      Json
+  printCount    Int       @default(0) @map("print_count")
+  lastPrintedAt DateTime? @map("last_printed_at")
+  issuedAt      DateTime  @default(now()) @map("issued_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  business Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  sale     Sale            @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  session  CashierSession? @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  terminal PosTerminal?    @relation(fields: [terminalId], references: [id], onDelete: Restrict)
+
+  @@unique([businessId, receiptNumber])
+  @@map("receipts")
+}
+
+/// A quotation, then (once confirmed) a sales order holding stock until it is fulfilled.
+model SalesOrder {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  businessId     String           @map("tenant_id") @db.Uuid
+  branchId       String           @map("branch_id") @db.Uuid
+  warehouseId    String           @map("warehouse_id") @db.Uuid
+  customerId     String?          @map("customer_id") @db.Uuid
+  orderNumber    String           @map("order_number")
+  status         SalesOrderStatus @default(QUOTATION)
+  subtotal       Decimal          @db.Decimal(18, 2)
+  discountAmount Decimal          @default(0) @map("discount_amount") @db.Decimal(18, 2)
+  taxAmount      Decimal          @default(0) @map("tax_amount") @db.Decimal(18, 2)
+  totalAmount    Decimal          @map("total_amount") @db.Decimal(18, 2)
+  validUntil     DateTime?        @map("valid_until")
+  notes          String?
+  createdById    String?          @map("created_by_id") @db.Uuid
+  confirmedAt    DateTime?        @map("confirmed_at")
+  fulfilledAt    DateTime?        @map("fulfilled_at")
+  cancelledAt    DateTime?        @map("cancelled_at")
+  cancelReason   String?          @map("cancel_reason")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  business  Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch    Branch    @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  customer  Customer? @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  createdBy User?     @relation("SalesOrderCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  items SalesOrderItem[]
+  sale  Sale?
+
+  @@unique([businessId, orderNumber])
+  @@index([businessId, status])
+  @@index([businessId, customerId])
+  @@map("sales_orders")
+}
+
+model SalesOrderItem {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  businessId     String   @map("tenant_id") @db.Uuid
+  salesOrderId   String   @map("sales_order_id") @db.Uuid
+  productId      String   @map("product_id") @db.Uuid
+  variantId      String?  @map("variant_id") @db.Uuid
+  quantity       Decimal  @db.Decimal(18, 3)
+  /// Price quoted. Fulfilment charges this price, not today's.
+  unitPrice      Decimal  @map("unit_price") @db.Decimal(18, 2)
+  discountAmount Decimal  @default(0) @map("discount_amount") @db.Decimal(18, 2)
+  taxAmount      Decimal  @default(0) @map("tax_amount") @db.Decimal(18, 2)
+  totalAmount    Decimal  @map("total_amount") @db.Decimal(18, 2)
+  /// ACTIVE reservation holding this line's stock while the order is CONFIRMED.
+  reservationId  String?  @unique @map("reservation_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  business    Business              @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  salesOrder  SalesOrder            @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+  product     Product               @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variant     ProductVariant?       @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  reservation InventoryReservation? @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, salesOrderId])
+  @@map("sales_order_items")
+}
+
+/// One offline checkout received from a POS device, and what became of it.
+model PosTransaction {
+  id                  String               @id @default(uuid(7)) @db.Uuid
+  businessId          String               @map("tenant_id") @db.Uuid
+  clientTransactionId String               @map("client_transaction_id")
+  terminalId          String?              @map("terminal_id") @db.Uuid
+  sessionId           String?              @map("session_id") @db.Uuid
+  cashierId           String?              @map("cashier_id") @db.Uuid
+  status              PosTransactionStatus
+  payload             Json
+  clientCreatedAt     DateTime             @map("client_created_at")
+  saleId              String?              @map("sale_id") @db.Uuid
+  conflictType        PosConflictType?     @map("conflict_type")
+  conflictDetail      String?              @map("conflict_detail")
+  resolution          String?
+  resolvedById        String?              @map("resolved_by_id") @db.Uuid
+  resolvedAt          DateTime?            @map("resolved_at")
+  receivedAt          DateTime             @default(now()) @map("received_at")
+  updatedAt           DateTime             @updatedAt @map("updated_at")
+
+  business   Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  terminal   PosTerminal?    @relation(fields: [terminalId], references: [id], onDelete: Restrict)
+  session    CashierSession? @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  cashier    User?           @relation("PosTransactionCashier", fields: [cashierId], references: [id], onDelete: SetNull)
+  resolvedBy User?           @relation("PosTransactionResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
+  sale       Sale?           @relation(fields: [saleId], references: [id], onDelete: Restrict)
+
+  @@unique([businessId, clientTransactionId])
+  @@index([businessId, status])
+  @@map("pos_transactions")
 }
 
 // =====================================================================
@@ -2205,6 +2483,8 @@ model InventoryReservation {
   warehouse Warehouse       @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
   product   Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
   variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  salesOrderItem SalesOrderItem?
 
   @@index([businessId, status])
   @@index([businessId, warehouseId, productId])

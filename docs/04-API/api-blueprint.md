@@ -544,6 +544,58 @@ Mounted as `/sales` and `/invoices`.
 
 ---
 
+## Daljir One Phase 4 — Sales and POS
+
+See ADR-0008. Money and stock POSTs take an `Idempotency-Key`.
+
+### POS (`/api/v1/pos`)
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/terminals?includeArchived=` | sales.create or pos.manage | Tills |
+| POST | `/terminals` | pos.manage | `{ name, code, branchId, warehouseId }` |
+| PATCH | `/terminals/:id` | pos.manage | `{ name?, warehouseId?, status? }`; refused while its drawer is open |
+| GET | `/sessions?status=&terminalId=` | sales.create or pos.manage | Own drawers; all with pos.manage |
+| GET | `/sessions/current` | sales.create | The caller's open drawer with totals by method, or `null` |
+| POST | `/sessions` | sales.create | Open: `{ terminalId, openingFloat }`. 409 if the till or cashier already has one |
+| GET | `/sessions/:id` | sales.create or pos.manage | Drawer with `cashInDrawer`, `payments[]` |
+| POST | `/sessions/:id/close` | owner of drawer or pos.manage | `{ countedCash, closingNotes? }` → expected, counted, variance |
+| GET | `/catalog?terminalId=` | sales.create | Offline catalogue: prices, barcodes, stock hint, discount limit |
+| POST | `/checkout` | sales.create | `{ sessionId, clientTransactionId, items[{productId, variantId?, quantity, unitPrice?, discountAmount?, discountPercent?, batches?, serials?}], discountAmount?, discountPercent?, tenders[{method, amount, reference?}], customerId?, dueDate?, notes? }` → sale, invoice, payments, debt, receipt. Same `clientTransactionId` again → 200 with the first sale |
+| POST | `/sync` | sales.create | `{ transactions: [checkout + clientCreatedAt] }` (≤100) → per sale `SYNCED`, `CONFLICT` or `REJECTED` |
+| GET | `/transactions?status=` | sales.create or pos.manage | Offline sales received |
+| POST | `/transactions/:id/resolve` | pos.manage | `{ action: ACCEPT \| RETRY \| REJECT, note? }` |
+| GET | `/receipts/:saleId` | sales.read | Receipt snapshot |
+| POST | `/receipts/:saleId/print` | sales.read | Counts a print; reprints are audited |
+| GET / PUT | `/discount-policy` | read: tills; write: settings.manage | `{ maxDiscountPercent: number \| null }` |
+
+Errors: `PRICE_CHANGED` (409, `details.lines`), `INSUFFICIENT_STOCK` (409),
+`SESSION_CLOSED` (409), `DISCOUNT_LIMIT_EXCEEDED` (403).
+
+Payment methods: `CASH, EVC_PLUS, ZAAD, SAHAL, BANK_TRANSFER, CARD, OTHER`
+(plus `MOBILE_MONEY`, `CREDIT_NOTE` for older records). Payments carry
+`kind: RECEIPT | REFUND`. Statuses add `REVERSED`.
+
+### Sales orders (`/api/v1/sales-orders`)
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/?status=&customerId=&search=` | sales.read | Paginated |
+| GET | `/:id` | sales.read | With lines |
+| POST | `/` | sales.create | Quotation: `{ branchId, warehouseId, customerId?, items[{productId, variantId?, quantity, discountAmount?, discountPercent?}], discountAmount?, discountPercent?, validUntil?, notes? }`. Prices from the catalogue |
+| PATCH | `/:id` | sales.create | Quotations only; prices taken again |
+| POST | `/:id/confirm` | sales.create | Reserves stock for each stock line. Expired quotations are refused |
+| POST | `/:id/fulfil` | sales.create | `{ tenders[], dueDate?, notes? }` → sale at quoted prices (channel `SALES_ORDER`) |
+| POST | `/:id/cancel` | sales.update | `{ reason }`; releases reservations |
+
+### Changes to existing endpoints
+- `POST /sales/:id/return` accepts `refundMethod?` and `sessionId?`; the
+  response has `refund` (a `REFUND` payment) when money is handed back.
+- Sales carry `channel`, `sessionId`, `terminalId`, `salesOrderId`,
+  `clientTransactionId`.
+- Reports: sales by payment method counts receipts only; dashboard cash
+  collected is net of refunds.
+
 ## Phase 4 — Customers, Credit & Debts
 
 Source verified: `apps/api/src/modules/customers/*` on
