@@ -44,6 +44,12 @@ export const PERMISSION_CATALOG: Array<{
     family: "purchases",
     description: "Approve purchase requests and supplier invoices that do not match",
   },
+  { key: "accounting.read", family: "accounting", description: "View the ledger, journals and financial statements" },
+  {
+    key: "accounting.manage",
+    family: "accounting",
+    description: "Manage the chart of accounts, manual journals and accounting periods",
+  },
 ];
 
 const ALL_KEYS = PERMISSION_CATALOG.map((item) => item.key);
@@ -92,6 +98,7 @@ export const SYSTEM_ROLE_TEMPLATES: Array<{
       "pos.manage",
       "pos.discount_override",
       "purchases.approve",
+      "accounting.read",
     ],
   },
   {
@@ -108,6 +115,8 @@ export const SYSTEM_ROLE_TEMPLATES: Array<{
       "reports.read",
       "expenses.create",
       "expenses.read",
+      "accounting.read",
+      "accounting.manage",
     ],
   },
   {

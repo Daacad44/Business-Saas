@@ -9,6 +9,8 @@ import {
   DISPATCH_QUEUE_NAME,
   INVENTORY_RECONCILIATION_JOB_NAME,
   INVENTORY_RECONCILIATION_SCHEDULER_ID,
+  LEDGER_POSTING_JOB_NAME,
+  LEDGER_POSTING_SCHEDULER_ID,
   RESERVATION_EXPIRY_JOB_NAME,
   RESERVATION_EXPIRY_SCHEDULER_ID,
   NOTIFICATION_DISPATCH_JOB_NAME,
@@ -16,6 +18,7 @@ import {
 } from "./queues/names.js";
 import { runDebtScan } from "./jobs/debt-scan.job.js";
 import { runNightlyReconciliation, runReservationExpiry } from "./jobs/inventory-maintenance.job.js";
+import { runLedgerPosting } from "./jobs/ledger-posting.job.js";
 import { processNotificationDispatchJob } from "./jobs/notification-dispatch.job.js";
 import { startHealthServer } from "./health/server.js";
 import { registerGracefulShutdown } from "./shutdown.js";
@@ -67,6 +70,16 @@ async function main() {
       opts: { removeOnComplete: { count: 50 }, removeOnFail: { count: 50 } },
     },
   );
+  // Posts finished documents to the general ledger.
+  await schedulerQueue.upsertJobScheduler(
+    LEDGER_POSTING_SCHEDULER_ID,
+    { every: 3 * 60_000 },
+    {
+      name: LEDGER_POSTING_JOB_NAME,
+      data: {},
+      opts: { removeOnComplete: { count: 50 }, removeOnFail: { count: 50 } },
+    },
+  );
   // 02:00 Mogadishu time (UTC+3), when stock is quiet.
   await schedulerQueue.upsertJobScheduler(
     INVENTORY_RECONCILIATION_SCHEDULER_ID,
@@ -82,6 +95,7 @@ async function main() {
     SCHEDULER_QUEUE_NAME,
     async (job) => {
       if (job.name === RESERVATION_EXPIRY_JOB_NAME) return runReservationExpiry();
+      if (job.name === LEDGER_POSTING_JOB_NAME) return runLedgerPosting();
       if (job.name === INVENTORY_RECONCILIATION_JOB_NAME) {
         const result = await runNightlyReconciliation();
         logger.info("Inventory reconciliation finished", { jobId: job.id, ...result });

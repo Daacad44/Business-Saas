@@ -641,6 +641,46 @@ Debit raises what is owed.
 Other changes:
 - Customers take `groupId` on create and update, and `?groupId=` on the list.
 
+## Daljir One Phase 6 — Finance and Accounting
+
+See ADR-0010. Mounted at `/api/v1/accounting`. Reads need `accounting.read`,
+writes `accounting.manage`. Money is returned as strings with two decimals.
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/accounts` | accounting.read | Chart with balances on each account's normal side |
+| POST | `/accounts` | accounting.manage | `{ code, name, type, parentId?, description? }` |
+| PATCH | `/accounts/:id` | accounting.manage | `{ code?, name?, description?, status? }`. System accounts keep their code and cannot be archived; archiving needs a zero balance |
+| GET | `/accounts/:id/ledger?from=&to=` | accounting.read | General ledger with opening, running and closing balance |
+| GET | `/payment-accounts` | accounting.read | With balances |
+| POST | `/payment-accounts` | accounting.manage | `{ name, type, accountId?, methods[] }`. No `accountId` creates an asset account |
+| PATCH | `/payment-accounts/:id` | accounting.manage | `{ name?, methods?, status? }` |
+| GET | `/periods` | accounting.read | Newest first |
+| POST | `/periods/:id/close` | accounting.manage | Posts pending documents first; 409 on drafts, failures or an earlier open month |
+| POST | `/periods/:id/reopen` | settings.manage | Latest closed month only |
+| GET | `/journals?status=&source=&accountId=&search=&from=&to=` | accounting.read | Paginated, with lines |
+| GET | `/journals/:id` | accounting.read | |
+| POST | `/journals` | accounting.manage | Idempotent. `{ entryDate, memo?, lines[{accountId, debit, credit, description?}] }` → DRAFT; must balance |
+| PUT | `/journals/:id` | accounting.manage | Drafts only (409 otherwise) |
+| DELETE | `/journals/:id` | accounting.manage | Drafts only |
+| POST | `/journals/:id/post` | accounting.manage | Idempotent. Numbers it `JE-000001`; 409 in a closed month |
+| POST | `/journals/:id/reverse` | accounting.manage | Idempotent. `{ entryDate?, memo? }`. Once per entry; not for expense or drawer entries, which follow their document |
+| POST | `/sync` | accounting.read | Posts pending documents → `{ posted, reversed, failed[] }` |
+| GET | `/health` | accounting.read | Ledger against receivables, payables and inventory |
+| GET | `/reports/trial-balance?asOf=` | accounting.read | |
+| GET | `/reports/profit-and-loss?from=&to=` | accounting.read | |
+| GET | `/reports/balance-sheet?asOf=` | accounting.read | `balanced` is true when assets equal liabilities, equity and earnings to date |
+| GET | `/reports/cash-flow?from=&to=` | accounting.read | Cash, bank and mobile money, grouped by source |
+
+Dates are `YYYY-MM-DD`, calendar days in the business's time zone; the
+default range is this month. Reports post pending documents first unless
+`?sync=false`.
+
+Other changes:
+- Expense categories take `accountId` (an active EXPENSE account) on create
+  and update.
+- The worker runs `ledger-posting` every 3 minutes.
+
 ## Phase 4 — Customers, Credit & Debts
 
 Source verified: `apps/api/src/modules/customers/*` on

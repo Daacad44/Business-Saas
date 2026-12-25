@@ -89,6 +89,17 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     ],
   },
   {
+    key: "accounting",
+    items: [
+      { href: "/accounting/reports", key: "financialStatements", permission: "accounting.read" },
+      { href: "/accounting/journals", key: "journals", permission: "accounting.read" },
+      { href: "/accounting/accounts", key: "chartOfAccounts", permission: "accounting.read" },
+      { href: "/accounting/payment-accounts", key: "paymentAccounts", permission: "accounting.read" },
+      { href: "/accounting/periods", key: "accountingPeriods", permission: "accounting.read" },
+      { href: "/accounting/health", key: "ledgerHealth", permission: "accounting.read" },
+    ],
+  },
+  {
     key: "employees",
     items: [
       { href: "/settings/team", key: "team", permission: "users.manage" },

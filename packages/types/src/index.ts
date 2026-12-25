@@ -66,7 +66,9 @@ export type PermissionKey =
   | "automation.manage"
   | "pos.manage"
   | "pos.discount_override"
-  | "purchases.approve";
+  | "purchases.approve"
+  | "accounting.read"
+  | "accounting.manage";
 
 export type RoleSlug =
   | "owner"
@@ -651,6 +653,8 @@ export type ExpenseCategorySummary = {
   businessId: string;
   name: string;
   description: string | null;
+  /** The expense account its spending posts to; none means General expenses. */
+  accountId: string | null;
 };
 
 export type ExpenseSummary = {
@@ -1083,3 +1087,176 @@ export type AccountStatement = {
   closingBalance: string;
   lines: StatementLine[];
 };
+
+// =====================================================================
+// DALJIR ONE PHASE 6 — FINANCE AND ACCOUNTING
+// =====================================================================
+
+export type LedgerAccountType = "ASSET" | "LIABILITY" | "EQUITY" | "INCOME" | "EXPENSE";
+export type LedgerAccountStatus = "ACTIVE" | "ARCHIVED";
+export type JournalStatus = "DRAFT" | "POSTED";
+export type JournalSource =
+  | "MANUAL"
+  | "SALE"
+  | "SALE_RETURN"
+  | "CUSTOMER_PAYMENT"
+  | "CUSTOMER_REFUND"
+  | "PURCHASE"
+  | "PURCHASE_RETURN"
+  | "SUPPLIER_PAYMENT"
+  | "SUPPLIER_INVOICE"
+  | "EXPENSE"
+  | "STOCK_MOVEMENT"
+  | "CASH_DRAWER"
+  | "REVERSAL";
+export type PaymentAccountType = "CASH" | "BANK" | "MOBILE_MONEY";
+
+export type LedgerAccountSummary = {
+  id: string;
+  code: string;
+  name: string;
+  type: LedgerAccountType;
+  systemKey: string | null;
+  parentId: string | null;
+  description: string | null;
+  status: LedgerAccountStatus;
+  /** On the account's normal side: debit for assets and expenses, credit for the rest. */
+  balance: string;
+};
+
+export type AccountingPeriodSummary = {
+  id: string;
+  name: string;
+  startsAt: string;
+  endsAt: string;
+  status: "OPEN" | "CLOSED";
+  closedAt: string | null;
+  entryCount: number;
+};
+
+export type JournalLineSummary = {
+  id: string;
+  lineNo: number;
+  accountId: string;
+  accountCode: string;
+  accountName: string;
+  debit: string;
+  credit: string;
+  description: string | null;
+  partyType: string | null;
+  partyId: string | null;
+};
+
+export type JournalEntrySummary = {
+  id: string;
+  entryNumber: string | null;
+  entryDate: string;
+  status: JournalStatus;
+  source: JournalSource;
+  sourceId: string | null;
+  memo: string | null;
+  totalDebit: string;
+  totalCredit: string;
+  reversesId: string | null;
+  reversedById: string | null;
+  periodName: string | null;
+  postedAt: string | null;
+  createdByName: string | null;
+};
+
+export type JournalEntryDetail = JournalEntrySummary & { lines: JournalLineSummary[] };
+
+export type PaymentAccountSummary = {
+  id: string;
+  name: string;
+  type: PaymentAccountType;
+  accountId: string;
+  accountName: string;
+  methods: PaymentMethod[];
+  status: LedgerAccountStatus;
+  balance: string;
+};
+
+export type TrialBalanceRow = {
+  accountId: string;
+  code: string;
+  name: string;
+  type: LedgerAccountType;
+  debit: string;
+  credit: string;
+};
+
+export type TrialBalance = {
+  asOf: string;
+  rows: TrialBalanceRow[];
+  totalDebit: string;
+  totalCredit: string;
+  balanced: boolean;
+};
+
+export type GeneralLedgerLine = {
+  entryId: string;
+  entryNumber: string | null;
+  date: string;
+  source: JournalSource;
+  memo: string | null;
+  description: string | null;
+  debit: string;
+  credit: string;
+  balance: string;
+};
+
+export type GeneralLedger = {
+  account: { id: string; code: string; name: string; type: LedgerAccountType };
+  from: string;
+  to: string;
+  openingBalance: string;
+  closingBalance: string;
+  lines: GeneralLedgerLine[];
+};
+
+export type StatementSectionRow = { accountId: string; code: string; name: string; amount: string };
+export type StatementSection = { rows: StatementSectionRow[]; total: string };
+
+export type ProfitAndLoss = {
+  from: string;
+  to: string;
+  income: StatementSection;
+  costOfSales: StatementSection;
+  grossProfit: string;
+  expenses: StatementSection;
+  netProfit: string;
+};
+
+export type BalanceSheet = {
+  asOf: string;
+  assets: StatementSection;
+  liabilities: StatementSection;
+  equity: StatementSection;
+  /** Income less expenses to date, not yet moved into retained earnings. */
+  currentEarnings: string;
+  totalLiabilitiesAndEquity: string;
+  balanced: boolean;
+};
+
+export type CashFlowRow = { key: string; amount: string };
+
+export type CashFlow = {
+  from: string;
+  to: string;
+  openingCash: string;
+  inflows: CashFlowRow[];
+  outflows: CashFlowRow[];
+  netChange: string;
+  closingCash: string;
+};
+
+export type LedgerCheck = {
+  key: "LEDGER_BALANCED" | "RECEIVABLES" | "PAYABLES" | "INVENTORY" | "PENDING_DOCUMENTS";
+  ok: boolean;
+  ledger: string;
+  subledger: string;
+  difference: string;
+};
+
+export type LedgerHealth = { checkedAt: string; checks: LedgerCheck[]; pending: number };
