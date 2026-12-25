@@ -31,6 +31,15 @@ const envSchema = z
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(1),
     /** Failed sign-in / sign-up attempts allowed per client IP every 15 minutes. */
     AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
+    /** 32 bytes, base64: encrypts integration secrets. Required in production for integrations to work. */
+    INTEGRATIONS_ENCRYPTION_KEY: z.string().min(1).optional(),
+    /** Lets webhooks call http:// and private addresses. Only for local development and tests. */
+    WEBHOOKS_ALLOW_PRIVATE: z
+      .string()
+      .optional()
+      .transform((value) => value === "true"),
+    /** Requests allowed per API key per minute on the external API. */
+    API_KEY_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(120),
   })
   .refine((value) => value.NODE_ENV !== "production" || !value.JWT_ACCESS_SECRET.startsWith("replace-with"), {
     message: "JWT_ACCESS_SECRET still has the placeholder value from .env.example",

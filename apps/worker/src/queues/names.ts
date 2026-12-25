@@ -14,3 +14,8 @@ export const INVENTORY_RECONCILIATION_SCHEDULER_ID = "inventory-reconciliation-n
 
 export const LEDGER_POSTING_JOB_NAME = "ledger-posting";
 export const LEDGER_POSTING_SCHEDULER_ID = "ledger-posting-repeat";
+
+export const PAYMENT_REQUESTS_JOB_NAME = "payment-requests";
+export const PAYMENT_REQUESTS_SCHEDULER_ID = "payment-requests-repeat";
+export const WEBHOOKS_JOB_NAME = "webhooks";
+export const WEBHOOKS_SCHEDULER_ID = "webhooks-repeat";

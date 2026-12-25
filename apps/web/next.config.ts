@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
         source: "/api/v1/:path*",
         destination: `${apiOrigin}/api/v1/:path*`,
       },
+      {
+        // The external API, so integrators can use the shop's own address too.
+        source: "/api/ext/v1/:path*",
+        destination: `${apiOrigin}/api/ext/v1/:path*`,
+      },
     ];
   },
 };

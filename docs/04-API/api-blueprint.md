@@ -641,6 +641,75 @@ Debit raises what is owed.
 Other changes:
 - Customers take `groupId` on create and update, and `?groupId=` on the list.
 
+## Daljir One Phase 8 — Integrations
+
+See ADR-0012. Management routes need `integrations.manage`.
+
+### Providers, webhooks and keys (`/api/v1/integrations`)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/overview` | Last 7 days: payment requests by status, webhook deliveries, API requests |
+| GET/POST | `/accounts` | `{ provider: WAAFIPAY \| SANDBOX_PAYMENTS \| WHATSAPP_CLOUD \| SMS_HTTP, name?, config, secrets }`. Secrets are never returned (`secretsSet` lists their names) |
+| PATCH/DELETE | `/accounts/:id` | `{ name?, status?, config?, secrets? }`; unsent secrets are kept |
+| POST | `/accounts/:id/test` | Messaging sends a test message `{ to }`; payments check the settings |
+| GET/POST | `/webhooks` | `{ url, description?, events[] }`. The signing secret is returned once |
+| PATCH/DELETE | `/webhooks/:id` | `{ url?, description?, events?, status? }` |
+| POST | `/webhooks/:id/rotate-secret` | New secret, returned once |
+| POST | `/webhooks/:id/test` | Queues a `webhook.test` event |
+| GET | `/deliveries?endpointId=&status=` | Every attempt: status, HTTP code, duration, error, next try |
+| POST | `/deliveries/:id/redeliver` | Sends a failed or dead delivery again |
+| GET/POST | `/api-keys` | `{ name, scopes[], expiresInDays? }`. The key is returned once; scopes cannot exceed the creator's |
+| POST | `/api-keys/:id/revoke` | |
+| GET/POST | `/hooks/whatsapp/:token` | WhatsApp verification and signed delivery receipts (no session) |
+
+### Mobile payment requests (`/api/v1/payment-requests`)
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/?status=&debtId=` | debts.read | Paginated |
+| GET | `/:id` | debts.read | |
+| POST | `/` | debts.collect | Idempotent. `{ debtId, method: EVC_PLUS \| ZAAD \| SAHAL \| MOBILE_MONEY, payerPhone, amount?, accountId? }`. One open request per debt |
+| POST | `/:id/cancel` | debts.collect | PENDING only |
+| POST | `/:id/resolve` | debts.collect | UNKNOWN only. `{ outcome: "SUCCEEDED", providerTransactionId }` or `{ outcome: "FAILED", reason }` |
+
+Statuses: PENDING → PROCESSING → SUCCEEDED, FAILED or UNKNOWN; CANCELLED.
+
+### Webhook payload
+
+```
+POST <your url>
+Daljir-Event: payment.received
+Daljir-Delivery: <delivery id>
+Daljir-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256(secret, "<t>.<raw body>")>
+
+{ "id": "<event id>", "type": "payment.received", "createdAt": "…", "businessId": "…", "data": { … } }
+```
+
+Answer 2xx within 10 seconds. Anything else is retried with backoff (8
+attempts), after which the delivery is DEAD.
+
+### External API (`/api/ext/v1`)
+
+`Authorization: Bearer dj_<prefix>_<secret>`. Rate limited per key. Lists
+take `page`, `pageSize` (≤ 200) and `search`, and return `meta.total`.
+
+| Method | Path | Scope |
+|---|---|---|
+| GET | `/me` | any |
+| GET | `/products` | inventory.read |
+| GET | `/stock?warehouseId=&productId=` | inventory.read |
+| GET / POST | `/customers` | customers.read / customers.create (idempotent) |
+| GET | `/sales?from=&to=&customerId=`, `/sales/:id` | sales.read |
+| GET | `/debts?customerId=&open=` | debts.read |
+| POST | `/payment-requests` | debts.collect (idempotent) |
+| GET | `/payment-requests/:id` | debts.read |
+
+### POS
+
+- `POST /api/v1/pos/heartbeat` `{ terminalId, queued }` (sales.create): a till reports when it synced and how many offline sales it holds.
+- Terminals return `lastSyncAt` and `lastSyncQueued`.
+
 ## Daljir One Phase 7 — Employees and Reporting
 
 See ADR-0011.

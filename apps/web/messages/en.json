@@ -67,7 +67,9 @@
     "employeeDirectory": "Employees",
     "activityLog": "Activity log",
     "reportBranches": "Branch comparison",
-    "reportEmployees": "Employee performance"
+    "reportEmployees": "Employee performance",
+    "integrations": "Integrations",
+    "paymentRequests": "Mobile payments"
   },
   "landing": {
     "eyebrow": "Multi-tenant business software",
@@ -563,7 +565,8 @@
       "CREDIT_NOTE": "Credit note",
       "OTHER": "Other"
     },
-    "reminderRecordedOnly": "Reminder recorded, but not sent to the customer: no WhatsApp, SMS, or email service is set up yet."
+    "reminderRecordedOnly": "Reminder recorded, but not sent to the customer: no WhatsApp, SMS, or email service is set up yet.",
+    "date": "Date"
   },
   "reports": {
     "nav": {
@@ -1114,7 +1117,8 @@
       "noCatalog": "Offline, and this till has no saved catalogue yet.",
       "checkout": "Save offline sale",
       "savedTitle": "Sale saved on this device",
-      "savedDescription": "It will be sent as soon as the connection is back. Give the customer this slip."
+      "savedDescription": "It will be sent as soon as the connection is back. Give the customer this slip.",
+      "catalogAge": "Saved catalogue from {time}."
     },
     "tender": {
       "title": "Payment",
@@ -1180,7 +1184,9 @@
       "offline": "Offline",
       "pending": "{count} waiting to sync",
       "history": "Drawer history",
-      "offlineSales": "Offline sales"
+      "offlineSales": "Offline sales",
+      "nextRetry": "Next automatic try {time}",
+      "syncError": "Sync problem: {error}"
     },
     "sessions": {
       "title": "Cash drawers",
@@ -1265,7 +1271,11 @@
       "discountLabel": "Maximum discount (%)",
       "noLimit": "No limit",
       "discountInvalid": "Enter a percent between 0 and 100, or leave it empty.",
-      "discountSaved": "Discount limit saved"
+      "discountSaved": "Discount limit saved",
+      "lastSync": "Last sync",
+      "waitingSales": "{count, plural, one {# sale waiting} other {# sales waiting}}",
+      "nothingWaiting": "Nothing waiting",
+      "neverSynced": "Not yet"
     }
   },
   "sales": {
@@ -2098,5 +2108,198 @@
       "user_update": "User changed",
       "user_remove": "User removed"
     }
+  },
+  "integrations": {
+    "title": "Integrations",
+    "description": "Connect payment and messaging providers, send events to your own systems with webhooks, and give other software access with API keys.",
+    "statsNote": "Last 7 days.",
+    "stat": {
+      "paid": "Mobile payments received",
+      "needsChecking": "Payments that failed or need checking",
+      "webhooks": "Webhooks delivered / failed",
+      "apiRequests": "API requests (all time)"
+    },
+    "tab": {
+      "providers": "Providers",
+      "webhooks": "Webhooks",
+      "api-keys": "API keys"
+    },
+    "provider": {
+      "WAAFIPAY": {
+        "name": "WaafiPay",
+        "summary": "EVC Plus, Zaad, Sahal and other Somali mobile wallets.",
+        "help": "Enter the merchant details WaafiPay gave you. Customers approve each payment on their phone with their PIN."
+      },
+      "SANDBOX_PAYMENTS": {
+        "name": "Test payments",
+        "summary": "Try mobile payments without real money.",
+        "help": "No money moves. A phone number ending in 1 declines, 2 is busy, 3 gives no answer; anything else pays."
+      },
+      "WHATSAPP_CLOUD": {
+        "name": "WhatsApp Business",
+        "summary": "Send reminders and receipts from your own WhatsApp number.",
+        "help": "From your Meta app: the phone number ID, a permanent access token and the app secret. Choose any verify token and enter the same one in Meta's webhook settings."
+      },
+      "SMS_HTTP": {
+        "name": "SMS",
+        "summary": "Send text messages through your SMS provider.",
+        "help": "The HTTPS address and API key from your SMS provider."
+      }
+    },
+    "field": {
+      "merchantUid": "Merchant UID",
+      "apiUserId": "API user ID",
+      "apiKey": "API key",
+      "baseUrl": "API address (optional)",
+      "phoneNumberId": "Phone number ID",
+      "apiVersion": "API version",
+      "accessToken": "Access token",
+      "appSecret": "App secret",
+      "verifyToken": "Verify token",
+      "apiUrl": "API address",
+      "senderId": "Sender name (optional)"
+    },
+    "connect": "Connect",
+    "connected": "Connected",
+    "disabled": "Off",
+    "active": "On",
+    "enable": "Turn on",
+    "disable": "Turn off",
+    "disconnect": "Disconnect",
+    "test": "Test",
+    "connectProvider": "Connect {provider}",
+    "editProvider": "Edit {provider}",
+    "accountSaved": "Saved",
+    "fieldRequired": "Enter {field}.",
+    "secretKept": "Saved — leave empty to keep",
+    "secretsSaved": "{count, plural, one {# secret saved} other {# secrets saved}} (never shown)",
+    "callbackUrl": "Callback URL for Meta",
+    "lastCheckOk": "Checked {time}: working",
+    "disconnectTitle": "Disconnect {provider}?",
+    "disconnectHelp": "The saved settings and secrets are deleted. An account with payment requests can only be turned off.",
+    "testTitle": "Test the connection",
+    "runTest": "Run test",
+    "testOk": "The connection works",
+    "testFailed": "The test failed",
+    "testMessagingHelp": "A short test message is sent to this number from your account.",
+    "testPaymentHelp": "Checks that the settings are complete. Charging a real wallet is the only full test, so make a small payment request to yourself.",
+    "testPhone": "Send the test to",
+    "webhooksTitle": "Webhooks",
+    "webhooksHelp": "We send a signed POST to your address when these things happen. Failed deliveries are retried for about a day.",
+    "addWebhook": "Add webhook",
+    "editWebhook": "Edit webhook",
+    "url": "Address (https)",
+    "descriptionLabel": "Description",
+    "events": "Events",
+    "chooseEvents": "Choose at least one event.",
+    "event": {
+      "label": "Event",
+      "sale_completed": "A sale is recorded",
+      "sale_returned": "Goods are returned",
+      "payment_received": "Money is received against an invoice",
+      "payment_request_succeeded": "A customer pays a mobile payment request",
+      "payment_request_failed": "A mobile payment request fails",
+      "customer_created": "A customer is added"
+    },
+    "statusLabel": "Status",
+    "failuresInRow": "{count, plural, one {# failure} other {# failures}} in a row",
+    "rotate": "New secret",
+    "testQueued": "A test event is on its way",
+    "signingSecret": "Signing secret",
+    "deleteWebhookTitle": "Delete this webhook?",
+    "verifyHow": "How to check the signature",
+    "verifyHelp": "Each request has a Daljir-Signature header: t is the time, v1 the HMAC-SHA256 of \"t.body\" with your secret. Refuse requests older than five minutes.",
+    "deliveriesTitle": "Recent deliveries",
+    "all": "All",
+    "deliveryStatus": {
+      "PENDING": "Waiting",
+      "SUCCEEDED": "Delivered",
+      "FAILED": "Will retry",
+      "DEAD": "Gave up"
+    },
+    "when": "When",
+    "result": "Result",
+    "attempts": "Tries",
+    "nextTry": "next try {time}",
+    "noWebhooks": "No webhooks yet",
+    "noDeliveries": "Nothing sent yet",
+    "redeliver": "Send again",
+    "apiKeysTitle": "API keys",
+    "apiKeysHelp": "Let your website or other software read your catalogue and sales, or ask customers to pay. A key can only do what you choose here, and never more than you can.",
+    "createKey": "Create API key",
+    "keyName": "Name",
+    "nameRequired": "Give the key a name.",
+    "scopes": "What it may do",
+    "scopesHelp": "Grey ones are permissions you do not have yourself.",
+    "chooseScopes": "Choose at least one.",
+    "scope": {
+      "inventory_read": "Read products and stock",
+      "customers_read": "Read customers",
+      "customers_create": "Add customers",
+      "sales_read": "Read sales",
+      "debts_read": "Read debts and payment requests",
+      "debts_collect": "Ask customers to pay",
+      "reports_read": "Read reports"
+    },
+    "expires": "Expires",
+    "expiresIn": "In {days} days",
+    "neverExpires": "Never expires",
+    "expiresOn": "Expires {date}",
+    "usage": "Use",
+    "requests": "{count, plural, one {# request} other {# requests}}",
+    "revoked": "Revoked",
+    "expired": "Expired",
+    "createdBy": "Created by",
+    "noKeys": "No API keys",
+    "revoke": "Revoke",
+    "revokeTitle": "Revoke {name}?",
+    "revokeHelp": "Software using this key stops working at once.",
+    "apiUsage": "Send the key in the Authorization header. Endpoints: /me, /products, /stock, /customers, /sales, /debts, /payment-requests.",
+    "yourKey": "Your new API key",
+    "shownOnce": "Copy it now and keep it somewhere safe. For your security it will not be shown again.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "savedIt": "I have saved it"
+  },
+  "paymentRequests": {
+    "title": "Mobile payment requests",
+    "description": "Payments asked from customers' mobile wallets. A request no one can be sure about waits for you to check with the provider.",
+    "allStatuses": "All statuses",
+    "statusLabel": "Status",
+    "status": {
+      "PENDING": "Waiting to send",
+      "PROCESSING": "Waiting for the customer",
+      "SUCCEEDED": "Paid",
+      "FAILED": "Not paid",
+      "UNKNOWN": "Needs checking",
+      "CANCELLED": "Cancelled"
+    },
+    "reference": "Reference",
+    "customer": "Customer",
+    "amount": "Amount",
+    "method": "Wallet",
+    "phone": "Phone",
+    "created": "Asked",
+    "empty": "No payment requests",
+    "cancelled": "Request cancelled",
+    "resolve": "Settle",
+    "resolved": "Request settled",
+    "resolveTitle": "Settle {reference}",
+    "resolveHelp": "The provider gave no clear answer for {amount} from {phone}. Check your WaafiPay merchant account, then record what happened.",
+    "whatHappened": "What happened?",
+    "outcomePaid": "The customer paid",
+    "outcomeNotPaid": "The customer did not pay",
+    "providerTransactionId": "Provider transaction ID",
+    "reason": "Reason",
+    "transactionRequired": "Enter the provider's transaction ID.",
+    "reasonRequired": "Say why it was not paid.",
+    "onDebtTitle": "Mobile payment",
+    "onDebtHelp": "Send a payment prompt to the customer's phone. They approve with their PIN and the debt is updated by itself.",
+    "ask": "Ask to pay by mobile",
+    "askHelp": "Up to {amount} is owed. The customer gets a prompt on their phone.",
+    "send": "Send to phone",
+    "sentToPhone": "Sent — waiting for the customer",
+    "amountInvalid": "Enter an amount greater than zero.",
+    "waitingNote": "A request is open; another can be sent once it is answered."
   }
 }

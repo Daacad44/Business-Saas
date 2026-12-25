@@ -40,6 +40,14 @@ const envSchema = z.object({
   SMTP_USER: z.string().min(1).optional(),
   SMTP_PASSWORD: z.string().min(1).optional(),
   SMTP_FROM_EMAIL: z.string().email().optional(),
+
+  /** 32 bytes, base64: encrypts integration secrets. Required in production for integrations to work. */
+  INTEGRATIONS_ENCRYPTION_KEY: z.string().min(1).optional(),
+  /** Lets webhooks call http:// and private addresses. Only for local development and tests. */
+  WEBHOOKS_ALLOW_PRIVATE: z
+    .string()
+    .optional()
+    .transform((value) => value === "true"),
 });
 
 function loadEnv() {

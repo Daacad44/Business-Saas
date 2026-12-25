@@ -71,7 +71,8 @@ export type PermissionKey =
   | "accounting.manage"
   | "employees.read"
   | "audit.read"
-  | "reports.export";
+  | "reports.export"
+  | "integrations.manage";
 
 export type RoleSlug =
   | "owner"
@@ -838,6 +839,9 @@ export type PosTerminalSummary = {
   status: PosTerminalStatus;
   branchName: string | null;
   warehouseName: string | null;
+  /** When the till last reported in, and how many offline sales it held then. */
+  lastSyncAt: string | null;
+  lastSyncQueued: number | null;
 };
 
 export type SessionPaymentTotal = { method: PaymentMethod; received: string; refunded: string };
@@ -1361,4 +1365,103 @@ export type EmployeePerformance = {
   range: { startDate: string; endDate: string };
   rows: EmployeePerformanceRow[];
   totals: { transactionCount: number; salesTotal: string; netSales: string; grossProfit: string };
+};
+
+// ---------------------------------------------------------------------
+// Phase 8 — Integrations
+// ---------------------------------------------------------------------
+
+export type IntegrationProvider = "WAAFIPAY" | "SANDBOX_PAYMENTS" | "WHATSAPP_CLOUD" | "SMS_HTTP";
+
+export type IntegrationAccountSummary = {
+  id: string;
+  kind: "PAYMENT" | "MESSAGING";
+  provider: IntegrationProvider;
+  name: string;
+  config: Record<string, string>;
+  /** Which secrets are set, never their values. */
+  secretsSet: string[];
+  status: "ACTIVE" | "DISABLED";
+  /** For providers that call back (WhatsApp delivery receipts). */
+  callbackUrl: string | null;
+  lastCheckedAt: string | null;
+  lastError: string | null;
+  createdAt: string;
+};
+
+export type PaymentRequestStatus = "PENDING" | "PROCESSING" | "SUCCEEDED" | "FAILED" | "UNKNOWN" | "CANCELLED";
+
+export type PaymentRequestSummary = {
+  id: string;
+  reference: string;
+  status: PaymentRequestStatus;
+  amount: string;
+  currency: string;
+  method: string;
+  payerPhone: string;
+  provider: IntegrationProvider;
+  debtId: string;
+  invoiceNumber: string | null;
+  customerId: string;
+  customerName: string | null;
+  attempts: number;
+  nextAttemptAt: string;
+  providerTransactionId: string | null;
+  providerCode: string | null;
+  lastError: string | null;
+  paymentId: string | null;
+  createdAt: string;
+  completedAt: string | null;
+};
+
+export type WebhookEndpointSummary = {
+  id: string;
+  url: string;
+  description: string | null;
+  events: string[];
+  status: "ACTIVE" | "DISABLED";
+  failureCount: number;
+  disabledReason: string | null;
+  createdAt: string;
+  /** Only in the reply that creates the endpoint or rotates its secret. */
+  secret?: string;
+};
+
+export type WebhookDeliverySummary = {
+  id: string;
+  endpointId: string;
+  endpointUrl: string;
+  eventId: string;
+  eventType: string;
+  status: "PENDING" | "SUCCEEDED" | "FAILED" | "DEAD";
+  attempts: number;
+  nextAttemptAt: string;
+  responseStatus: number | null;
+  responseBody: string | null;
+  durationMs: number | null;
+  lastError: string | null;
+  deliveredAt: string | null;
+  createdAt: string;
+};
+
+export type ApiKeySummary = {
+  id: string;
+  name: string;
+  prefix: string;
+  scopes: string[];
+  lastUsedAt: string | null;
+  requestCount: number;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+  createdByName: string | null;
+  /** Only in the reply that creates the key. */
+  key?: string;
+};
+
+export type IntegrationOverview = {
+  paymentRequests: Record<PaymentRequestStatus, number>;
+  webhookDeliveries: { succeeded: number; failed: number; dead: number; pending: number };
+  apiRequests: number;
+  since: string;
 };

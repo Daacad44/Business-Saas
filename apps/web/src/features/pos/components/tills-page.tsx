@@ -11,6 +11,7 @@ import { SelectField, TextField } from "@/components/ui/form-field";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { useBranches, useWarehouses } from "@/features/inventory/hooks";
+import { formatDateTime } from "@/lib/format";
 import { userFacingError } from "@/lib/form-resolver";
 import { useHasPermission } from "@/lib/permissions";
 import { useCreateTerminal, useDiscountPolicy, useSetDiscountPolicy, useTerminals, useUpdateTerminal } from "../hooks";
@@ -180,6 +181,23 @@ export function TillsPage() {
     { id: "code", header: t("code"), accessor: (row) => row.code },
     { id: "branch", header: t("branch"), accessor: (row) => row.branchName ?? "—" },
     { id: "warehouse", header: t("warehouse"), accessor: (row) => row.warehouseName ?? "—" },
+    {
+      id: "sync",
+      header: t("lastSync"),
+      accessor: (row) =>
+        row.lastSyncAt ? (
+          <div>
+            <p>{formatDateTime(row.lastSyncAt)}</p>
+            {row.lastSyncQueued ? (
+              <Badge variant="warning">{t("waitingSales", { count: row.lastSyncQueued })}</Badge>
+            ) : (
+              <p className="text-xs text-muted">{t("nothingWaiting")}</p>
+            )}
+          </div>
+        ) : (
+          <span className="text-muted">{t("neverSynced")}</span>
+        ),
+    },
     {
       id: "status",
       header: t("status"),

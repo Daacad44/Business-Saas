@@ -477,6 +477,7 @@ model User {
   journalEntriesCreated    JournalEntry[]     @relation("JournalEntryCreatedBy")
   journalEntriesPosted     JournalEntry[]     @relation("JournalEntryPostedBy")
   periodsClosed            AccountingPeriod[] @relation("AccountingPeriodClosedBy")
+  apiKeysCreated ApiKey[] @relation("ApiKeyCreatedBy")
 
   @@map("users")
 }
@@ -611,6 +612,12 @@ model Business {
   whatsAppMessages      WhatsAppMessage[]
   smsMessages           SMSMessage[]
   emailMessages         EmailMessage[]
+  integrationAccounts IntegrationAccount[]
+  paymentRequests     PaymentRequest[]
+  integrationEvents   IntegrationEvent[]
+  webhookEndpoints    WebhookEndpoint[]
+  webhookDeliveries   WebhookDelivery[]
+  apiKeys             ApiKey[]
 
   @@index([status])
   @@map("tenants")
@@ -1219,6 +1226,7 @@ model Customer {
   salesOrders   SalesOrder[]
   notifications Notification[]
   group         CustomerGroup?    @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  paymentRequests PaymentRequest[]
 
   @@unique([businessId, phone])
   @@index([businessId, groupId])
@@ -1285,6 +1293,7 @@ model CustomerDebt {
   payments             DebtPayment[]
   automationExecutions AutomationExecution[]
   paymentAllocations   PaymentAllocation[]
+  paymentRequests PaymentRequest[]
 
   @@index([businessId, customerId])
   @@index([businessId, dueDate])
@@ -1455,6 +1464,7 @@ model Payment {
   salesReturn SalesReturn?    @relation(fields: [salesReturnId], references: [id], onDelete: Restrict)
 
   allocations PaymentAllocation[]
+  paymentRequest PaymentRequest?
 
   @@index([businessId, sessionId])
   @@index([businessId, invoiceId])
@@ -1560,6 +1570,10 @@ model PosTerminal {
   sales           Sale[]
   receipts        Receipt[]
   posTransactions PosTransaction[]
+
+  /// When this till last sent offline sales, and how many it had waiting then.
+  lastSyncAt      DateTime? @map("last_sync_at")
+  lastSyncQueued  Int?      @map("last_sync_queued")
 
   @@unique([businessId, code])
   @@index([businessId, branchId])
@@ -2956,4 +2970,206 @@ model PaymentAccount {
 
   @@unique([businessId, name])
   @@map("payment_accounts")
+}
+
+
+// =====================================================================
+// PHASE 8 — INTEGRATIONS
+// =====================================================================
+
+enum IntegrationKind {
+  PAYMENT
+  MESSAGING
+}
+
+enum IntegrationProvider {
+  /// WaafiPay: EVC Plus, Zaad, Sahal and other Somali mobile wallets.
+  WAAFIPAY
+  /// A built-in test provider for trying payments without real money.
+  SANDBOX_PAYMENTS
+  WHATSAPP_CLOUD
+  SMS_HTTP
+}
+
+enum IntegrationStatus {
+  ACTIVE
+  DISABLED
+}
+
+/// A business's own account with an outside provider. Secrets are encrypted (AES-256-GCM).
+model IntegrationAccount {
+  id               String              @id @default(uuid(7)) @db.Uuid
+  businessId       String              @map("tenant_id") @db.Uuid
+  kind             IntegrationKind
+  provider         IntegrationProvider
+  name             String
+  /// Settings that are not secret (merchant id, phone number id, sender id…).
+  config           Json                @default("{}")
+  /// Encrypted JSON of the secrets; never returned by the API.
+  secretCiphertext String              @map("secret_ciphertext")
+  /// Random path component for inbound provider callbacks.
+  callbackToken    String              @unique @map("callback_token")
+  status           IntegrationStatus   @default(ACTIVE)
+  lastCheckedAt    DateTime?           @map("last_checked_at")
+  lastError        String?             @map("last_error")
+  createdById      String?             @map("created_by_id") @db.Uuid
+  createdAt        DateTime            @default(now()) @map("created_at")
+  updatedAt        DateTime            @updatedAt @map("updated_at")
+
+  business        Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  paymentRequests PaymentRequest[]
+
+  @@unique([businessId, provider])
+  @@index([businessId, kind])
+  @@map("integration_accounts")
+}
+
+enum PaymentRequestStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  /// The provider gave no clear answer; someone must check before anything else happens.
+  UNKNOWN
+  CANCELLED
+}
+
+/// Asking a customer to pay a debt from their mobile wallet.
+model PaymentRequest {
+  id                    String               @id @default(uuid(7)) @db.Uuid
+  businessId            String               @map("tenant_id") @db.Uuid
+  accountId             String               @map("account_id") @db.Uuid
+  debtId                String               @map("debt_id") @db.Uuid
+  customerId            String               @map("customer_id") @db.Uuid
+  reference             String
+  amount                Decimal              @db.Decimal(18, 2)
+  currency              String               @default("USD")
+  method                PaymentMethod
+  payerPhone            String               @map("payer_phone")
+  status                PaymentRequestStatus @default(PENDING)
+  attempts              Int                  @default(0)
+  nextAttemptAt         DateTime             @default(now()) @map("next_attempt_at")
+  providerTransactionId String?              @map("provider_transaction_id")
+  providerCode          String?              @map("provider_code")
+  lastError             String?              @map("last_error")
+  paymentId             String?              @unique @map("payment_id") @db.Uuid
+  requestedById         String?              @map("requested_by_id") @db.Uuid
+  resolvedById          String?              @map("resolved_by_id") @db.Uuid
+  completedAt           DateTime?            @map("completed_at")
+  createdAt             DateTime             @default(now()) @map("created_at")
+  updatedAt             DateTime             @updatedAt @map("updated_at")
+
+  business Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  account  IntegrationAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  debt     CustomerDebt       @relation(fields: [debtId], references: [id], onDelete: Restrict)
+  customer Customer           @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  payment  Payment?           @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@unique([businessId, reference])
+  @@index([status, nextAttemptAt])
+  @@index([businessId, createdAt])
+  @@index([debtId])
+  @@map("payment_requests")
+}
+
+/// Something that happened in a business, kept for webhook delivery (an outbox).
+model IntegrationEvent {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  businessId   String    @map("tenant_id") @db.Uuid
+  type         String
+  payload      Json
+  dispatchedAt DateTime? @map("dispatched_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  business   Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  deliveries WebhookDelivery[]
+
+  @@index([dispatchedAt, createdAt])
+  @@index([businessId, createdAt])
+  @@map("integration_events")
+}
+
+enum WebhookEndpointStatus {
+  ACTIVE
+  DISABLED
+}
+
+model WebhookEndpoint {
+  id               String                @id @default(uuid(7)) @db.Uuid
+  businessId       String                @map("tenant_id") @db.Uuid
+  url              String
+  description      String?
+  /// Encrypted signing secret.
+  secretCiphertext String                @map("secret_ciphertext")
+  events           String[]
+  status           WebhookEndpointStatus @default(ACTIVE)
+  /// Failures in a row; reset by a success.
+  failureCount     Int                   @default(0) @map("failure_count")
+  disabledReason   String?               @map("disabled_reason")
+  createdById      String?               @map("created_by_id") @db.Uuid
+  createdAt        DateTime              @default(now()) @map("created_at")
+  updatedAt        DateTime              @updatedAt @map("updated_at")
+
+  business   Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  deliveries WebhookDelivery[]
+
+  @@index([businessId])
+  @@map("webhook_endpoints")
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  /// Gave up after the last retry.
+  DEAD
+}
+
+model WebhookDelivery {
+  id             String                @id @default(uuid(7)) @db.Uuid
+  businessId     String                @map("tenant_id") @db.Uuid
+  endpointId     String                @map("endpoint_id") @db.Uuid
+  eventId        String                @map("event_id") @db.Uuid
+  eventType      String                @map("event_type")
+  status         WebhookDeliveryStatus @default(PENDING)
+  attempts       Int                   @default(0)
+  nextAttemptAt  DateTime              @default(now()) @map("next_attempt_at")
+  responseStatus Int?                  @map("response_status")
+  responseBody   String?               @map("response_body")
+  durationMs     Int?                  @map("duration_ms")
+  lastError      String?               @map("last_error")
+  deliveredAt    DateTime?             @map("delivered_at")
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+
+  business Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  endpoint WebhookEndpoint  @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  event    IntegrationEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([endpointId, eventId])
+  @@index([status, nextAttemptAt])
+  @@index([businessId, createdAt])
+  @@map("webhook_deliveries")
+}
+
+/// A key for the external API. Only a hash is stored; the key is shown once.
+model ApiKey {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  businessId   String    @map("tenant_id") @db.Uuid
+  name         String
+  prefix       String    @unique
+  keyHash      String    @map("key_hash")
+  scopes       String[]
+  lastUsedAt   DateTime? @map("last_used_at")
+  requestCount Int       @default(0) @map("request_count")
+  expiresAt    DateTime? @map("expires_at")
+  revokedAt    DateTime? @map("revoked_at")
+  createdById  String    @map("created_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  business  Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  createdBy User     @relation("ApiKeyCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([businessId])
+  @@map("api_keys")
 }

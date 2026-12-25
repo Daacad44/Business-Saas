@@ -31,7 +31,7 @@ import { saleErrorMessage } from "@/features/sales/lib/sale-error-message";
 import { ProductPicker } from "@/features/shared/product-picker";
 import { ApiError } from "@/lib/api";
 import { getSession } from "@/lib/auth";
-import { formatMoney, formatQuantity } from "@/lib/format";
+import { formatDateTime, formatMoney, formatQuantity } from "@/lib/format";
 import { isNonNegativeDecimal, isPositiveDecimal, userFacingError } from "@/lib/form-resolver";
 import { useHasPermission } from "@/lib/permissions";
 import * as posApi from "../api";
@@ -86,7 +86,9 @@ export function PosPage() {
     [businessId, userId, businessName],
   );
   const current = useCurrentSession();
-  const sync = useOfflineSync(owner);
+  const terminalId = current.data?.terminalId ?? null;
+  const syncOwner = React.useMemo(() => (owner ? { ...owner, terminalId } : null), [owner, terminalId]);
+  const sync = useOfflineSync(syncOwner);
 
   React.useEffect(() => {
     if (owner && current.isSuccess) rememberDrawer(owner, current.data);
@@ -198,7 +200,16 @@ function Register({
   React.useEffect(() => {
     // Loaded after mount (network, then IndexedDB); nothing is set during the effect itself.
     const timer = window.setTimeout(() => void loadCatalog(), 0);
-    return () => window.clearTimeout(timer);
+    // Prices and stock change during the day: refresh the saved catalogue every 10 minutes
+    // and as soon as the connection is back.
+    const refresh = window.setInterval(() => void loadCatalog(), 10 * 60_000);
+    const online = () => void loadCatalog();
+    window.addEventListener("online", online);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearInterval(refresh);
+      window.removeEventListener("online", online);
+    };
   }, [loadCatalog]);
 
   function addLine(line: Omit<CartLine, "key" | "quantity" | "discountAmount" | "serials">, quantity = "1") {
@@ -542,6 +553,11 @@ function Register({
           ) : (
             <p className="rounded-2xl border border-dashed border-line p-3 text-sm text-muted">
               {catalog ? t("offline.scanOnly") : t("offline.noCatalog")}
+              {catalog ? (
+                <span className="mt-1 block text-xs">
+                  {t("offline.catalogAge", { time: formatDateTime(catalog.generatedAt) })}
+                </span>
+              ) : null}
             </p>
           )}
           <form onSubmit={scan} className="flex gap-2">

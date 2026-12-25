@@ -67,7 +67,9 @@
     "employeeDirectory": "Shaqaalaha",
     "activityLog": "Diiwaanka hawlaha",
     "reportBranches": "Isbarbardhigga laamaha",
-    "reportEmployees": "Waxqabadka shaqaalaha"
+    "reportEmployees": "Waxqabadka shaqaalaha",
+    "integrations": "Isku-xidhka",
+    "paymentRequests": "Lacag-bixinta mobile"
   },
   "landing": {
     "eyebrow": "Software ganacsi oo multi-tenant ah",
@@ -563,7 +565,8 @@
       "CREDIT_NOTE": "Qoraal deyn",
       "OTHER": "Kale"
     },
-    "reminderRecordedOnly": "Xusuusinta waa la diiwaangeliyay, laakiin macmiilka looma dirin: WhatsApp, SMS ama email weli lama habayn."
+    "reminderRecordedOnly": "Xusuusinta waa la diiwaangeliyay, laakiin macmiilka looma dirin: WhatsApp, SMS ama email weli lama habayn.",
+    "date": "Taariikh"
   },
   "reports": {
     "nav": {
@@ -1114,7 +1117,8 @@
       "noCatalog": "Offline, miiskanina weli ma laha liis alaab oo kaydsan.",
       "checkout": "Kaydi iibka offline-ka",
       "savedTitle": "Iibka waxaa lagu kaydiyay qalabkan",
-      "savedDescription": "Waa la diri doonaa marka internet-ku soo laabto. Macmiilka sii warqaddan."
+      "savedDescription": "Waa la diri doonaa marka internet-ku soo laabto. Macmiilka sii warqaddan.",
+      "catalogAge": "Liiska alaabta la kaydiyay {time}."
     },
     "tender": {
       "title": "Lacag bixinta",
@@ -1180,7 +1184,9 @@
       "offline": "Offline",
       "pending": "{count} sugaya isku xirka",
       "history": "Taariikhda khasnadaha",
-      "offlineSales": "Iibka offline-ka"
+      "offlineSales": "Iibka offline-ka",
+      "nextRetry": "Isku dayga toosan ee xiga {time}",
+      "syncError": "Dhibaato isku-xidhka: {error}"
     },
     "sessions": {
       "title": "Khasnadaha lacagta",
@@ -1265,7 +1271,11 @@
       "discountLabel": "Qiimo dhimista ugu badan (%)",
       "noLimit": "Xad ma leh",
       "discountInvalid": "Geli boqolley u dhexeysa 0 iyo 100, ama banaan u dhaaf.",
-      "discountSaved": "Xadka qiimo dhimista waa la kaydiyay"
+      "discountSaved": "Xadka qiimo dhimista waa la kaydiyay",
+      "lastSync": "Isku-xidhkii u dambeeyay",
+      "waitingSales": "{count, plural, one {# iib ayaa sugaya} other {# iib ayaa sugaya}}",
+      "nothingWaiting": "Waxba ma sugayaan",
+      "neverSynced": "Weli maya"
     }
   },
   "sales": {
@@ -2098,5 +2108,198 @@
       "user_update": "Isticmaale la beddelay",
       "user_remove": "Isticmaale la saaray"
     }
+  },
+  "integrations": {
+    "title": "Isku-xidhka",
+    "description": "Ku xidh bixiyeyaasha lacagta iyo fariimaha, u dir dhacdooyinka nidaamyadaada webhooks, oo software kale sii furayaal API.",
+    "statsNote": "7-dii maalmood ee u dambeeyay.",
+    "stat": {
+      "paid": "Lacag-bixinno mobile ah oo la helay",
+      "needsChecking": "Lacag-bixinno fashilmay ama hubin u baahan",
+      "webhooks": "Webhooks la gaarsiiyay / fashilmay",
+      "apiRequests": "Codsiyada API (wadar)"
+    },
+    "tab": {
+      "providers": "Bixiyeyaasha",
+      "webhooks": "Webhooks",
+      "api-keys": "Furayaasha API"
+    },
+    "provider": {
+      "WAAFIPAY": {
+        "name": "WaafiPay",
+        "summary": "EVC Plus, Zaad, Sahal iyo jeebabka mobile-ka Soomaaliyeed ee kale.",
+        "help": "Geli xogta ganacsiga ee WaafiPay ku siisay. Macmiilku lacag-bixin kasta wuxuu ku ansixiyaa telefoonkiisa isagoo geliya PIN-kiisa."
+      },
+      "SANDBOX_PAYMENTS": {
+        "name": "Lacag-bixin tijaabo",
+        "summary": "Tijaabi lacag-bixinta mobile-ka lacag dhab ah la'aan.",
+        "help": "Lacag ma dhaqaaqdo. Lambar ku dhammaada 1 wuu diidaa, 2 waa mashquul, 3 jawaab ma bixiyo; inta kale way bixisaa."
+      },
+      "WHATSAPP_CLOUD": {
+        "name": "WhatsApp Business",
+        "summary": "Ka dir xasuusin iyo rasiidyo lambarkaaga WhatsApp.",
+        "help": "App-kaaga Meta: aqoonsiga lambarka, access token joogto ah iyo app secret. Dooro verify token kasta oo isla kaas geli goobta webhook-ga ee Meta."
+      },
+      "SMS_HTTP": {
+        "name": "SMS",
+        "summary": "Ku dir fariimo qoraal ah bixiyahaaga SMS.",
+        "help": "Cinwaanka HTTPS iyo furaha API ee bixiyahaaga SMS."
+      }
+    },
+    "field": {
+      "merchantUid": "Merchant UID",
+      "apiUserId": "Aqoonsiga isticmaalaha API",
+      "apiKey": "Furaha API",
+      "baseUrl": "Cinwaanka API (ikhtiyaari)",
+      "phoneNumberId": "Aqoonsiga lambarka",
+      "apiVersion": "Nooca API",
+      "accessToken": "Access token",
+      "appSecret": "App secret",
+      "verifyToken": "Verify token",
+      "apiUrl": "Cinwaanka API",
+      "senderId": "Magaca diraha (ikhtiyaari)"
+    },
+    "connect": "Ku xidh",
+    "connected": "Ku xidhan",
+    "disabled": "Dansan",
+    "active": "Shidan",
+    "enable": "Shid",
+    "disable": "Dami",
+    "disconnect": "Ka jar",
+    "test": "Tijaabi",
+    "connectProvider": "Ku xidh {provider}",
+    "editProvider": "Wax ka beddel {provider}",
+    "accountSaved": "Waa la kaydiyay",
+    "fieldRequired": "Geli {field}.",
+    "secretKept": "Waa kaydsan yahay — banaan u daa si loo hayo",
+    "secretsSaved": "{count, plural, one {# sir ayaa kaydsan} other {# sirood ayaa kaydsan}} (weligood lama muujiyo)",
+    "callbackUrl": "Cinwaanka dib-u-wicitaanka ee Meta",
+    "lastCheckOk": "La hubiyay {time}: wuu shaqeeyaa",
+    "disconnectTitle": "Ma ka jartaa {provider}?",
+    "disconnectHelp": "Goobaha iyo siraha la kaydiyay waa la tirtirayaa. Akoon leh codsiyo lacag-bixin waxaa kaliya oo la dami karaa.",
+    "testTitle": "Tijaabi xidhiidhka",
+    "runTest": "Tijaabi",
+    "testOk": "Xidhiidhku wuu shaqeeyaa",
+    "testFailed": "Tijaabadu way fashilantay",
+    "testMessagingHelp": "Fariin tijaabo ah oo gaaban ayaa akoonkaaga laga dirayaa lambarkan.",
+    "testPaymentHelp": "Waxay hubisaa in goobaha dhammaystiran yihiin. Tijaabada buuxda waa in jeeb dhab ah laga jaro, sidaa darteed naftaada u dir codsi lacag-bixin yar.",
+    "testPhone": "U dir tijaabada",
+    "webhooksTitle": "Webhooks",
+    "webhooksHelp": "Cinwaankaaga waxaan u dirnaa POST la saxeexay marka waxyaabahan dhacaan. Gaarsiinta fashilanta waxaa dib loo isku dayaa ilaa maalin.",
+    "addWebhook": "Ku dar webhook",
+    "editWebhook": "Wax ka beddel webhook",
+    "url": "Cinwaanka (https)",
+    "descriptionLabel": "Sharaxaad",
+    "events": "Dhacdooyinka",
+    "chooseEvents": "Dooro ugu yaraan hal dhacdo.",
+    "event": {
+      "label": "Dhacdo",
+      "sale_completed": "Iib ayaa la diiwaangeliyay",
+      "sale_returned": "Alaab ayaa la celiyay",
+      "payment_received": "Lacag ayaa qaansheeg loo helay",
+      "payment_request_succeeded": "Macmiil ayaa bixiyay codsi lacag-bixin mobile",
+      "payment_request_failed": "Codsi lacag-bixin mobile ayaa fashilmay",
+      "customer_created": "Macmiil ayaa la daray"
+    },
+    "statusLabel": "Xaalad",
+    "failuresInRow": "{count, plural, one {# fashil} other {# fashil}} isku xiga",
+    "rotate": "Sir cusub",
+    "testQueued": "Dhacdo tijaabo ah ayaa jidka ku jirta",
+    "signingSecret": "Sirta saxeexa",
+    "deleteWebhookTitle": "Ma tirtirtaa webhook-gan?",
+    "verifyHow": "Sida loo hubiyo saxeexa",
+    "verifyHelp": "Codsi kasta wuxuu leeyahay header Daljir-Signature: t waa waqtiga, v1 waa HMAC-SHA256 ee \"t.body\" oo sirtaada lagu sameeyay. Diid codsiyada ka da'weyn shan daqiiqo.",
+    "deliveriesTitle": "Gaarsiinta dhowaan",
+    "all": "Dhammaan",
+    "deliveryStatus": {
+      "PENDING": "Sugaya",
+      "SUCCEEDED": "La gaarsiiyay",
+      "FAILED": "Dib ayaa loo isku dayi",
+      "DEAD": "La joojiyay"
+    },
+    "when": "Goorma",
+    "result": "Natiijada",
+    "attempts": "Isku dayga",
+    "nextTry": "isku day xiga {time}",
+    "noWebhooks": "Weli webhook ma jiro",
+    "noDeliveries": "Weli waxba lama dirin",
+    "redeliver": "Mar kale dir",
+    "apiKeysTitle": "Furayaasha API",
+    "apiKeysHelp": "U oggolow website-kaaga ama software kale inay akhriyaan alaabtaada iyo iibkaaga, ama macaamiisha ka codsadaan lacag-bixin. Fure wuxuu samayn karaa oo kaliya waxa aad halkan ka doorato, weligiisna wax kaa badan.",
+    "createKey": "Samee fure API",
+    "keyName": "Magac",
+    "nameRequired": "Furaha magac sii.",
+    "scopes": "Waxa uu samayn karo",
+    "scopesHelp": "Kuwa cawlan waa oggolaansho adiga aadan lahayn.",
+    "chooseScopes": "Dooro ugu yaraan hal.",
+    "scope": {
+      "inventory_read": "Akhri alaabta iyo kaydka",
+      "customers_read": "Akhri macaamiisha",
+      "customers_create": "Ku dar macaamiil",
+      "sales_read": "Akhri iibka",
+      "debts_read": "Akhri deymaha iyo codsiyada lacag-bixinta",
+      "debts_collect": "Ka codso macaamiisha lacag-bixin",
+      "reports_read": "Akhri warbixinnada"
+    },
+    "expires": "Wuu dhacayaa",
+    "expiresIn": "{days} maalmood kadib",
+    "neverExpires": "Weligii ma dhaco",
+    "expiresOn": "Wuu dhacayaa {date}",
+    "usage": "Isticmaalka",
+    "requests": "{count, plural, one {# codsi} other {# codsi}}",
+    "revoked": "La joojiyay",
+    "expired": "Wuu dhacay",
+    "createdBy": "Waxaa sameeyay",
+    "noKeys": "Fure API ma jiro",
+    "revoke": "Jooji",
+    "revokeTitle": "Ma joojisaa {name}?",
+    "revokeHelp": "Software-ka isticmaala furahan isla markiiba wuu joogsanayaa.",
+    "apiUsage": "Furaha ku dir header-ka Authorization. Meelaha: /me, /products, /stock, /customers, /sales, /debts, /payment-requests.",
+    "yourKey": "Furahaaga API ee cusub",
+    "shownOnce": "Hadda koobiyee oo meel ammaan ah dhig. Ammaankaaga darteed mar dambe lama muujin doono.",
+    "copy": "Koobiyee",
+    "copied": "Waa la koobiyeeyay",
+    "savedIt": "Waan kaydiyay"
+  },
+  "paymentRequests": {
+    "title": "Codsiyada lacag-bixinta mobile",
+    "description": "Lacag-bixinno laga codsaday jeebabka mobile-ka macaamiisha. Codsi aan jawaabtiisa la hubin wuxuu sugaa inaad bixiyaha la hubiso.",
+    "allStatuses": "Dhammaan xaaladaha",
+    "statusLabel": "Xaalad",
+    "status": {
+      "PENDING": "Sugaya in la diro",
+      "PROCESSING": "Sugaya macmiilka",
+      "SUCCEEDED": "La bixiyay",
+      "FAILED": "Lama bixin",
+      "UNKNOWN": "Hubin u baahan",
+      "CANCELLED": "La joojiyay"
+    },
+    "reference": "Tixraac",
+    "customer": "Macmiil",
+    "amount": "Qadar",
+    "method": "Jeebka",
+    "phone": "Telefoon",
+    "created": "La codsaday",
+    "empty": "Codsi lacag-bixin ma jiro",
+    "cancelled": "Codsiga waa la joojiyay",
+    "resolve": "Xalli",
+    "resolved": "Codsiga waa la xalliyay",
+    "resolveTitle": "Xalli {reference}",
+    "resolveHelp": "Bixiyuhu jawaab cad kama bixin {amount} laga codsaday {phone}. Hubi akoonkaaga ganacsi ee WaafiPay, kadibna diiwaangeli waxa dhacay.",
+    "whatHappened": "Maxaa dhacay?",
+    "outcomePaid": "Macmiilku wuu bixiyay",
+    "outcomeNotPaid": "Macmiilku ma bixin",
+    "providerTransactionId": "Aqoonsiga dhaqdhaqaaqa bixiyaha",
+    "reason": "Sababta",
+    "transactionRequired": "Geli aqoonsiga dhaqdhaqaaqa bixiyaha.",
+    "reasonRequired": "Sheeg sababta aan loo bixin.",
+    "onDebtTitle": "Lacag-bixin mobile",
+    "onDebtHelp": "U dir telefoonka macmiilka codsi lacag-bixin. Wuxuu ku ansixiyaa PIN-kiisa, deyntuna si toos ah ayay isu cusboonaysiinaysaa.",
+    "ask": "Ka codso inuu mobile ku bixiyo",
+    "askHelp": "Ilaa {amount} ayaa lagu leeyahay. Macmiilku wuxuu telefoonkiisa ku helayaa codsi.",
+    "send": "U dir telefoonka",
+    "sentToPhone": "Waa la diray — waxaa la sugayaa macmiilka",
+    "amountInvalid": "Geli qadar ka weyn eber.",
+    "waitingNote": "Codsi ayaa furan; mid kale waa la diri karaa marka kan laga jawaabo."
   }
 }

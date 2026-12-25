@@ -53,6 +53,11 @@ export const PERMISSION_CATALOG: Array<{
   { key: "employees.read", family: "employees", description: "View employee profiles, assignments and activity" },
   { key: "audit.read", family: "audit", description: "View the business activity log" },
   { key: "reports.export", family: "reports", description: "Export reports to CSV" },
+  {
+    key: "integrations.manage",
+    family: "integrations",
+    description: "Connect payment and messaging providers, webhooks and API keys",
+  },
 ];
 
 const ALL_KEYS = PERMISSION_CATALOG.map((item) => item.key);

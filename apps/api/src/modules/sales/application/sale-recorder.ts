@@ -21,6 +21,7 @@ import { toDecimal, ZERO } from "../helpers.js";
 import { nextSequenceNumber } from "../numbering.js";
 import { money } from "../serialize.js";
 import { assertBranchAccess } from "../../../lib/access-scope.js";
+import { emitEvent } from "@daljir/database";
 
 /**
  * The one place a sale is written: back office, POS checkout, offline sync
@@ -545,6 +546,21 @@ export async function recordSale(tx: Prisma.TransactionClient, actor: SaleActor,
     },
     tx,
   );
+
+  await emitEvent(tx, businessId, "sale.completed", {
+    saleId: sale.id,
+    saleNumber,
+    invoiceId: invoice.id,
+    invoiceNumber,
+    type,
+    channel: input.channel ?? null,
+    branchId: branch.id,
+    customerId: customer?.id ?? null,
+    totalAmount: money(totals.totalAmount),
+    amountPaid: money(invoice.amountPaid),
+    amountDue: money(invoice.amountDue),
+    soldAt: sale.soldAt.toISOString(),
+  });
 
   return { sale, items, invoice, payments: createdPayments, debt, customerBalance, receipt, change, tendered };
 }

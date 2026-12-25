@@ -23,7 +23,7 @@ export async function writeAudit(input: AuditInput, client: Prisma.TransactionCl
       action: input.action,
       entityType: input.entityType,
       entityId: input.entityId ?? null,
-      metadata: input.metadata ?? {},
+      metadata: withApiKey(input.metadata),
       ipAddress: input.ipAddress ?? null,
       userAgent: requestContext()?.userAgent ?? null,
       correlationId: requestContext()?.correlationId ?? null,
@@ -31,4 +31,12 @@ export async function writeAudit(input: AuditInput, client: Prisma.TransactionCl
       afterState: input.after,
     },
   });
+}
+
+/** Notes the API key on entries written during an external API request. */
+function withApiKey(metadata: Prisma.InputJsonValue | undefined): Prisma.InputJsonValue {
+  const apiKeyId = requestContext()?.apiKeyId;
+  if (!apiKeyId) return metadata ?? {};
+  const base = metadata && typeof metadata === "object" && !Array.isArray(metadata) ? metadata : {};
+  return { ...base, via: "api_key", apiKeyId };
 }

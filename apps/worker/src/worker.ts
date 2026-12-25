@@ -11,6 +11,10 @@ import {
   INVENTORY_RECONCILIATION_SCHEDULER_ID,
   LEDGER_POSTING_JOB_NAME,
   LEDGER_POSTING_SCHEDULER_ID,
+  PAYMENT_REQUESTS_JOB_NAME,
+  PAYMENT_REQUESTS_SCHEDULER_ID,
+  WEBHOOKS_JOB_NAME,
+  WEBHOOKS_SCHEDULER_ID,
   RESERVATION_EXPIRY_JOB_NAME,
   RESERVATION_EXPIRY_SCHEDULER_ID,
   NOTIFICATION_DISPATCH_JOB_NAME,
@@ -18,6 +22,7 @@ import {
 } from "./queues/names.js";
 import { runDebtScan } from "./jobs/debt-scan.job.js";
 import { runNightlyReconciliation, runReservationExpiry } from "./jobs/inventory-maintenance.job.js";
+import { runPaymentRequests, runWebhooks } from "./jobs/integrations.job.js";
 import { runLedgerPosting } from "./jobs/ledger-posting.job.js";
 import { processNotificationDispatchJob } from "./jobs/notification-dispatch.job.js";
 import { startHealthServer } from "./health/server.js";
@@ -70,6 +75,26 @@ async function main() {
       opts: { removeOnComplete: { count: 50 }, removeOnFail: { count: 50 } },
     },
   );
+  // Mobile-money payment requests: sent soon after they are made.
+  await schedulerQueue.upsertJobScheduler(
+    PAYMENT_REQUESTS_SCHEDULER_ID,
+    { every: 10_000 },
+    {
+      name: PAYMENT_REQUESTS_JOB_NAME,
+      data: {},
+      opts: { removeOnComplete: { count: 50 }, removeOnFail: { count: 50 } },
+    },
+  );
+  // Webhook events and deliveries.
+  await schedulerQueue.upsertJobScheduler(
+    WEBHOOKS_SCHEDULER_ID,
+    { every: 30_000 },
+    {
+      name: WEBHOOKS_JOB_NAME,
+      data: {},
+      opts: { removeOnComplete: { count: 50 }, removeOnFail: { count: 50 } },
+    },
+  );
   // Posts finished documents to the general ledger.
   await schedulerQueue.upsertJobScheduler(
     LEDGER_POSTING_SCHEDULER_ID,
@@ -96,6 +121,8 @@ async function main() {
     async (job) => {
       if (job.name === RESERVATION_EXPIRY_JOB_NAME) return runReservationExpiry();
       if (job.name === LEDGER_POSTING_JOB_NAME) return runLedgerPosting();
+      if (job.name === PAYMENT_REQUESTS_JOB_NAME) return runPaymentRequests();
+      if (job.name === WEBHOOKS_JOB_NAME) return runWebhooks();
       if (job.name === INVENTORY_RECONCILIATION_JOB_NAME) {
         const result = await runNightlyReconciliation();
         logger.info("Inventory reconciliation finished", { jobId: job.id, ...result });

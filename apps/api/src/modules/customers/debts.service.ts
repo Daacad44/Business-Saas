@@ -1,15 +1,14 @@
+import { applyDebtPayment, DebtPaymentError } from "@daljir/database";
 import { createDebtPaymentSchema, listDebtsQuerySchema, remindDebtSchema } from "@daljir/validation";
-import type { DebtStatus, InvoiceStatus, NotificationChannel } from "@prisma/client";
+import type { NotificationChannel } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import type { Request, Response } from "express";
 import { writeAudit } from "../../lib/audit.js";
 import { clientIp } from "../../lib/business-setup.js";
 import { AppError, badRequest, conflict, forbidden, notFound } from "../../lib/errors.js";
-import { lockInvoice } from "../../lib/locks.js";
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { dispatchNotification, resolveDriver } from "../notifications/service.js";
-import { recalculateCustomerBalance } from "./credit.service.js";
 import { buildDebtListWhere } from "./debt-query.js";
 import { parsePagination, paginationMeta } from "./pagination.js";
 import { money, serializeDebt, serializeDebtPayment, serializeInvoice } from "./serialize.js";
@@ -208,101 +207,24 @@ export async function recordDebtPayment(req: Request, res: Response) {
   const debtId = req.params.id as string;
 
   const result = await prisma.$transaction(async (tx) => {
-    const debtRef = await tx.customerDebt.findFirst({
-      where: { id: debtId, businessId: tenant.businessId },
-      select: { invoiceId: true },
-    });
-    if (!debtRef) {
-      throw notFound("Debt not found");
-    }
-    // Same lock as POST /sales/:id/payment, so the two routes exclude each other.
-    await lockInvoice(tx, debtRef.invoiceId);
-    const debt = await tx.customerDebt.findUniqueOrThrow({
-      where: { id: debtId },
-      include: { invoice: true },
-    });
-    if (debt.status === "PAID" || debt.status === "CANCELLED") {
-      throw conflict("This debt is already settled and cannot accept further payments");
-    }
-
-    const paymentAmount = toDecimal(input.amount);
-    const outstanding = toDecimal(debt.outstandingAmount);
-    if (paymentAmount.greaterThan(outstanding)) {
-      throw conflict(
-        `Payment of ${paymentAmount.toFixed(2)} exceeds the outstanding balance of ${outstanding.toFixed(2)}`,
-      );
-    }
-
-    const newAmountPaid = toDecimal(debt.amountPaid).plus(paymentAmount);
-    const newOutstanding = toDecimal(debt.principalAmount).minus(newAmountPaid);
-    const newDebtStatus: DebtStatus = newOutstanding.lessThanOrEqualTo(0) ? "PAID" : "PARTIALLY_PAID";
-
-    const debtPayment = await tx.debtPayment.create({
-      data: {
+    let applied: Awaited<ReturnType<typeof applyDebtPayment>>;
+    try {
+      applied = await applyDebtPayment(tx, {
         businessId: tenant.businessId,
-        debtId: debt.id,
-        amount: paymentAmount,
+        debtId,
+        amount: toDecimal(input.amount),
         method: input.method,
         reference: input.reference,
         notes: input.notes,
-        collectedById: auth.userId,
-        paidAt: input.paidAt ?? new Date(),
-      },
-    });
-
-    const updatedDebt = await tx.customerDebt.update({
-      where: { id: debt.id },
-      data: {
-        amountPaid: newAmountPaid,
-        outstandingAmount: newOutstanding.lessThanOrEqualTo(0) ? new Prisma.Decimal(0) : newOutstanding,
-        status: newDebtStatus,
-      },
-    });
-
-    const invoiceNewAmountPaid = toDecimal(debt.invoice.amountPaid).plus(paymentAmount);
-    const invoiceNewAmountDue = toDecimal(debt.invoice.amountDue).minus(paymentAmount);
-    const invoiceFullyPaid = invoiceNewAmountDue.lessThanOrEqualTo(0);
-    const invoiceStatus: InvoiceStatus = invoiceFullyPaid ? "PAID" : "PARTIALLY_PAID";
-
-    const updatedInvoice = await tx.invoice.update({
-      where: { id: debt.invoiceId },
-      data: {
-        amountPaid: invoiceNewAmountPaid,
-        amountDue: invoiceFullyPaid ? new Prisma.Decimal(0) : invoiceNewAmountDue,
-        status: invoiceStatus,
-        paidAt: invoiceFullyPaid ? new Date() : debt.invoice.paidAt,
-      },
-    });
-
-    const payment = await tx.payment.create({
-      data: {
-        businessId: tenant.businessId,
-        invoiceId: debt.invoiceId,
-        customerId: debt.customerId,
-        method: input.method,
-        amount: paymentAmount,
-        status: "COMPLETED",
-        reference: input.reference,
-        receivedById: auth.userId,
-        paidAt: input.paidAt ?? new Date(),
-        notes: input.notes,
-      },
-    });
-
-    await tx.paymentAllocation.create({
-      data: {
-        businessId: tenant.businessId,
-        paymentId: payment.id,
-        invoiceId: debt.invoiceId,
-        debtId: debt.id,
-        amount: paymentAmount,
-      },
-    });
-
-    const balance = await recalculateCustomerBalance(tx, {
-      businessId: tenant.businessId,
-      customerId: debt.customerId,
-    });
+        paidAt: input.paidAt,
+        userId: auth.userId,
+      });
+    } catch (error) {
+      if (error instanceof DebtPaymentError) {
+        throw error.code === "NOT_FOUND" ? notFound(error.message) : conflict(error.message);
+      }
+      throw error;
+    }
 
     await writeAudit(
       {
@@ -310,18 +232,23 @@ export async function recordDebtPayment(req: Request, res: Response) {
         userId: auth.userId,
         action: "debt.payment_collected",
         entityType: "CustomerDebt",
-        entityId: debt.id,
+        entityId: applied.debt.id,
         metadata: {
-          amount: money(paymentAmount),
-          newOutstanding: money(updatedDebt.outstandingAmount),
-          newStatus: newDebtStatus,
+          amount: money(applied.payment.amount),
+          newOutstanding: money(applied.debt.outstandingAmount),
+          newStatus: applied.debt.status,
         },
         ipAddress: clientIp(req.ip),
       },
       tx,
     );
 
-    return { debtPayment, debt: updatedDebt, invoice: updatedInvoice, currentBalance: balance.currentBalance };
+    return {
+      debtPayment: applied.debtPayment,
+      debt: applied.debt,
+      invoice: applied.invoice,
+      currentBalance: applied.currentBalance,
+    };
   });
 
   return sendData(

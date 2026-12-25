@@ -26,6 +26,8 @@ export function terminalDto(
     status: terminal.status,
     branchName: terminal.branch?.name ?? null,
     warehouseName: terminal.warehouse?.name ?? null,
+    lastSyncAt: terminal.lastSyncAt?.toISOString() ?? null,
+    lastSyncQueued: terminal.lastSyncQueued,
   };
 }
 

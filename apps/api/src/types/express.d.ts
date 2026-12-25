@@ -22,6 +22,8 @@ declare global {
     interface Request {
       auth?: AuthContext;
       tenant?: TenantContext;
+      /** Set when the request came in with an external API key. */
+      apiKey?: { id: string; name: string; prefix: string; scopes: string[] };
     }
   }
 }

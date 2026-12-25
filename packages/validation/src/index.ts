@@ -1114,6 +1114,12 @@ export const posSyncSchema = z.object({
   transactions: z.array(offlinePosTransactionSchema).min(1).max(100),
 });
 
+/** A till saying it is alive and how many offline sales it still holds. */
+export const posHeartbeatSchema = z.object({
+  terminalId: z.string().uuid(),
+  queued: z.number().int().min(0).max(100_000),
+});
+
 export const createPosTerminalSchema = z.object({
   name: z.string().trim().min(1).max(80),
   code: z
@@ -1434,3 +1440,194 @@ export type UpdateEmployeeInput = z.infer<typeof updateEmployeeSchema>;
 export type EmployeeAssignmentsInput = z.infer<typeof employeeAssignmentsSchema>;
 export type ActivityQuery = z.infer<typeof activityQuerySchema>;
 export type ReportExportInput = z.infer<typeof reportExportSchema>;
+
+// ---------------------------------------------------------------------
+// Phase 8 — Integrations
+// ---------------------------------------------------------------------
+
+export const WEBHOOK_EVENTS = [
+  "sale.completed",
+  "sale.returned",
+  "payment.received",
+  "payment_request.succeeded",
+  "payment_request.failed",
+  "customer.created",
+] as const;
+
+/** Permissions an API key may carry. Always also limited to what its creator holds. */
+export const API_KEY_SCOPES = [
+  "inventory.read",
+  "customers.read",
+  "customers.create",
+  "sales.read",
+  "debts.read",
+  "debts.collect",
+  "reports.read",
+] as const;
+
+const httpsUrl = z
+  .string()
+  .trim()
+  .url()
+  .max(500)
+  .refine((value) => value.startsWith("https://"), "Use an https:// address");
+const secret = z.string().trim().min(1).max(500);
+const providerId = z.string().trim().min(1).max(120);
+
+/**
+ * A Somali mobile number in international form without "+": 61xxxxxxx,
+ * 061xxxxxxx, +252 61 xxx xxxx and 00252… all become 25261xxxxxxx.
+ */
+export function normalizePhone(raw: string) {
+  let digits = raw.replace(/\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.length === 10 && digits.startsWith("0")) digits = digits.slice(1);
+  if (digits.length === 9 && /^[67]/.test(digits)) digits = `252${digits}`;
+  return digits;
+}
+
+export const payerPhoneSchema = z
+  .string()
+  .trim()
+  .min(7)
+  .max(20)
+  .transform(normalizePhone)
+  .refine((value) => /^\d{9,15}$/.test(value), "Enter a mobile number");
+
+export const createIntegrationAccountSchema = z.discriminatedUnion("provider", [
+  z.object({
+    provider: z.literal("WAAFIPAY"),
+    name: z.string().trim().min(1).max(80).default("WaafiPay"),
+    config: z.object({ merchantUid: providerId, apiUserId: providerId, baseUrl: httpsUrl.optional() }).strict(),
+    secrets: z.object({ apiKey: secret }).strict(),
+  }),
+  z.object({
+    provider: z.literal("SANDBOX_PAYMENTS"),
+    name: z.string().trim().min(1).max(80).default("Test payments"),
+    config: z.object({}).strict().default({}),
+    secrets: z.object({}).strict().default({}),
+  }),
+  z.object({
+    provider: z.literal("WHATSAPP_CLOUD"),
+    name: z.string().trim().min(1).max(80).default("WhatsApp"),
+    config: z
+      .object({
+        phoneNumberId: providerId,
+        apiVersion: z
+          .string()
+          .regex(/^v\d+\.\d+$/)
+          .optional(),
+      })
+      .strict(),
+    secrets: z.object({ accessToken: secret, appSecret: secret, verifyToken: secret }).strict(),
+  }),
+  z.object({
+    provider: z.literal("SMS_HTTP"),
+    name: z.string().trim().min(1).max(80).default("SMS"),
+    config: z.object({ apiUrl: httpsUrl, senderId: z.string().trim().max(20).optional() }).strict(),
+    secrets: z.object({ apiKey: secret }).strict(),
+  }),
+]);
+
+export const updateIntegrationAccountSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80).optional(),
+    status: z.enum(["ACTIVE", "DISABLED"]).optional(),
+    /** Replaces the settings; checked against the provider's shape. */
+    config: z.record(z.string(), z.string().max(500)).optional(),
+    /** Replaces the secrets when given. */
+    secrets: z.record(z.string(), z.string().max(500)).optional(),
+  })
+  .strict();
+
+export const testIntegrationAccountSchema = z.object({ to: payerPhoneSchema.optional() }).strict();
+
+export const createPaymentRequestSchema = z
+  .object({
+    debtId: z.string().uuid(),
+    /** Defaults to the whole outstanding amount. */
+    amount: positiveMoney().optional(),
+    method: z.enum(["EVC_PLUS", "ZAAD", "SAHAL", "MOBILE_MONEY"]),
+    payerPhone: payerPhoneSchema,
+    accountId: z.string().uuid().optional(),
+  })
+  .strict();
+
+export const resolvePaymentRequestSchema = z.discriminatedUnion("outcome", [
+  z.object({ outcome: z.literal("SUCCEEDED"), providerTransactionId: z.string().trim().min(1).max(120) }).strict(),
+  z.object({ outcome: z.literal("FAILED"), reason: z.string().trim().min(3).max(300) }).strict(),
+]);
+
+export const paymentRequestQuerySchema = z.object({
+  status: z.enum(["PENDING", "PROCESSING", "SUCCEEDED", "FAILED", "UNKNOWN", "CANCELLED"]).optional(),
+  debtId: z.string().uuid().optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+export const createWebhookEndpointSchema = z
+  .object({
+    url: z.string().trim().url().max(500),
+    description: z.string().trim().max(200).optional(),
+    events: z.array(z.enum(WEBHOOK_EVENTS)).min(1).max(WEBHOOK_EVENTS.length),
+  })
+  .strict();
+
+export const updateWebhookEndpointSchema = z
+  .object({
+    url: z.string().trim().url().max(500).optional(),
+    description: z.string().trim().max(200).nullable().optional(),
+    events: z.array(z.enum(WEBHOOK_EVENTS)).min(1).max(WEBHOOK_EVENTS.length).optional(),
+    status: z.enum(["ACTIVE", "DISABLED"]).optional(),
+  })
+  .strict();
+
+export const webhookDeliveryQuerySchema = z.object({
+  endpointId: z.string().uuid().optional(),
+  status: z.enum(["PENDING", "SUCCEEDED", "FAILED", "DEAD"]).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+export const createApiKeySchema = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    scopes: z.array(z.enum(API_KEY_SCOPES)).min(1).max(API_KEY_SCOPES.length),
+    expiresInDays: z.number().int().min(1).max(730).optional(),
+  })
+  .strict();
+
+export type CreateIntegrationAccountInput = z.infer<typeof createIntegrationAccountSchema>;
+export type UpdateIntegrationAccountInput = z.infer<typeof updateIntegrationAccountSchema>;
+export type CreatePaymentRequestInput = z.infer<typeof createPaymentRequestSchema>;
+export type ResolvePaymentRequestInput = z.infer<typeof resolvePaymentRequestSchema>;
+export type CreateWebhookEndpointInput = z.infer<typeof createWebhookEndpointSchema>;
+export type UpdateWebhookEndpointInput = z.infer<typeof updateWebhookEndpointSchema>;
+export type CreateApiKeyInput = z.infer<typeof createApiKeySchema>;
+
+/** Query of a list on the external API. */
+export const externalListQuerySchema = z.object({
+  search: z.string().trim().max(100).optional(),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(200).default(50),
+});
+
+export const externalStockQuerySchema = externalListQuerySchema.extend({
+  warehouseId: z.string().uuid().optional(),
+  productId: z.string().uuid().optional(),
+});
+
+export const externalSalesQuerySchema = externalListQuerySchema.extend({
+  /** ISO date-times; sales from (inclusive) and before (exclusive). */
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
+  customerId: z.string().uuid().optional(),
+});
+
+export const externalDebtsQuerySchema = externalListQuerySchema.extend({
+  customerId: z.string().uuid().optional(),
+  open: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((value) => value === "true"),
+});

@@ -16,6 +16,7 @@ import { checkCreditEligibility } from "./credit.service.js";
 import { buildDebtListWhere } from "./debt-query.js";
 import { parsePagination, paginationMeta } from "./pagination.js";
 import { money, serializeCustomer, serializeDebt, serializeDebtPayment, serializeSale } from "./serialize.js";
+import { emitEvent } from "@daljir/database";
 
 const creditLimitSchema = updateCustomerSchema.pick({ creditLimit: true }).required();
 const addressUpdateSchema = createCustomerAddressSchema.partial();
@@ -100,18 +101,28 @@ export async function createCustomer(req: Request, res: Response) {
     }
   }
 
-  const customer = await prisma.customer.create({
-    data: {
-      businessId: tenant.businessId,
-      type: input.type,
-      fullName: input.fullName,
-      phone: input.phone,
-      email: input.email,
-      address: input.address,
-      creditLimit: input.creditLimit,
-      notes: input.notes,
-      groupId: input.groupId ?? null,
-    },
+  const customer = await prisma.$transaction(async (tx) => {
+    const created = await tx.customer.create({
+      data: {
+        businessId: tenant.businessId,
+        type: input.type,
+        fullName: input.fullName,
+        phone: input.phone,
+        email: input.email,
+        address: input.address,
+        creditLimit: input.creditLimit,
+        notes: input.notes,
+        groupId: input.groupId ?? null,
+      },
+    });
+    await emitEvent(tx, tenant.businessId, "customer.created", {
+      customerId: created.id,
+      fullName: created.fullName,
+      phone: created.phone,
+      email: created.email,
+      type: created.type,
+    });
+    return created;
   });
 
   await writeAudit({
