@@ -77,7 +77,7 @@ export function ProfitReportPage() {
 
   return (
     <div>
-      <h1 className="font-display text-4xl">{t("profitTitle")}</h1>
+      <h1 className="page-title">{t("profitTitle")}</h1>
       <p className="mt-2 max-w-2xl text-muted">{t("profitIntro")}</p>
 
       <div className="mt-6">

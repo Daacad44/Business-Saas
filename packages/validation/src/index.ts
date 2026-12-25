@@ -1696,3 +1696,22 @@ export const assistantMessageSchema = z
   .strict();
 
 export type ReorderPurchaseOrderInput = z.infer<typeof reorderPurchaseOrderSchema>;
+
+export const overviewQuerySchema = z.object({
+  days: z.coerce
+    .number()
+    .int()
+    .refine((value) => [7, 30, 90].includes(value), "Use 7, 30 or 90")
+    .default(30),
+});
+export type OverviewQuery = z.infer<typeof overviewQuerySchema>;
+
+export const overviewModuleSchema = z.enum([
+  "products",
+  "inventory",
+  "sales",
+  "purchases",
+  "customers",
+  "employees",
+  "finance",
+]);

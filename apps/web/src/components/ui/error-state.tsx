@@ -21,7 +21,7 @@ export function ErrorState({ title, description, onRetry, retryLabel, className 
     <div
       role="alert"
       className={cn(
-        "flex flex-col items-center justify-center gap-2 rounded-3xl border border-red-200 bg-red-50 px-6 py-12 text-center",
+        "flex flex-col items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-6 py-12 text-center",
         className,
       )}
     >

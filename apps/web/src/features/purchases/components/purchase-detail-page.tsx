@@ -73,7 +73,7 @@ export function PurchaseDetailPage({ purchaseId }: { purchaseId: string }) {
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl">{data.purchaseNumber}</h1>
+          <h1 className="page-title">{data.purchaseNumber}</h1>
           <p className="mt-1 text-sm text-muted">
             {supplier.data?.name ?? data.supplierId} · {warehouseName} · {formatDateTime(data.receivedAt)}
           </p>
@@ -103,7 +103,7 @@ export function PurchaseDetailPage({ purchaseId }: { purchaseId: string }) {
           {canPay ? (
             <Link
               href={`/payments/new?supplierId=${data.supplierId}&purchaseId=${data.id}`}
-              className="inline-flex h-9 items-center rounded-full bg-brand px-3 text-xs font-semibold text-paper hover:bg-brand-dark"
+              className="inline-flex h-9 items-center rounded-lg bg-brand px-3 text-xs font-semibold text-paper hover:bg-brand-dark"
             >
               {t("recordPayment")}
             </Link>
@@ -111,7 +111,7 @@ export function PurchaseDetailPage({ purchaseId }: { purchaseId: string }) {
           {canReturn ? (
             <Link
               href={`/purchases/${data.id}/return`}
-              className="inline-flex h-9 items-center rounded-full border border-line px-3 text-xs font-semibold text-ink hover:border-ink"
+              className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-xs font-semibold text-ink hover:border-ink"
             >
               {t("createReturn")}
             </Link>

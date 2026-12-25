@@ -29,6 +29,8 @@ export async function catalogFor(actor: PosActor, terminalId: string): Promise<P
       include: {
         variants: { where: { status: "ACTIVE" }, orderBy: { name: "asc" } },
         barcodes: { where: { productUnitId: null }, select: { code: true, variantId: true } },
+        category: { select: { id: true, name: true } },
+        images: { orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }], take: 1, select: { url: true } },
       },
       orderBy: { name: "asc" },
       take: MAX_CATALOG_ITEMS,
@@ -59,6 +61,9 @@ export async function catalogFor(actor: PosActor, terminalId: string): Promise<P
       trackStock: product.trackStock,
       isBundle: product.isBundle,
       trackingMethod: product.trackingMethod,
+      categoryId: product.category?.id ?? null,
+      categoryName: product.category?.name ?? null,
+      imageUrl: product.images[0]?.url ?? null,
     };
     if (product.hasVariants && product.variants.length > 0) {
       for (const variant of product.variants) {

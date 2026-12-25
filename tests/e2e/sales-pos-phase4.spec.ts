@@ -26,6 +26,7 @@ test("till: open drawer, split payment, receipt, close drawer; quotation to sale
   await page.fill("#fullName", "Owner");
   await page.fill("#email", `pos-owner-${run}@daljir.test`);
   await page.fill("#password", `Test-only-${run}`);
+  await page.fill("#confirmPassword", `Test-only-${run}`);
   await page.click("button[type=submit]");
   await page.waitForURL("**/onboarding");
   await page.fill("#name", "Hodan Market");
@@ -64,7 +65,7 @@ test("till: open drawer, split payment, receipt, close drawer; quotation to sale
   // A scanner types the code and presses Enter.
   await page.getByLabel("Scan barcode").fill(`RICE-${run}`);
   await page.getByLabel("Scan barcode").press("Enter");
-  await expect(page.locator("table")).toContainText("Rice 5kg");
+  await expect(page.getByRole("list", { name: "Cart", exact: true })).toContainText("Rice 5kg");
   await page.getByLabel("Scan barcode").fill(`RICE-${run}`);
   await page.getByLabel("Scan barcode").press("Enter");
   await expect(page.getByLabel("Qty")).toHaveValue("2.000");

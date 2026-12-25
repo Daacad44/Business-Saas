@@ -43,7 +43,7 @@ export default function SubscriptionPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-4xl">{t("title")}</h1>
+      <h1 className="page-title">{t("title")}</h1>
       {access === "ACTIVE" ? null : (
         <p role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           {t(`access.${access}`)}

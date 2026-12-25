@@ -15,6 +15,12 @@
   --ink: #0a1433; /* body text */
   --line: #dce3ef; /* borders */
   --muted: #56627d; /* secondary text */
+  --sidebar: #08173d; /* app sidebar */
+  --sidebar-deep: #050f2b;
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --violet: #7c3aed;
 }
 
 @theme inline {
@@ -28,6 +34,14 @@
   --color-paper: var(--paper);
   --color-line: var(--line);
   --color-muted: var(--muted);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-deep: var(--sidebar-deep);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-violet: var(--violet);
+  --shadow-card: 0 1px 2px rgb(10 20 51 / 0.04), 0 10px 30px -18px rgb(10 20 51 / 0.18);
+  --shadow-pop: 0 18px 50px -20px rgb(10 20 51 / 0.35);
   --font-sans: var(--font-figtree);
   --font-display: var(--font-montserrat);
 }
@@ -53,6 +67,33 @@ h2,
   font-family: var(--font-montserrat), var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
   letter-spacing: -0.01em;
   font-weight: 600;
+}
+
+/* Page titles: one size everywhere. */
+.page-title {
+  font-family: var(--font-montserrat), var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.875rem;
+  line-height: 2.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+/* The navy panels: the sidebar and the sign-in side. */
+.bg-sidebar-gradient {
+  background: linear-gradient(180deg, var(--sidebar) 0%, var(--sidebar-deep) 100%);
+}
+.bg-auth-panel {
+  background:
+    radial-gradient(120% 80% at 100% 100%, rgb(7 87 248 / 0.55) 0%, transparent 55%),
+    radial-gradient(90% 60% at 0% 0%, rgb(1 131 253 / 0.18) 0%, transparent 60%),
+    linear-gradient(160deg, #061a4a 0%, #000922 70%);
+}
+
+/* Thin scrollbars on the dark sidebar. */
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.15) transparent;
 }
 
 /* Till slips: when a receipt is on screen, print only the receipt, sized for an 80 mm printer. */

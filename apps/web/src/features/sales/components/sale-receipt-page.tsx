@@ -74,7 +74,7 @@ export function SaleReceiptPage({ saleId }: { saleId: string }) {
         </div>
       ) : null}
 
-      <article className="mx-auto max-w-xl rounded-3xl border border-line bg-paper p-8 print:border-0 print:p-0">
+      <article className="mx-auto max-w-xl rounded-2xl border border-line bg-paper p-8 print:border-0 print:p-0">
         <header className="text-center">
           <p className="font-display text-3xl">{data.business?.name ?? t("receipt")}</p>
           <p className="mt-1 text-sm text-muted">{t("receipt")}</p>

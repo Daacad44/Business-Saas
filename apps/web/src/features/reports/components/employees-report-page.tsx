@@ -50,7 +50,7 @@ export function EmployeesReportPage() {
 
   return (
     <div>
-      <h1 className="font-display text-4xl">{t("employeesTitle")}</h1>
+      <h1 className="page-title">{t("employeesTitle")}</h1>
       <p className="mt-2 max-w-2xl text-muted">{t("employeesIntro")}</p>
 
       <div className="mt-6">

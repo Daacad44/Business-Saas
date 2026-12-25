@@ -126,7 +126,7 @@ export function SupplierPaymentFormPage() {
         action={
           <Link
             href="/suppliers"
-            className="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-paper hover:bg-brand-dark"
+            className="inline-flex h-10 items-center rounded-xl bg-brand px-5 text-sm font-semibold text-paper hover:bg-brand-dark"
           >
             {t("manageSuppliers")}
           </Link>
@@ -142,7 +142,7 @@ export function SupplierPaymentFormPage() {
         {t("backToPayments")}
       </Link>
 
-      <h1 className="mt-4 font-display text-4xl">{t("recordPayment")}</h1>
+      <h1 className="mt-4 page-title">{t("recordPayment")}</h1>
 
       <form className="mt-6" onSubmit={form.handleSubmit(onSubmit)}>
         <Card className="grid gap-4 sm:grid-cols-2">
@@ -194,7 +194,7 @@ export function SupplierPaymentFormPage() {
         <div className="mt-6 flex justify-end gap-3">
           <Link
             href="/payments"
-            className="inline-flex h-11 items-center rounded-full border border-line px-5 text-sm font-semibold text-ink hover:border-ink"
+            className="inline-flex h-10 items-center rounded-xl border border-line px-5 text-sm font-semibold text-ink hover:border-ink"
           >
             {tc("cancel")}
           </Link>

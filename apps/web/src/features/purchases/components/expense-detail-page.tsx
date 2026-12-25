@@ -75,7 +75,7 @@ export function ExpenseDetailPage({ expenseId }: { expenseId: string }) {
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl">{data.description}</h1>
+          <h1 className="page-title">{data.description}</h1>
           <p className="mt-1 text-sm text-muted">
             {categoryName} · {formatDate(data.expenseDate)}
           </p>
@@ -98,7 +98,7 @@ export function ExpenseDetailPage({ expenseId }: { expenseId: string }) {
         <div className="mt-4 flex flex-wrap gap-2">
           <Link
             href={`/expenses/${data.id}/edit`}
-            className="inline-flex h-9 items-center rounded-full border border-line px-3 text-xs font-semibold text-ink hover:border-ink"
+            className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-xs font-semibold text-ink hover:border-ink"
           >
             {tc("edit")}
           </Link>

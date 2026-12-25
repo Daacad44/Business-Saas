@@ -1139,7 +1139,8 @@
       "remainder": "Deyn",
       "nonCashOver": "Kaarka, lacagta mobile-ka iyo transfer-ka kama badnaan karaan wadarta. Lacagta cad oo keliya ayaa baaqi leh.",
       "invalid": "Hubi qadarrada lacag bixinta.",
-      "customerRequired": "Dooro macmiil si qaybta aan la bixin deyn loogu qoro."
+      "customerRequired": "Dooro macmiil si qaybta aan la bixin deyn loogu qoro.",
+      "quick": "Hababka lacag-bixinta degdegga ah"
     },
     "receipt": {
       "pendingNumber": "Weli lambar ma helin",
@@ -1281,6 +1282,31 @@
       "waitingSales": "{count, plural, one {# iib ayaa sugaya} other {# iib ayaa sugaya}}",
       "nothingWaiting": "Waxba ma sugayaan",
       "neverSynced": "Weli maya"
+    },
+    "description": "Ka iibso macaamiisha si degdeg ah, fudud oo ammaan ah.",
+    "grid": {
+      "categories": "Qaybaha",
+      "all": "Dhammaan",
+      "pages": "Bogagga alaabta",
+      "empty": "Weli alaab la iibiyo ma jirto",
+      "emptyDescription": "Ku dar alaab, ama kor ka raadi.",
+      "add": "Ku dar {name}, {price}",
+      "stock": "Kayd: {quantity}"
+    },
+    "cart": {
+      "title": "Iibka hadda (Cart)",
+      "clear": "Nadiifi",
+      "less": "Hal ka dhim {name}",
+      "more": "Hal ku dar {name}",
+      "subtotal": "Wadarta ({count} alaab)"
+    },
+    "bar": {
+      "label": "Furayaasha degdegga ah",
+      "scan": "Scan Barcode",
+      "customer": "Macaamiil",
+      "discount": "Dhimis",
+      "history": "Iibkii hore",
+      "pay": "Bixi"
     }
   },
   "sales": {
@@ -2491,5 +2517,147 @@
       "findings": "Ma jiraan wax aan caadi ahayn?",
       "draftOrder": "Samee dalab iibsi oo ah waxa aan u baahanahay in aan dalbado"
     }
+  },
+  "shell": {
+    "menu": "Menu",
+    "openMenu": "Fur menu-ga",
+    "plan": "Qorshaha {name}",
+    "activeUntil": "Wuu shaqaynayaa ilaa {date}",
+    "planActive": "Wuu shaqaynayaa",
+    "searchPlaceholder": "Raadi bogag, alaab, macaamiil…",
+    "searchLabel": "Raadi",
+    "searching": "Waa la raadinayaa…",
+    "noMatches": "Wax la mid ah lama helin",
+    "kind": {
+      "page": "Bog",
+      "product": "Alaab",
+      "customer": "Macmiil"
+    },
+    "language": "Luqadda",
+    "languages": {
+      "so": "Soomaali",
+      "en": "English"
+    },
+    "alerts": "U baahan fiiro",
+    "alertsCount": "{count, plural, one {# shay ayaa u baahan fiiro} other {# shay ayaa u baahan fiiro}}",
+    "noAlerts": "Wax walba waa hagaagsan yihiin.",
+    "alert": {
+      "lowStock": "{count, plural, one {# alaab ayaa} other {# alaab ayaa}} kaydkoodu yaraaday",
+      "overdueDebts": "{count, plural, one {# deyn macmiil ayaa} other {# deymo macaamiil ayaa}} dhacay",
+      "openFindings": "{count, plural, one {# dhaqdhaqaaq aan caadi ahayn} other {# dhaqdhaqaaq aan caadi ahayn}} oo sugaya dib-u-eegis",
+      "uncertainPayments": "{count, plural, one {# lacag-bixin mobile ah ayaa} other {# lacag-bixin mobile ah ayaa}} u baahan hubin"
+    },
+    "help": "Caawimaad iyo taageero"
+  },
+  "overview": {
+    "kpi": {
+      "sales": "Iibka guud",
+      "products": "Alaabta",
+      "inventoryValue": "Qiimaha kaydka",
+      "receivables": "Deymaha macaamiisha",
+      "netProfit": "Faa'iidada saafiga",
+      "grossProfit": "Faa'iidada guud",
+      "lowStock": "Alaab yar",
+      "outOfStock": "Alaab dhammaatay",
+      "stockQuantity": "Wadarta kaydka",
+      "expiringSoon": "Dhacaya 30 maalmood gudahood",
+      "orders": "Dalabyada",
+      "invoices": "Faturasaha",
+      "returns": "Celinta",
+      "buyers": "Macaamiisha wax iibsaday",
+      "purchases": "Wadarta iibsiga",
+      "purchaseOrders": "Dalabyada iibsiga (PO)",
+      "goodsReceipts": "Alaab soo-gal (GRN)",
+      "supplierPayments": "Lacag-bixin alaab-qeybiyeyaal",
+      "customers": "Wadarta macaamiisha",
+      "activeCustomers": "Macaamiil firfircoon",
+      "customerSales": "Iibka macaamiisha",
+      "employees": "Wadarta shaqaalaha",
+      "activeEmployees": "Shaqaale firfircoon",
+      "onLeave": "Fasax ku jira",
+      "roles": "Doorarka",
+      "branches": "Laamaha",
+      "income": "Wadarta dakhliga",
+      "expenses": "Wadarta kharashaadka",
+      "payables": "Lacagaha la bixinayo",
+      "cash": "Lacagta gacanta iyo bangiga"
+    },
+    "new": "Cusub",
+    "dashboardTitle": "Dashboard",
+    "welcome": "Soo dhawoow, {name}! Halkan waxaad ka arki kartaa guud ahaan xaaladda ganacsigaaga.",
+    "welcomeNoName": "Halkan waxaad ka arki kartaa guud ahaan xaaladda ganacsigaaga.",
+    "period": "Muddada",
+    "lastDays": "{days} maalmood",
+    "salesChart": "Iibka {days}-kii maalmood ee u dambeeyay",
+    "series": {
+      "sales": "Iibka",
+      "profit": "Faa'iidada"
+    },
+    "byCategory": "Iibka noocyada alaabta",
+    "totalSales": "Wadarta iibka",
+    "otherCategories": "Kale",
+    "noCategory": "Qayb la'aan",
+    "noSalesYet": "Muddadan weli iib ma jiro.",
+    "lowStock": "Alaab yar (Low stock)",
+    "viewAll": "Dhammaan",
+    "units": "{quantity} ayaa haray",
+    "stockHealthy": "Kaydku waa caafimaad qabaa.",
+    "topSelling": "Ugu iibka badan",
+    "sold": "{quantity} la iibiyay",
+    "recent": "Hawlaha ugu dambeeyay",
+    "recentType": {
+      "sale": "Iib {title}",
+      "purchase": "Alaab la soo galiyay {title}",
+      "customer": "Macmiil cusub: {title}"
+    },
+    "nothingYet": "Weli waxba ma jiraan.",
+    "posBanner": {
+      "title": "Daljir One POS",
+      "text": "Iib degdeg ah, kayd sax ah, iyo warbixinno toos ah.",
+      "open": "Ka bilaaw POS"
+    },
+    "ago": {
+      "now": "hadda",
+      "minutes": "{count} daqiiqo ka hor",
+      "hours": "{count} saac ka hor",
+      "days": "{count} maalmood ka hor"
+    },
+    "intro": {
+      "products": "Maamul dhammaan alaabtaada, kaydka, qiimaha, baarkoodka iyo faahfaahinta kale.",
+      "purchases": "Maamul dalabyada iibsiga, alaabta laga soo gelinayo alaab-qeybiyeyaasha, celinta iyo lacag-bixinta.",
+      "sales": "Maamul dhammaan iibka, dalabyada, faturasaha, celinta iyo lacag-bixinnada macaamiisha.",
+      "customers": "Maamul macaamiishaada, iibkooda, deymahooda iyo sida loola xiriiro."
+    }
+  },
+  "authLayout": {
+    "headline": "One Platform. Every Business.",
+    "intro": "Maamul ganacsigaaga, kaydka, iibka, maaliyadda iyo shaqaalaha hal meel.",
+    "features": {
+      "inventory": "Maareynta alaabta iyo kaydka",
+      "pos": "POS iyo iibka",
+      "finance": "Maaliyadda iyo xisaabaadka",
+      "branches": "Laamo badan iyo ganacsiyo badan"
+    },
+    "joinTitle": "Ku biir Daljir One",
+    "joinIntro": "Samee akoon cusub oo ku bilow maareynta ganacsigaaga si casri ah.",
+    "showPassword": "Muuji furaha",
+    "hidePassword": "Qari furaha",
+    "confirmPassword": "Xaqiiji furaha sirta ah",
+    "passwordsDiffer": "Labada furaha sirta ah isku mid ma aha.",
+    "phoneHint": "Taleefan (tusaale: +25261…)",
+    "resetDoneTitle": "Furaha sirta ah waa la beddelay!"
+  },
+  "productsPanel": {
+    "title": "Faahfaahinta alaabta",
+    "stock": "Kayd",
+    "costPrice": "Qiimaha iibsiga",
+    "tax": "Canshuur",
+    "units": "{quantity} xirmo",
+    "lowWarning": "Kaydku wuxuu gaaray ama ka hooseeyaa heerka dib-u-dalbashada.",
+    "open": "Fur alaabta"
+  },
+  "customerPanel": {
+    "title": "Faahfaahinta macmiilka",
+    "open": "Fur macmiilka"
   }
 }

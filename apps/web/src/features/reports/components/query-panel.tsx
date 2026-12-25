@@ -8,14 +8,14 @@ export function ReportSectionSkeleton({ cards = 4 }: { cards?: number }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {Array.from({ length: cards }).map((_, index) => (
-        <Skeleton key={index} className="h-28 w-full rounded-3xl" />
+        <Skeleton key={index} className="h-28 w-full rounded-2xl" />
       ))}
     </div>
   );
 }
 
 export function ChartSkeleton() {
-  return <Skeleton className="h-64 w-full rounded-3xl" />;
+  return <Skeleton className="h-64 w-full rounded-2xl" />;
 }
 
 export function QueryPanel({

@@ -170,7 +170,7 @@ export function ExpenseCategoriesPage() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-4xl">{t("title")}</h1>
+        <h1 className="page-title">{t("title")}</h1>
         {canCreate ? (
           <Button
             onClick={() => {

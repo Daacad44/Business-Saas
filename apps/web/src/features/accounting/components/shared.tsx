@@ -48,7 +48,7 @@ export function PageHeader({
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="font-display text-4xl">{title}</h1>
+        <h1 className="page-title">{title}</h1>
         {description ? <p className="mt-1 max-w-2xl text-sm text-muted">{description}</p> : null}
       </div>
       {children ? <div className="flex flex-wrap items-end gap-3">{children}</div> : null}

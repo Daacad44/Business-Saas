@@ -10,6 +10,7 @@ export function BrandLogo({
   tone = "onLight",
   size = "md",
   tagline,
+  tile = false,
   className,
 }: {
   /** onLight for light backgrounds, onDark for navy ones. */
@@ -17,20 +18,26 @@ export function BrandLogo({
   size?: "sm" | "md" | "lg";
   /** Optional line under the wordmark, e.g. the slogan. */
   tagline?: string;
+  /** Show the mark on its navy tile (app icons); by default the mark stands on its own, as in the logo. */
+  tile?: boolean;
   className?: string;
 }) {
   const mark = { sm: 32, md: 40, lg: 56 }[size];
-  const word = { sm: "text-lg", md: "text-xl", lg: "text-3xl" }[size];
+  const word = { sm: "text-lg", md: "text-2xl", lg: "text-4xl" }[size];
   return (
-    <span className={cn("inline-flex items-center gap-3", className)}>
+    <span className={cn("inline-flex items-center gap-2.5", className)}>
       <Image
-        src="/brand/daljir-one-mark.png"
+        src={tile ? "/brand/daljir-one-mark.png" : "/brand/daljir-one-mark-transparent.png"}
         alt=""
         aria-hidden="true"
         width={mark}
         height={mark}
         priority
-        className={cn("shrink-0 rounded-[22%] shadow-sm", tone === "onDark" && "ring-1 ring-paper/15")}
+        className={cn(
+          "shrink-0",
+          tile && "rounded-[22%] shadow-sm",
+          tile && tone === "onDark" && "ring-1 ring-paper/15",
+        )}
       />
       <span className="flex flex-col leading-none">
         <span className={cn("font-display font-bold tracking-tight", word)}>

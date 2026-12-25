@@ -1,17 +1,18 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, Lock, Mail } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
-import { LanguageSwitcher } from "@/components/language-switcher";
+import { AuthLayout } from "@/components/auth/auth-layout";
+import { IconField } from "@/components/auth/icon-field";
 import { Button } from "@/components/ui/button";
-import { Card, FieldError, Input, Label } from "@/components/ui/form";
+import { FieldError } from "@/components/ui/form";
 import { ApiError } from "@/lib/api";
-import { homePath } from "@/lib/navigation";
 import { acceptInvitation, login } from "@/lib/auth";
-import { BrandLogo } from "@/components/brand-logo";
+import { homePath } from "@/lib/navigation";
 
 function LoginForm() {
   const t = useTranslations("auth");
@@ -42,49 +43,50 @@ function LoginForm() {
   }
 
   return (
-    <Card>
-      <h1 className="font-display text-3xl">{t("loginTitle")}</h1>
+    <>
+      <h1 className="font-display text-[26px] font-bold tracking-tight">{t("loginTitle")}</h1>
       <p className="mt-2 text-sm text-muted">{t("loginBody")}</p>
-      {invitationToken ? <p className="mt-3 text-sm text-brand">{t("inviteNote")}</p> : null}
+      {invitationToken ? (
+        <p className="mt-3 rounded-xl bg-blue-50 px-3 py-2 text-sm text-brand">{t("inviteNote")}</p>
+      ) : null}
       <form action={onSubmit} className="mt-6 space-y-4">
-        <div>
-          <Label htmlFor="email">{t("email")}</Label>
-          <Input id="email" name="email" type="email" required />
+        <IconField id="email" label={t("email")} icon={Mail} type="email" autoComplete="email" required />
+        <IconField
+          id="password"
+          label={t("password")}
+          icon={Lock}
+          type="password"
+          autoComplete="current-password"
+          minLength={10}
+          required
+        />
+        <div className="flex justify-end">
+          <Link href="/forgot-password" className="text-sm font-semibold text-brand hover:underline">
+            {t("forgot")}
+          </Link>
         </div>
-        <div>
-          <Label htmlFor="password">{t("password")}</Label>
-          <Input id="password" name="password" type="password" minLength={10} required />
-        </div>
-        <Link href="/forgot-password" className="inline-block text-sm font-semibold text-brand">
-          {t("forgot")}
-        </Link>
         <FieldError message={error} />
-        <Button type="submit" className="w-full" disabled={pending}>
+        <Button type="submit" size="lg" className="w-full" disabled={pending}>
           {t("submitLogin")}
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Button>
       </form>
-      <p className="mt-4 text-sm text-muted">
+      <p className="mt-6 text-center text-sm text-muted">
         {t("noAccount")}{" "}
-        <Link href="/register" className="font-semibold text-brand">
+        <Link href="/register" className="font-semibold text-brand hover:underline">
           {nav("register")}
         </Link>
       </p>
-    </Card>
+    </>
   );
 }
 
 export default function LoginPage() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
-      <div className="mb-6 flex items-center justify-between">
-        <Link href="/" aria-label="Daljir One">
-          <BrandLogo />
-        </Link>
-        <LanguageSwitcher />
-      </div>
+    <AuthLayout>
       <Suspense>
         <LoginForm />
       </Suspense>
-    </main>
+    </AuthLayout>
   );
 }

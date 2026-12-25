@@ -110,7 +110,7 @@ export function DebtsPage() {
 
   return (
     <div>
-      <h1 className="font-display text-4xl">{t("title")}</h1>
+      <h1 className="page-title">{t("title")}</h1>
 
       <div className="mt-6">
         <Tabs
@@ -230,7 +230,7 @@ export function DebtsPage() {
         {aging.isLoading ? (
           <div className="grid gap-4 sm:grid-cols-5">
             {Array.from({ length: 5 }).map((_, index) => (
-              <Skeleton key={index} className="h-24 w-full rounded-3xl" />
+              <Skeleton key={index} className="h-24 w-full rounded-2xl" />
             ))}
           </div>
         ) : aging.isError ? (

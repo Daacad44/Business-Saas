@@ -65,7 +65,7 @@ export function PurchaseReturnDetailPage({ returnId }: { returnId: string }) {
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl">{data.returnNumber}</h1>
+          <h1 className="page-title">{data.returnNumber}</h1>
           <p className="mt-1 text-sm text-muted">
             {supplier.data?.name ?? data.supplierId} · {formatDateTime(data.returnedAt)}
           </p>

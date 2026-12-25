@@ -60,7 +60,7 @@ function ProfileForm({ employee, canManage }: { employee: EmployeeSummary; canMa
   }
 
   return (
-    <form className="space-y-4 rounded-3xl border border-line bg-paper p-5" onSubmit={submit}>
+    <form className="space-y-4 rounded-2xl border border-line bg-paper p-5" onSubmit={submit}>
       <h2 className="font-display text-2xl">{t("profile")}</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
@@ -145,7 +145,7 @@ function StatusPanel({ employee, canManage }: { employee: EmployeeSummary; canMa
 
   const losesAccess = target === "SUSPENDED" || target === "TERMINATED";
   return (
-    <section className="space-y-3 rounded-3xl border border-line bg-paper p-5">
+    <section className="space-y-3 rounded-2xl border border-line bg-paper p-5">
       <h2 className="font-display text-2xl">{t("employment")}</h2>
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <StatusBadge status={employee.employmentStatus} />
@@ -189,7 +189,7 @@ function AssignmentsPanel({ employee, canManage }: { employee: EmployeeSummary; 
 
   if (employee.unrestricted) {
     return (
-      <section className="space-y-2 rounded-3xl border border-line bg-paper p-5">
+      <section className="space-y-2 rounded-2xl border border-line bg-paper p-5">
         <h2 className="font-display text-2xl">{t("worksAt")}</h2>
         <p className="text-sm text-muted">{t("unrestrictedNote")}</p>
       </section>
@@ -209,7 +209,7 @@ function AssignmentsPanel({ employee, canManage }: { employee: EmployeeSummary; 
   }
 
   return (
-    <section className="space-y-4 rounded-3xl border border-line bg-paper p-5">
+    <section className="space-y-4 rounded-2xl border border-line bg-paper p-5">
       <div>
         <h2 className="font-display text-2xl">{t("worksAt")}</h2>
         <p className="mt-1 text-sm text-muted">{t("assignmentsHelp")}</p>
@@ -284,7 +284,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
         <Link href="/employees" className="text-sm text-muted hover:text-ink">
           ← {t("title")}
         </Link>
-        <h1 className="mt-1 font-display text-4xl">{data.fullName}</h1>
+        <h1 className="mt-1 page-title">{data.fullName}</h1>
         <p className="mt-1 text-sm text-muted">
           {data.employeeCode} · {data.email} · {data.role.name}
         </p>

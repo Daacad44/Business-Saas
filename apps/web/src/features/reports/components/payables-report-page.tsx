@@ -34,7 +34,7 @@ export function PayablesReportPage() {
 
   return (
     <div>
-      <h1 className="font-display text-4xl">{t("payablesTitle")}</h1>
+      <h1 className="page-title">{t("payablesTitle")}</h1>
       <p className="mt-2 max-w-2xl text-muted">{t("payablesIntro")}</p>
 
       <div className="mt-6">

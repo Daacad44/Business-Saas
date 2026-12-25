@@ -165,7 +165,7 @@ export function PayablesPage() {
 
   return (
     <div>
-      <h1 className="font-display text-4xl">{t("title")}</h1>
+      <h1 className="page-title">{t("title")}</h1>
       <p className="mt-2 text-sm text-muted">{t("intro")}</p>
 
       <div className="mt-6">

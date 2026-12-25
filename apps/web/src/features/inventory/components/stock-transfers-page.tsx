@@ -88,11 +88,11 @@ export function StockTransfersPage() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-4xl">{t("title")}</h1>
+        <h1 className="page-title">{t("title")}</h1>
         {canTransfer ? (
           <Link
             href="/inventory/stock-transfers/new"
-            className="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-paper hover:bg-brand-dark"
+            className="inline-flex h-10 items-center rounded-xl bg-brand px-5 text-sm font-semibold text-paper hover:bg-brand-dark"
           >
             {t("newTransfer")}
           </Link>

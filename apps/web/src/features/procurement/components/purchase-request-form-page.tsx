@@ -77,14 +77,14 @@ export function PurchaseRequestFormPage() {
 
   return (
     <form onSubmit={submit}>
-      <h1 className="font-display text-4xl">{t("newTitle")}</h1>
+      <h1 className="page-title">{t("newTitle")}</h1>
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
           <ProductPicker label={t("addProduct")} clearOnSelect onSelect={add} />
           {lines.length === 0 ? (
             <EmptyState title={t("noLines")} description={t("noLinesDescription")} />
           ) : (
-            <div className="overflow-x-auto rounded-3xl border border-line bg-paper">
+            <div className="overflow-x-auto rounded-2xl border border-line bg-paper">
               <table className="w-full border-collapse text-sm">
                 <caption className="sr-only">{t("lines")}</caption>
                 <thead>

@@ -62,7 +62,34 @@ export async function listProducts(req: Request, res: Response) {
     }),
   ]);
 
-  const rows = products.map(serializeProduct);
+  // The list also shows each product's photo and what is on hand in the warehouses the member may see.
+  const ids = products.map((product) => product.id);
+  const warehouseIds = tenant.scope?.warehouseIds;
+  const [images, stock] = await Promise.all([
+    prisma.productImage.findMany({
+      where: { businessId: tenant.businessId, productId: { in: ids } },
+      orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }],
+      select: { productId: true, url: true },
+    }),
+    prisma.stockLevel.groupBy({
+      by: ["productId"],
+      where: {
+        businessId: tenant.businessId,
+        productId: { in: ids },
+        ...(warehouseIds ? { warehouseId: { in: warehouseIds } } : {}),
+      },
+      _sum: { quantity: true },
+    }),
+  ]);
+  const imageOf = new Map<string, string>();
+  for (const image of images) if (!imageOf.has(image.productId)) imageOf.set(image.productId, image.url);
+  const stockOf = new Map(stock.map((row) => [row.productId, row._sum.quantity]));
+
+  const rows = products.map((product) => ({
+    ...serializeProduct(product),
+    imageUrl: imageOf.get(product.id) ?? null,
+    stockOnHand: product.trackStock ? (stockOf.get(product.id)?.toFixed(3) ?? "0.000") : null,
+  }));
   return sendData(res, canSeeCosts(req) ? rows : rows.map(withoutCost), 200, {
     page,
     pageSize,

@@ -96,7 +96,7 @@ export function OfflineSalesPage() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl">{t("title")}</h1>
+          <h1 className="page-title">{t("title")}</h1>
           <p className="mt-1 text-sm text-muted">{t("description")}</p>
         </div>
         <select

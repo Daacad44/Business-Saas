@@ -1,0 +1,37 @@
+import {
+  BarChart3,
+  Boxes,
+  Briefcase,
+  Calculator,
+  LayoutDashboard,
+  type LucideIcon,
+  MapPin,
+  Monitor,
+  Package,
+  Settings,
+  ShoppingCart,
+  Sparkles,
+  TrendingUp,
+  Truck,
+  Users,
+  Wallet,
+} from "lucide-react";
+
+/** One icon per menu group. */
+export const NAV_ICONS: Record<string, LucideIcon> = {
+  dashboard: LayoutDashboard,
+  pos: Monitor,
+  sales: TrendingUp,
+  products: Package,
+  inventory: Boxes,
+  purchases: ShoppingCart,
+  suppliers: Truck,
+  customers: Users,
+  locations: MapPin,
+  finance: Wallet,
+  accounting: Calculator,
+  employees: Briefcase,
+  intelligence: Sparkles,
+  reports: BarChart3,
+  settings: Settings,
+};

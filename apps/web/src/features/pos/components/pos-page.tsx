@@ -10,7 +10,7 @@ import type {
   ReceiptSnapshot,
 } from "@daljir/types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CloudOff, ShoppingCart, Trash2 } from "lucide-react";
+import { Banknote, CloudOff, Minus, Percent, Plus, ScanLine, ShoppingCart, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import * as React from "react";
@@ -18,8 +18,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { Card } from "@/components/ui/form";
-import { DateField, TextareaField, TextField } from "@/components/ui/form-field";
+import { DateField, TextareaField } from "@/components/ui/form-field";
 import { Modal } from "@/components/ui/modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
@@ -34,6 +33,7 @@ import { getSession } from "@/lib/auth";
 import { formatDateTime, formatMoney, formatQuantity } from "@/lib/format";
 import { isNonNegativeDecimal, isPositiveDecimal, userFacingError } from "@/lib/form-resolver";
 import { useHasPermission } from "@/lib/permissions";
+import { cn } from "@/lib/utils";
 import * as posApi from "../api";
 import { posKeys, useCurrentSession } from "../hooks";
 import { cartLineKey, incrementQuantity, type CartLine } from "../lib/cart";
@@ -45,6 +45,7 @@ import { useOfflineSync } from "../use-offline-sync";
 import { CustomerPicker } from "./customer-picker";
 import { CloseDrawerModal, DrawerBar, OpenDrawerPanel } from "./drawer";
 import { ReceiptView } from "./receipt-view";
+import { CartThumb, ProductTile, ShortcutBar } from "./pos-grid";
 import { newTender, TenderPanel } from "./tender-panel";
 import { VariantPickerModal } from "./variant-picker-modal";
 
@@ -111,10 +112,9 @@ export function PosPage() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand">{t("eyebrow")}</p>
-          <h1 className="mt-1 font-display text-4xl">{t("title")}</h1>
+          <h1 className="page-title">{t("title")}</h1>
+          <p className="mt-1 text-sm text-muted">{t("description")}</p>
         </div>
-        <p className="text-xs text-muted">{t("shortcuts")}</p>
       </div>
       {drawer && owner ? (
         <Register key={drawer.id} session={drawer} owner={owner} sync={sync} />
@@ -509,20 +509,67 @@ function Register({
     }
   }
 
+  const scanRef = React.useRef<HTMLInputElement | null>(null);
+  const discountRef = React.useRef<HTMLInputElement | null>(null);
+  const customerRef = React.useRef<HTMLDivElement | null>(null);
+  const [category, setCategory] = React.useState<string>("");
+  const [gridPage, setGridPage] = React.useState(1);
+  const [discountOpen, setDiscountOpen] = React.useState<Set<string>>(new Set());
+
+  function focusCustomer() {
+    customerRef.current?.querySelector<HTMLInputElement>("input")?.focus();
+  }
+
   function onPageKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
     if (event.key === "F2") {
+      event.preventDefault();
+      scanRef.current?.focus();
+      return;
+    }
+    if (event.key === "F3") {
+      event.preventDefault();
+      focusCustomer();
+      return;
+    }
+    if (event.key === "F4") {
+      event.preventDefault();
+      discountRef.current?.focus();
+      discountRef.current?.select();
+      return;
+    }
+    if (event.key === "F7") {
+      event.preventDefault();
+      router.push("/sales");
+      return;
+    }
+    if (event.key === "F9") {
       event.preventDefault();
       lastQtyRef.current?.focus();
       lastQtyRef.current?.select();
       return;
     }
-    if (event.key === "F4" || (event.key === "Enter" && event.ctrlKey)) {
+    if (event.key === "F12" || (event.key === "Enter" && event.ctrlKey)) {
       event.preventDefault();
       if (!confirmOpen) requestCheckout();
     }
   }
 
   const lastIndex = lines.length - 1;
+  const items = catalog?.items ?? [];
+  const categories = Array.from(
+    new Map(
+      items
+        .filter((item) => item.categoryId && item.categoryName)
+        .map((item) => [item.categoryId!, item.categoryName!]),
+    ),
+  ).sort((a, b) => a[1].localeCompare(b[1]));
+  const visibleItems = category ? items.filter((item) => item.categoryId === category) : items;
+  const pageSize = 15;
+  const pageCount = Math.max(1, Math.ceil(visibleItems.length / pageSize));
+  const currentPage = Math.min(gridPage, pageCount);
+  const pageItems = visibleItems.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const imageOf = new Map(items.map((item) => [cartLineKey(item.productId, item.variantId), item.imageUrl ?? null]));
+  const itemCount = lines.reduce((sum, line) => sum + Number(line.quantity || 0), 0);
 
   return (
     <div onKeyDown={onPageKeyDown}>
@@ -539,173 +586,295 @@ function Register({
         </div>
       ) : null}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="space-y-4">
-          {sync.online ? (
-            <ProductPicker
-              label={t("searchLabel")}
-              placeholder={t("searchPlaceholder")}
-              autoFocus
-              clearOnSelect
-              onSelect={onPickerSelect}
-              disabled={!canCreate || submitting}
-            />
-          ) : (
-            <p className="rounded-2xl border border-dashed border-line p-3 text-sm text-muted">
-              {catalog ? t("offline.scanOnly") : t("offline.noCatalog")}
-              {catalog ? (
-                <span className="mt-1 block text-xs">
-                  {t("offline.catalogAge", { time: formatDateTime(catalog.generatedAt) })}
-                </span>
-              ) : null}
-            </p>
-          )}
-          <form onSubmit={scan} className="flex gap-2">
-            <input
-              aria-label={t("scanLabel")}
-              placeholder={t("scanPlaceholder")}
-              value={scanCode}
-              disabled={!canCreate || submitting || scanning}
-              onChange={(event) => setScanCode(event.target.value)}
-              className="h-11 flex-1 rounded-xl border border-line bg-paper px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
-            />
-            <Button type="submit" variant="secondary" disabled={!scanCode.trim() || scanning || submitting}>
-              {t("scan")}
-            </Button>
-          </form>
+      <div className="mt-4 grid gap-5 xl:grid-cols-[minmax(0,1fr)_440px]">
+        <div className="min-w-0 space-y-4">
+          <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,300px)]">
+            {sync.online ? (
+              <ProductPicker
+                label={t("searchLabel")}
+                placeholder={t("searchPlaceholder")}
+                autoFocus
+                openOnFocus={false}
+                clearOnSelect
+                onSelect={onPickerSelect}
+                disabled={!canCreate || submitting}
+              />
+            ) : (
+              <p className="rounded-2xl border border-dashed border-line p-3 text-sm text-muted">
+                {catalog ? t("offline.scanOnly") : t("offline.noCatalog")}
+                {catalog ? (
+                  <span className="mt-1 block text-xs">
+                    {t("offline.catalogAge", { time: formatDateTime(catalog.generatedAt) })}
+                  </span>
+                ) : null}
+              </p>
+            )}
+            <form onSubmit={scan} className="flex items-end gap-2">
+              <div className="relative flex-1">
+                <ScanLine
+                  className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted"
+                  aria-hidden="true"
+                />
+                <input
+                  ref={scanRef}
+                  aria-label={t("scanLabel")}
+                  placeholder={t("scanPlaceholder")}
+                  value={scanCode}
+                  disabled={!canCreate || submitting || scanning}
+                  onChange={(event) => setScanCode(event.target.value)}
+                  className="h-11 w-full rounded-xl border border-line bg-paper pl-10 pr-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                />
+              </div>
+              <Button
+                type="submit"
+                variant="secondary"
+                className="h-11"
+                disabled={!scanCode.trim() || scanning || submitting}
+              >
+                {t("scan")}
+              </Button>
+            </form>
+          </div>
 
-          {lines.length === 0 ? (
-            <EmptyState icon={ShoppingCart} title={t("emptyCart")} description={t("emptyCartDescription")} />
+          {items.length ? (
+            <>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={t("grid.categories")}>
+                {[["", t("grid.all")] as [string, string], ...categories].map(([id, name]) => (
+                  <button
+                    key={id || "all"}
+                    type="button"
+                    aria-pressed={category === id}
+                    onClick={() => {
+                      setCategory(id);
+                      setGridPage(1);
+                    }}
+                    className={cn(
+                      "h-10 rounded-xl border px-4 text-sm font-semibold transition",
+                      category === id
+                        ? "border-brand bg-brand text-paper shadow-[0_6px_16px_-8px_rgb(7_87_248/0.7)]"
+                        : "border-line bg-paper text-ink hover:border-brand/40",
+                    )}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-5">
+                {pageItems.map((item) => (
+                  <li key={cartLineKey(item.productId, item.variantId)}>
+                    <ProductTile item={item} disabled={!canCreate || submitting} onAdd={() => addCatalogItem(item)} />
+                  </li>
+                ))}
+              </ul>
+              {pageCount > 1 ? (
+                <nav className="flex items-center justify-center gap-1" aria-label={t("grid.pages")}>
+                  {Array.from({ length: pageCount }, (_, index) => index + 1)
+                    .filter((page) => page === 1 || page === pageCount || Math.abs(page - currentPage) <= 2)
+                    .map((page) => (
+                      <button
+                        key={page}
+                        type="button"
+                        aria-current={page === currentPage ? "page" : undefined}
+                        onClick={() => setGridPage(page)}
+                        className={cn(
+                          "h-9 min-w-9 rounded-lg border px-2 text-sm font-semibold",
+                          page === currentPage
+                            ? "border-brand bg-brand text-paper"
+                            : "border-line bg-paper text-ink hover:border-brand/40",
+                        )}
+                      >
+                        {page}
+                      </button>
+                    ))}
+                </nav>
+              ) : null}
+            </>
+          ) : catalog ? (
+            <EmptyState icon={ShoppingCart} title={t("grid.empty")} description={t("grid.emptyDescription")} />
           ) : (
-            <div className="overflow-x-auto rounded-3xl border border-line bg-paper">
-              <table className="w-full min-w-max border-collapse text-sm">
-                <caption className="sr-only">{t("cartCaption")}</caption>
-                <thead>
-                  <tr className="border-b border-line text-left text-xs font-semibold uppercase tracking-wide text-muted">
-                    <th scope="col" className="px-4 py-3">
-                      {t("item")}
-                    </th>
-                    <th scope="col" className="px-4 py-3 text-right">
-                      {t("price")}
-                    </th>
-                    <th scope="col" className="px-4 py-3">
-                      {t("quantity")}
-                    </th>
-                    <th scope="col" className="px-4 py-3">
-                      {t("lineDiscount")}
-                    </th>
-                    <th scope="col" className="px-4 py-3 text-right">
-                      {t("lineTotal")}
-                    </th>
-                    <th scope="col" className="px-4 py-3">
-                      <span className="sr-only">{tc("actions")}</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {lines.map((line, index) => (
-                    <tr key={line.key} className="border-b border-line last:border-0">
-                      <td className="px-4 py-3">
-                        <p className="font-semibold text-ink">{line.productName}</p>
-                        <p className="text-xs text-muted">
-                          {line.sku}
-                          {line.variantName ? ` · ${line.variantName}` : ""}
-                        </p>
-                        {line.trackingMethod === "SERIAL" ? (
-                          <input
-                            aria-label={t("serialsFor", { name: line.productName })}
-                            placeholder={t("serialsPlaceholder")}
-                            value={line.serials ?? ""}
-                            disabled={submitting}
-                            onChange={(event) =>
-                              updateLine(line.key, {
-                                serials: event.target.value,
-                                quantity: `${parseSerialList(event.target.value).length}.000`,
-                              })
-                            }
-                            className="mt-2 h-9 w-full min-w-56 rounded-lg border border-line bg-paper px-2 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-brand"
-                          />
-                        ) : null}
-                      </td>
-                      <td className="px-4 py-3 text-right">{formatMoney(line.unitPrice)}</td>
-                      <td className="px-4 py-3">
-                        <input
-                          ref={index === lastIndex ? lastQtyRef : undefined}
-                          aria-label={t("quantity")}
-                          inputMode="decimal"
-                          value={line.quantity}
-                          disabled={submitting || line.trackingMethod === "SERIAL"}
-                          onChange={(event) => updateLine(line.key, { quantity: event.target.value })}
-                          className="h-10 w-24 rounded-xl border border-line bg-paper px-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
-                        />
-                      </td>
-                      <td className="px-4 py-3">
-                        <input
-                          aria-label={t("lineDiscount")}
-                          inputMode="decimal"
-                          value={line.discountAmount}
-                          disabled={submitting}
-                          onChange={(event) => updateLine(line.key, { discountAmount: event.target.value })}
-                          className="h-10 w-24 rounded-xl border border-line bg-paper px-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
-                        />
-                      </td>
-                      <td className="px-4 py-3 text-right font-semibold">
-                        {preview.lines[index] ? formatMoney(preview.lines[index].lineTotal) : "—"}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={submitting}
-                          onClick={() => setLines((existing) => existing.filter((row) => row.key !== line.key))}
-                          aria-label={t("removeLine")}
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-5">
+              {Array.from({ length: 10 }, (_, index) => (
+                <Skeleton key={index} className="h-44 rounded-2xl" />
+              ))}
             </div>
           )}
         </div>
 
-        <Card className="h-fit space-y-4">
-          <div className="rounded-2xl bg-canvas/70 p-4 text-sm">
-            <dl className="space-y-1">
-              <div className="flex justify-between">
-                <dt>{t("subtotal")}</dt>
-                <dd>{formatMoney(preview.subtotal)}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt>{t("discount")}</dt>
-                <dd>{formatMoney(preview.discountAmount)}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt>{t("tax")}</dt>
-                <dd>{formatMoney(preview.taxAmount)}</dd>
-              </div>
-              <div className="flex justify-between font-display text-2xl text-ink">
-                <dt>{t("total")}</dt>
-                <dd>{formatMoney(preview.totalAmount)}</dd>
-              </div>
-            </dl>
+        <section
+          aria-label={t("cart.title")}
+          className="h-fit space-y-4 rounded-2xl border border-line/80 bg-paper p-4 shadow-[var(--shadow-card)] xl:sticky xl:top-20"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-xl font-bold">{t("cart.title")}</h2>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="border-red-200 text-red-600 hover:bg-red-50"
+              disabled={!lines.length || submitting}
+              onClick={resetCart}
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              {t("cart.clear")}
+            </Button>
           </div>
 
-          <TextField
-            label={t("orderDiscount")}
-            inputMode="decimal"
-            value={orderDiscount}
-            disabled={submitting}
-            description={
-              catalog?.maxDiscountPercent && !catalog.canOverrideDiscount
-                ? t("discountLimit", { percent: catalog.maxDiscountPercent })
-                : undefined
-            }
-            onChange={(event) => setOrderDiscount(event.target.value)}
-          />
+          <div ref={customerRef}>
+            <CustomerPicker
+              label={t("customer")}
+              value={customer}
+              onChange={setCustomer}
+              disabled={submitting || !sync.online}
+              required={onAccount}
+            />
+          </div>
+
+          {lines.length === 0 ? (
+            <EmptyState icon={ShoppingCart} title={t("emptyCart")} description={t("emptyCartDescription")} />
+          ) : (
+            <ul className="divide-y divide-line rounded-xl border border-line" aria-label={t("cartCaption")}>
+              {lines.map((line, index) => (
+                <li key={line.key} className="p-3">
+                  <div className="flex items-start gap-3">
+                    <CartThumb url={imageOf.get(line.key) ?? null} name={line.productName} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-ink">{line.productName}</p>
+                      <p className="truncate text-xs text-muted">
+                        {line.sku}
+                        {line.variantName ? ` · ${line.variantName}` : ""} · {formatMoney(line.unitPrice)}
+                      </p>
+                    </div>
+                    <p className="text-sm font-bold tabular-nums">
+                      {preview.lines[index] ? formatMoney(preview.lines[index].lineTotal) : "—"}
+                    </p>
+                  </div>
+                  <div className="mt-2 flex items-center gap-2 pl-[52px]">
+                    <div className="flex items-center rounded-lg border border-line">
+                      <button
+                        type="button"
+                        aria-label={t("cart.less", { name: line.productName })}
+                        disabled={submitting || line.trackingMethod === "SERIAL" || Number(line.quantity) <= 1}
+                        onClick={() => updateLine(line.key, { quantity: incrementQuantity(line.quantity, "-1") })}
+                        className="flex h-8 w-8 items-center justify-center text-brand disabled:text-muted/50"
+                      >
+                        <Minus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <input
+                        ref={index === lastIndex ? lastQtyRef : undefined}
+                        aria-label={t("quantity")}
+                        inputMode="decimal"
+                        value={line.quantity}
+                        disabled={submitting || line.trackingMethod === "SERIAL"}
+                        onChange={(event) => updateLine(line.key, { quantity: event.target.value })}
+                        className="h-8 w-16 border-x border-line bg-paper text-center text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand"
+                      />
+                      <button
+                        type="button"
+                        aria-label={t("cart.more", { name: line.productName })}
+                        disabled={submitting || line.trackingMethod === "SERIAL"}
+                        onClick={() => updateLine(line.key, { quantity: incrementQuantity(line.quantity) })}
+                        className="flex h-8 w-8 items-center justify-center text-brand disabled:text-muted/50"
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      aria-expanded={discountOpen.has(line.key) || Number(line.discountAmount) > 0}
+                      onClick={() =>
+                        setDiscountOpen((previous) => {
+                          const next = new Set(previous);
+                          if (next.has(line.key)) next.delete(line.key);
+                          else next.add(line.key);
+                          return next;
+                        })
+                      }
+                      className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-muted hover:bg-canvas hover:text-ink"
+                    >
+                      <Percent className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t("lineDiscount")}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => setLines((existing) => existing.filter((row) => row.key !== line.key))}
+                      aria-label={t("removeLine")}
+                      className="ml-auto flex h-8 w-8 items-center justify-center rounded-lg text-red-500 hover:bg-red-50"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                  {discountOpen.has(line.key) || Number(line.discountAmount) > 0 ? (
+                    <div className="mt-2 pl-[52px]">
+                      <input
+                        aria-label={t("lineDiscount")}
+                        inputMode="decimal"
+                        value={line.discountAmount}
+                        disabled={submitting}
+                        onChange={(event) => updateLine(line.key, { discountAmount: event.target.value })}
+                        className="h-8 w-28 rounded-lg border border-line bg-paper px-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                      />
+                    </div>
+                  ) : null}
+                  {line.trackingMethod === "SERIAL" ? (
+                    <input
+                      aria-label={t("serialsFor", { name: line.productName })}
+                      placeholder={t("serialsPlaceholder")}
+                      value={line.serials ?? ""}
+                      disabled={submitting}
+                      onChange={(event) =>
+                        updateLine(line.key, {
+                          serials: event.target.value,
+                          quantity: `${parseSerialList(event.target.value).length}.000`,
+                        })
+                      }
+                      className="mt-2 h-9 w-full rounded-lg border border-line bg-paper px-2 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-brand"
+                    />
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <dl className="space-y-1.5 text-sm">
+            <div className="flex justify-between">
+              <dt className="text-muted">
+                {t("cart.subtotal", { count: formatQuantity(String(itemCount), { maximumFractionDigits: 3 }) })}
+              </dt>
+              <dd className="font-semibold">{formatMoney(preview.subtotal)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted">{t("tax")}</dt>
+              <dd className="font-semibold">{formatMoney(preview.taxAmount)}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <dt>
+                <label htmlFor="pos-order-discount" className="text-muted">
+                  {t("orderDiscount")}
+                </label>
+              </dt>
+              <dd>
+                <input
+                  id="pos-order-discount"
+                  ref={discountRef}
+                  inputMode="decimal"
+                  value={orderDiscount}
+                  disabled={submitting}
+                  onChange={(event) => setOrderDiscount(event.target.value)}
+                  className="h-9 w-28 rounded-lg border border-line bg-paper px-2 text-right text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand"
+                />
+              </dd>
+            </div>
+            {catalog?.maxDiscountPercent && !catalog.canOverrideDiscount ? (
+              <p className="text-right text-xs text-muted">
+                {t("discountLimit", { percent: catalog.maxDiscountPercent })}
+              </p>
+            ) : null}
+          </dl>
+          <div className="flex items-center justify-between rounded-xl bg-blue-50 px-4 py-3">
+            <span className="font-display text-lg font-bold text-ink">{t("total")}</span>
+            <span className="font-display text-2xl font-bold text-ink">{formatMoney(preview.totalAmount)}</span>
+          </div>
 
           <TenderPanel
             tenders={tenders}
@@ -715,13 +884,6 @@ function Register({
             disabled={submitting}
           />
 
-          <CustomerPicker
-            label={t("customer")}
-            value={customer}
-            onChange={setCustomer}
-            disabled={submitting || !sync.online}
-            required={onAccount}
-          />
           {onAccount ? (
             <DateField
               label={t("dueDate")}
@@ -731,12 +893,16 @@ function Register({
               onChange={(event) => setDueDate(event.target.value)}
             />
           ) : null}
-          <TextareaField
-            label={t("notes")}
-            value={notes}
-            disabled={submitting}
-            onChange={(event) => setNotes(event.target.value)}
-          />
+          <details className="rounded-xl border border-line px-3 py-2 text-sm">
+            <summary className="cursor-pointer font-medium text-muted">{t("notes")}</summary>
+            <TextareaField
+              label={t("notes")}
+              value={notes}
+              disabled={submitting}
+              onChange={(event) => setNotes(event.target.value)}
+              wrapperClassName="mt-2"
+            />
+          </details>
 
           {formError ? (
             <p role="alert" className="text-sm text-red-700">
@@ -746,14 +912,27 @@ function Register({
 
           <Button
             type="button"
-            className="w-full"
+            size="lg"
+            className="h-14 w-full text-base"
             disabled={!canCreate || submitting || lines.length === 0}
             onClick={requestCheckout}
+            aria-keyshortcuts="F12"
           >
-            {sync.online ? t("checkout") : t("offline.checkout")}
+            <Banknote className="h-5 w-5" aria-hidden="true" />
+            <span>{sync.online ? t("checkout") : t("offline.checkout")}</span>
+            <span className="opacity-80">— {formatMoney(preview.totalAmount)}</span>
+            <kbd className="ml-auto rounded-md bg-paper/20 px-1.5 py-0.5 text-xs">F12</kbd>
           </Button>
-        </Card>
+        </section>
       </div>
+
+      <ShortcutBar
+        onScan={() => scanRef.current?.focus()}
+        onCustomer={focusCustomer}
+        onDiscount={() => discountRef.current?.focus()}
+        onHistory={() => router.push("/sales")}
+        onPay={requestCheckout}
+      />
 
       <ConfirmDialog
         open={confirmOpen}

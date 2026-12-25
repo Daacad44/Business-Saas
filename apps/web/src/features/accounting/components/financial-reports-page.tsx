@@ -13,6 +13,7 @@ import { formatMoney } from "@/lib/format";
 import { userFacingError } from "@/lib/form-resolver";
 import { cn } from "@/lib/utils";
 import { useBalanceSheet, useCashFlow, useProfitAndLoss, useTrialBalance } from "../hooks";
+import { ModuleKpis } from "@/features/overview/components/kpi-cards";
 import { isoDay, monthToDate, PageHeader, RangeFields } from "./shared";
 
 type Tab = "trial-balance" | "profit-and-loss" | "balance-sheet" | "cash-flow";
@@ -199,6 +200,7 @@ export function FinancialReportsPage({ initialTab }: { initialTab?: string }) {
           <RangeFields from={range.from} to={range.to} onChange={setRange} />
         )}
       </PageHeader>
+      <ModuleKpis module="finance" className="mt-6" />
       <Tabs
         className="mt-6"
         label={t("reportsTitle")}

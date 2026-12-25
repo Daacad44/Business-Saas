@@ -87,7 +87,7 @@ export function InsightsPage() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl">{t("insightsTitle")}</h1>
+          <h1 className="page-title">{t("insightsTitle")}</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted">{t("insightsDescription")}</p>
         </div>
         <Tabs

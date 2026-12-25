@@ -17,6 +17,10 @@ import { useCustomers } from "@/features/customers/hooks";
 import { useListState } from "@/features/inventory/lib/list-state";
 import { useCustomerGroups } from "@/features/crm/hooks";
 import { CustomerFormModal } from "./customer-form-modal";
+import { Avatar } from "@/components/ui/avatar";
+import { cn } from "@/lib/utils";
+import { CustomerPanel } from "./customer-panel";
+import { ModuleKpis } from "@/features/overview/components/kpi-cards";
 
 interface Filters {
   type: string;
@@ -27,6 +31,7 @@ interface Filters {
 
 export function CustomersPage() {
   const t = useTranslations("customers");
+  const tov = useTranslations("overview");
   const tc = useTranslations("common");
   const canCreate = useHasPermission("customers.create");
   const canUpdate = useHasPermission("customers.update");
@@ -48,6 +53,7 @@ export function CustomersPage() {
   });
 
   const groups = useCustomerGroups();
+  const [selected, setSelected] = React.useState<CustomerSummary | null>(null);
   const [formOpen, setFormOpen] = React.useState(false);
   const [editingCustomer, setEditingCustomer] = React.useState<CustomerSummary | null>(null);
 
@@ -67,9 +73,16 @@ export function CustomersPage() {
       header: t("fullName"),
       sortable: true,
       accessor: (row) => (
-        <Link href={`/customers/${row.id}`} className="font-semibold text-ink hover:underline">
-          {row.fullName}
-        </Link>
+        <div className="flex items-center gap-3">
+          <Avatar name={row.fullName} size="md" />
+          <Link
+            href={`/customers/${row.id}`}
+            onClick={(event) => event.stopPropagation()}
+            className="font-semibold text-ink hover:underline"
+          >
+            {row.fullName}
+          </Link>
+        </div>
       ),
     },
     { id: "phone", header: t("phone"), accessor: (row) => row.phone ?? "—" },
@@ -83,7 +96,11 @@ export function CustomersPage() {
       header: t("currentBalance"),
       sortable: true,
       align: "end",
-      accessor: (row) => formatMoney(row.currentBalance),
+      accessor: (row) => (
+        <span className={Number(row.currentBalance) > 0 ? "font-semibold text-red-600" : undefined}>
+          {formatMoney(row.currentBalance)}
+        </span>
+      ),
     },
     {
       id: "creditLimit",
@@ -106,10 +123,14 @@ export function CustomersPage() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-4xl">{t("title")}</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="page-title">{t("title")}</h1>
+          <p className="mt-1 max-w-3xl text-sm text-muted">{tov("intro.customers")}</p>
+        </div>
         {canCreate ? <Button onClick={openCreate}>{t("addCustomer")}</Button> : null}
       </div>
+      <ModuleKpis module="customers" className="mt-6" />
 
       <div className="mt-6 flex flex-wrap items-end gap-3">
         <SearchInput
@@ -154,30 +175,41 @@ export function CustomersPage() {
         </SelectField>
       </div>
 
-      <div className="mt-6">
-        <DataTable
-          caption={t("title")}
-          columns={columns}
-          data={customers.data?.data ?? []}
-          getRowId={(row) => row.id}
-          isLoading={customers.isLoading}
-          error={customers.isError ? userFacingError(customers.error, tc("error"), tc("forbidden")) : undefined}
-          onRetry={() => customers.refetch()}
-          emptyTitle={t("empty")}
-          emptyDescription={t("emptyDescription")}
-          sortBy={state.sortBy}
-          sortDirection={state.sortDirection}
-          onSortChange={toggleSort}
-          rowActions={
-            canUpdate
-              ? (row) => (
-                  <Button size="sm" variant="ghost" onClick={() => openEdit(row)}>
-                    {tc("edit")}
-                  </Button>
-                )
-              : undefined
-          }
-        />
+      <div className={cn("mt-6 grid gap-4", selected && "xl:grid-cols-[minmax(0,1fr)_360px]")}>
+        <div className="min-w-0">
+          <DataTable
+            onRowClick={(row) => setSelected(row)}
+            caption={t("title")}
+            columns={columns}
+            data={customers.data?.data ?? []}
+            getRowId={(row) => row.id}
+            isLoading={customers.isLoading}
+            error={customers.isError ? userFacingError(customers.error, tc("error"), tc("forbidden")) : undefined}
+            onRetry={() => customers.refetch()}
+            emptyTitle={t("empty")}
+            emptyDescription={t("emptyDescription")}
+            sortBy={state.sortBy}
+            sortDirection={state.sortDirection}
+            onSortChange={toggleSort}
+            rowActions={
+              canUpdate
+                ? (row) => (
+                    <Button size="sm" variant="ghost" onClick={() => openEdit(row)}>
+                      {tc("edit")}
+                    </Button>
+                  )
+                : undefined
+            }
+          />
+        </div>
+        {selected ? (
+          <CustomerPanel
+            customer={selected}
+            groupName={(groups.data ?? []).find((group) => group.id === selected.groupId)?.name}
+            onClose={() => setSelected(null)}
+            onEdit={canUpdate ? () => openEdit(selected) : undefined}
+          />
+        ) : null}
       </div>
 
       {customers.data ? (

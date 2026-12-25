@@ -70,11 +70,16 @@ export function DataTable<T>({
   const columnCount = columns.length + (rowActions ? 1 : 0);
 
   return (
-    <div className={cn("overflow-x-auto rounded-3xl border border-line bg-paper", className)}>
+    <div
+      className={cn(
+        "overflow-x-auto rounded-2xl border border-line/80 bg-paper shadow-[var(--shadow-card)]",
+        className,
+      )}
+    >
       <table className="w-full min-w-max border-collapse text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-b border-line text-left text-xs font-semibold uppercase tracking-wide text-muted">
+          <tr className="border-b border-line bg-canvas/60 text-left text-xs font-semibold text-muted">
             {columns.map((column) => {
               const isSorted = sortBy === column.id;
               const ariaSort = column.sortable

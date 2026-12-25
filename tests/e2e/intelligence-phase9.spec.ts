@@ -26,6 +26,7 @@ test("insights, stock advice, findings and the assistant answer from the busines
   await page.fill("#fullName", "Owner");
   await page.fill("#email", `p9-owner-${run}@daljir.test`);
   await page.fill("#password", `Test-only-${run}`);
+  await page.fill("#confirmPassword", `Test-only-${run}`);
   await page.click("button[type=submit]");
   await page.waitForURL("**/onboarding");
   await page.fill("#name", "Daljir Grocery");

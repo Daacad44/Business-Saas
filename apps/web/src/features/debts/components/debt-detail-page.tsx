@@ -85,7 +85,7 @@ export function DebtDetailPage({ debtId }: { debtId: string }) {
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl">{data.customer.fullName}</h1>
+          <h1 className="page-title">{data.customer.fullName}</h1>
           <p className="mt-1 text-sm text-muted">
             {t("dueDate")}: {formatDate(data.dueDate)}
           </p>

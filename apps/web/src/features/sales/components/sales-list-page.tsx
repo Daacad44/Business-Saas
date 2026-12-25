@@ -17,6 +17,7 @@ import { formatDateTime, formatMoney } from "@/lib/format";
 import { userFacingError } from "@/lib/form-resolver";
 import { useHasPermission } from "@/lib/permissions";
 import { useSales } from "../hooks";
+import { ModuleKpis } from "@/features/overview/components/kpi-cards";
 
 const TYPES: SaleType[] = ["CASH", "CREDIT"];
 const STATUSES: SaleStatus[] = ["DRAFT", "COMPLETED", "VOIDED"];
@@ -40,6 +41,7 @@ interface Filters {
 
 export function SalesListPage() {
   const t = useTranslations("sales");
+  const tov = useTranslations("overview");
   const tc = useTranslations("common");
   const canCreate = useHasPermission("sales.create");
 
@@ -116,14 +118,18 @@ export function SalesListPage() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-4xl">{t("title")}</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="page-title">{t("title")}</h1>
+          <p className="mt-1 max-w-3xl text-sm text-muted">{tov("intro.sales")}</p>
+        </div>
         {canCreate ? (
           <Link href="/pos">
             <Button>{t("newSale")}</Button>
           </Link>
         ) : null}
       </div>
+      <ModuleKpis module="sales" className="mt-6" />
 
       <div className="mt-6 flex flex-wrap items-end gap-3">
         <SearchInput

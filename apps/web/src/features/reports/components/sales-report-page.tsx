@@ -117,7 +117,7 @@ export function SalesReportPage() {
 
   return (
     <div>
-      <h1 className="font-display text-4xl">{t("salesTitle")}</h1>
+      <h1 className="page-title">{t("salesTitle")}</h1>
       <p className="mt-2 max-w-2xl text-muted">{t("salesIntro")}</p>
 
       <div className="mt-6">

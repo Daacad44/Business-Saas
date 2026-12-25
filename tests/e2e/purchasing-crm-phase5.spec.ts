@@ -26,6 +26,7 @@ test("purchase request to supplier invoice; customer group and statements", asyn
   await page.fill("#fullName", "Owner");
   await page.fill("#email", `p5-owner-${run}@daljir.test`);
   await page.fill("#password", `Test-only-${run}`);
+  await page.fill("#confirmPassword", `Test-only-${run}`);
   await page.click("button[type=submit]");
   await page.waitForURL("**/onboarding");
   await page.fill("#name", "Daryeel Store");

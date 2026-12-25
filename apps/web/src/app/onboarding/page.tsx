@@ -74,7 +74,7 @@ export default function OnboardingPage() {
           <LanguageSwitcher />
         </div>
         <Card>
-          <h1 className="font-display text-4xl">{t("title")}</h1>
+          <h1 className="page-title">{t("title")}</h1>
           <p className="mt-2 text-muted">{t("body")}</p>
           <form action={onSubmit} className="mt-6 grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">

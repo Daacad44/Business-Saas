@@ -175,7 +175,7 @@ export function SalesOrderDetailPage({ id }: { id: string }) {
           <Link href="/sales-orders" className="text-sm font-semibold text-brand">
             ← {t("title")}
           </Link>
-          <h1 className="mt-2 font-display text-4xl">{data.orderNumber}</h1>
+          <h1 className="mt-2 page-title">{data.orderNumber}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted">
             <OrderStatusBadge status={data.status} expired={expired} />
             <span>{data.customerName ?? t("walkIn")}</span>

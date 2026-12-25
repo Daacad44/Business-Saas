@@ -151,7 +151,7 @@ export function InventoryReportPage() {
 
   return (
     <div>
-      <h1 className="font-display text-4xl">{t("inventoryTitle")}</h1>
+      <h1 className="page-title">{t("inventoryTitle")}</h1>
       <p className="mt-2 max-w-2xl text-muted">{t("inventoryIntro")}</p>
 
       <div className="mt-6 flex flex-wrap items-end gap-3">

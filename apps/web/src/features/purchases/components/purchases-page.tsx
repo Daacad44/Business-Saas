@@ -14,6 +14,7 @@ import { useWarehouses } from "@/features/inventory/hooks";
 import { usePurchases, useSuppliers } from "@/features/purchases/hooks";
 import type { PurchaseRecord } from "@/features/purchases/api";
 import { PurchaseStatusBadge } from "./status-badges";
+import { ModuleKpis } from "@/features/overview/components/kpi-cards";
 
 const STATUSES: PurchaseStatus[] = ["PENDING", "COMPLETED", "CANCELLED"];
 
@@ -28,6 +29,7 @@ interface Filters {
 
 export function PurchasesPage() {
   const t = useTranslations("purchases");
+  const tov = useTranslations("overview");
   const tc = useTranslations("common");
   const canCreate = useHasPermission("purchases.create");
 
@@ -87,17 +89,21 @@ export function PurchasesPage() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-4xl">{t("title")}</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="page-title">{t("title")}</h1>
+          <p className="mt-1 max-w-3xl text-sm text-muted">{tov("intro.purchases")}</p>
+        </div>
         {canCreate ? (
           <Link
             href="/purchases/new"
-            className="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-paper hover:bg-brand-dark"
+            className="inline-flex h-10 items-center rounded-xl bg-brand px-5 text-sm font-semibold text-paper hover:bg-brand-dark"
           >
             {t("newReceipt")}
           </Link>
         ) : null}
       </div>
+      <ModuleKpis module="purchases" className="mt-6" />
 
       <div className="mt-6 flex flex-wrap items-end gap-3">
         <SelectField
