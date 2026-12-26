@@ -1631,3 +1631,68 @@ export const externalDebtsQuerySchema = externalListQuerySchema.extend({
     .default("true")
     .transform((value) => value === "true"),
 });
+
+// ---------------------------------------------------------------------
+// Phase 9 — AI and intelligence
+// ---------------------------------------------------------------------
+
+export const insightsQuerySchema = z.object({
+  days: z.coerce
+    .number()
+    .int()
+    .refine((value) => [7, 14, 30, 90].includes(value), "Use 7, 14, 30 or 90")
+    .default(7),
+});
+
+export const forecastQuerySchema = z.object({
+  horizon: z.coerce.number().int().min(7).max(60).default(14),
+  warehouseId: z.string().uuid().optional(),
+  search: z.string().trim().max(100).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+export const reorderQuerySchema = z.object({
+  warehouseId: z.string().uuid().optional(),
+  leadTimeDays: z.coerce.number().int().min(1).max(120).default(7),
+  coverDays: z.coerce.number().int().min(1).max(180).default(14),
+  /** Include products that do not need ordering. */
+  all: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
+});
+
+export const reorderPurchaseOrderSchema = z
+  .object({
+    supplierId: z.string().uuid(),
+    warehouseId: z.string().uuid(),
+    items: z
+      .array(
+        z.object({
+          productId: z.string().uuid(),
+          quantity: z.number().positive().max(1_000_000),
+          unitCost: positiveMoney(),
+        }),
+      )
+      .min(1)
+      .max(200),
+  })
+  .strict();
+
+export const findingsQuerySchema = z.object({
+  status: z.enum(["OPEN", "DISMISSED", "RESOLVED"]).optional(),
+  kind: z.string().trim().max(40).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+export const reviewFindingSchema = z
+  .object({ status: z.enum(["DISMISSED", "RESOLVED", "OPEN"]), note: z.string().trim().max(500).optional() })
+  .strict();
+
+export const assistantMessageSchema = z
+  .object({ content: z.string().trim().min(1).max(2000), locale: z.enum(["en", "so"]).default("en") })
+  .strict();
+
+export type ReorderPurchaseOrderInput = z.infer<typeof reorderPurchaseOrderSchema>;

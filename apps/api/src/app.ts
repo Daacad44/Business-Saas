@@ -36,7 +36,9 @@ import { posRouter } from "./modules/pos/index.js";
 import { crmRouter } from "./modules/crm/index.js";
 import { accountingRouter } from "./modules/accounting/index.js";
 import { activityRouter, employeesRouter } from "./modules/employees/index.js";
+import { assistantRouter } from "./modules/assistant/index.js";
 import { externalRouter } from "./modules/external/index.js";
+import { intelligenceRouter } from "./modules/intelligence/index.js";
 import { integrationsRouter, paymentRequestsRouter } from "./modules/integrations/index.js";
 import { purchaseRequestsRouter, supplierInvoicesRouter } from "./modules/procurement/index.js";
 import { salesOrdersRouter } from "./modules/sales-orders/index.js";
@@ -124,6 +126,8 @@ export function createApp() {
   app.use("/api/v1/activity", activityRouter);
   app.use("/api/v1/integrations", integrationsRouter);
   app.use("/api/v1/payment-requests", paymentRequestsRouter);
+  app.use("/api/v1/intelligence", intelligenceRouter);
+  app.use("/api/v1/assistant", assistantRouter);
   app.use("/api/ext/v1", externalRouter);
   app.use("/api/v1/admin", adminRouter);
   app.use("/api/v1/admin", adminSubscriptionsRouter);

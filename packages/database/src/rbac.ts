@@ -58,6 +58,7 @@ export const PERMISSION_CATALOG: Array<{
     family: "integrations",
     description: "Connect payment and messaging providers, webhooks and API keys",
   },
+  { key: "ai.use", family: "ai", description: "Ask the AI business assistant" },
 ];
 
 const ALL_KEYS = PERMISSION_CATALOG.map((item) => item.key);
@@ -110,6 +111,7 @@ export const SYSTEM_ROLE_TEMPLATES: Array<{
       "employees.read",
       "audit.read",
       "reports.export",
+      "ai.use",
     ],
   },
   {
@@ -130,6 +132,7 @@ export const SYSTEM_ROLE_TEMPLATES: Array<{
       "accounting.manage",
       "audit.read",
       "reports.export",
+      "ai.use",
     ],
   },
   {

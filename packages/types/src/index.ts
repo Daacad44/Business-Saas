@@ -72,7 +72,8 @@ export type PermissionKey =
   | "employees.read"
   | "audit.read"
   | "reports.export"
-  | "integrations.manage";
+  | "integrations.manage"
+  | "ai.use";
 
 export type RoleSlug =
   | "owner"
@@ -1465,3 +1466,123 @@ export type IntegrationOverview = {
   apiRequests: number;
   since: string;
 };
+
+// ---------------------------------------------------------------------
+// Phase 9 — AI and intelligence
+// ---------------------------------------------------------------------
+
+/** A short, translatable observation: `key` names the message, `params` fill it. */
+export type InsightHighlight = {
+  key: string;
+  tone: "good" | "bad" | "neutral";
+  params: Record<string, string | number>;
+};
+
+export type PeriodFigures = {
+  start: string;
+  end: string;
+  revenue: string;
+  returns: string;
+  netRevenue: string;
+  grossProfit: string;
+  transactions: number;
+  averageBasket: string;
+};
+
+export type ProductMover = {
+  productId: string;
+  name: string;
+  current: string;
+  previous: string;
+  change: string;
+  changePercent: string | null;
+};
+
+export type SalesInsights = {
+  days: number;
+  current: PeriodFigures;
+  previous: PeriodFigures;
+  changePercent: {
+    netRevenue: string | null;
+    grossProfit: string | null;
+    transactions: string | null;
+    averageBasket: string | null;
+  };
+  rising: ProductMover[];
+  falling: ProductMover[];
+  /** Net sales per weekday (Monday first) and per hour, in the current period. */
+  byWeekday: string[];
+  byHour: string[];
+  highlights: InsightHighlight[];
+};
+
+export type ProductForecast = {
+  productId: string;
+  sku: string;
+  name: string;
+  history: number[];
+  dailyAverage: number;
+  total: number;
+  daily: number[];
+  confidence: "high" | "medium" | "low";
+  activeDays: number;
+};
+
+export type ReorderRecommendation = {
+  productId: string;
+  sku: string;
+  name: string;
+  warehouseId: string;
+  warehouseName: string;
+  available: number;
+  onOrder: number;
+  dailyDemand: number;
+  daysOfCover: number | null;
+  reorderPoint: number;
+  safetyStock: number;
+  suggestedQuantity: number;
+  risk: "OUT" | "HIGH" | "MEDIUM" | "OK";
+  confidence: "high" | "medium" | "low";
+  supplierId: string | null;
+  supplierName: string | null;
+  unitCost: string;
+};
+
+export type FindingSummary = {
+  id: string;
+  kind: string;
+  severity: "LOW" | "MEDIUM" | "HIGH";
+  day: string;
+  branchId: string | null;
+  branchName: string | null;
+  subjectType: string;
+  subjectId: string | null;
+  metrics: Record<string, string | number | null>;
+  status: "OPEN" | "DISMISSED" | "RESOLVED";
+  note: string | null;
+  reviewedByName: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+};
+
+export type AiProposalSummary = {
+  id: string;
+  kind: string;
+  payload: Record<string, unknown>;
+  status: "PROPOSED" | "CONFIRMED" | "REJECTED" | "EXPIRED" | "FAILED";
+  resultRef: string | null;
+  error: string | null;
+  expiresAt: string;
+};
+
+export type AiMessageSummary = {
+  id: string;
+  role: "USER" | "ASSISTANT";
+  content: string;
+  toolCalls: Array<{ name: string; input: Record<string, unknown> }>;
+  engine: string | null;
+  proposal: AiProposalSummary | null;
+  createdAt: string;
+};
+
+export type AiConversationSummary = { id: string; title: string; updatedAt: string; createdAt: string };

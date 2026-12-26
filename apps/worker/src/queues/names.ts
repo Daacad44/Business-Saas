@@ -19,3 +19,6 @@ export const PAYMENT_REQUESTS_JOB_NAME = "payment-requests";
 export const PAYMENT_REQUESTS_SCHEDULER_ID = "payment-requests-repeat";
 export const WEBHOOKS_JOB_NAME = "webhooks";
 export const WEBHOOKS_SCHEDULER_ID = "webhooks-repeat";
+
+export const ANOMALY_SCAN_JOB_NAME = "anomaly-scan";
+export const ANOMALY_SCAN_SCHEDULER_ID = "anomaly-scan-repeat";
