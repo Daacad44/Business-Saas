@@ -390,7 +390,10 @@ describe("External API", () => {
     const listed = await owner.agent.get("/api/v1/integrations/api-keys");
     expect(listed.body.data[0].key).toBeUndefined();
     const stored = await prisma.apiKey.findUniqueOrThrow({ where: { id: created.body.data.id } });
-    expect(stored.keyHash).not.toContain(apiKey.split("_")[2]);
+    // The secret is everything after "dj_<8-char prefix>_"; it may itself contain "_".
+    const secret = apiKey.slice("dj_".length + 8 + 1);
+    expect(secret.length).toBeGreaterThanOrEqual(20);
+    expect(stored.keyHash).not.toContain(secret);
 
     const api = request(app);
     const auth = { Authorization: `Bearer ${apiKey}` };
