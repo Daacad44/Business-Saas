@@ -17,7 +17,10 @@ import { userFacingError } from "@/lib/form-resolver";
 import { useHasPermission } from "@/lib/permissions";
 import { useArchiveProduct, useCategories, useProducts } from "@/features/inventory/hooks";
 import { useListState } from "@/features/inventory/lib/list-state";
+import { cn } from "@/lib/utils";
 import { ProductFormModal } from "./product-form-modal";
+import { ProductPanel, ProductThumb, StockCell } from "./product-panel";
+import { ModuleKpis } from "@/features/overview/components/kpi-cards";
 
 interface Filters {
   categoryId: string;
@@ -27,6 +30,9 @@ interface Filters {
 
 export function ProductsPage() {
   const t = useTranslations("products");
+  const tov = useTranslations("overview");
+  const tp = useTranslations("productsPanel");
+  const [selected, setSelected] = React.useState<ProductSummary | null>(null);
   const tc = useTranslations("common");
   const { toast } = useToast();
   const canCreate = useHasPermission("inventory.create");
@@ -81,9 +87,19 @@ export function ProductsPage() {
       header: t("name"),
       sortable: true,
       accessor: (row) => (
-        <Link href={`/inventory/products/${row.id}`} className="font-semibold text-ink hover:underline">
-          {row.name}
-        </Link>
+        <div className="flex items-center gap-3">
+          <ProductThumb url={row.imageUrl ?? null} name={row.name} />
+          <div className="min-w-0">
+            <Link
+              href={`/inventory/products/${row.id}`}
+              onClick={(event) => event.stopPropagation()}
+              className="block truncate font-semibold text-ink hover:underline"
+            >
+              {row.name}
+            </Link>
+            {row.barcode ? <span className="block text-xs text-muted">{row.barcode}</span> : null}
+          </div>
+        </div>
       ),
     },
     { id: "sku", header: t("sku"), sortable: true, accessor: (row) => row.sku },
@@ -93,12 +109,28 @@ export function ProductsPage() {
       accessor: (row) => (row.categoryId ? (categoryNameById.get(row.categoryId) ?? "—") : "—"),
     },
     {
+      id: "stock",
+      header: tp("stock"),
+      align: "end",
+      accessor: (row) => <StockCell product={row} />,
+    },
+    {
       id: "sellingPrice",
       header: t("sellingPrice"),
       sortable: true,
       align: "end",
       accessor: (row) => formatMoney(row.sellingPrice),
     },
+    ...(products.data?.data.some((row) => row.costPrice !== null)
+      ? [
+          {
+            id: "costPrice",
+            header: tp("costPrice"),
+            align: "end" as const,
+            accessor: (row: ProductSummary) => (row.costPrice === null ? "—" : formatMoney(row.costPrice)),
+          },
+        ]
+      : []),
     {
       id: "status",
       header: t("status"),
@@ -113,10 +145,14 @@ export function ProductsPage() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-4xl">{t("title")}</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="page-title">{t("title")}</h1>
+          <p className="mt-1 max-w-3xl text-sm text-muted">{tov("intro.products")}</p>
+        </div>
         {canCreate ? <Button onClick={openCreate}>{t("addProduct")}</Button> : null}
       </div>
+      <ModuleKpis module="products" className="mt-6" />
 
       <div className="mt-6 flex flex-wrap items-end gap-3">
         <SearchInput
@@ -151,37 +187,48 @@ export function ProductsPage() {
         </SelectField>
       </div>
 
-      <div className="mt-6">
-        <DataTable
-          caption={t("title")}
-          columns={columns}
-          data={products.data?.data ?? []}
-          getRowId={(row) => row.id}
-          isLoading={products.isLoading}
-          error={products.isError ? userFacingError(products.error, tc("error"), tc("forbidden")) : undefined}
-          onRetry={() => products.refetch()}
-          emptyTitle={t("empty")}
-          emptyDescription={t("emptyDescription")}
-          sortBy={state.sortBy}
-          sortDirection={state.sortDirection}
-          onSortChange={toggleSort}
-          rowActions={
-            canCreate
-              ? (row) => (
-                  <div className="flex justify-end gap-2">
-                    <Button size="sm" variant="ghost" onClick={() => openEdit(row)}>
-                      {tc("edit")}
-                    </Button>
-                    {row.status === "ACTIVE" ? (
-                      <Button size="sm" variant="ghost" onClick={() => setArchivingProduct(row)}>
-                        {t("archive")}
+      <div className={cn("mt-6 grid gap-4", selected && "xl:grid-cols-[minmax(0,1fr)_360px]")}>
+        <div className="min-w-0">
+          <DataTable
+            onRowClick={(row) => setSelected(row)}
+            caption={t("title")}
+            columns={columns}
+            data={products.data?.data ?? []}
+            getRowId={(row) => row.id}
+            isLoading={products.isLoading}
+            error={products.isError ? userFacingError(products.error, tc("error"), tc("forbidden")) : undefined}
+            onRetry={() => products.refetch()}
+            emptyTitle={t("empty")}
+            emptyDescription={t("emptyDescription")}
+            sortBy={state.sortBy}
+            sortDirection={state.sortDirection}
+            onSortChange={toggleSort}
+            rowActions={
+              canCreate
+                ? (row) => (
+                    <div className="flex justify-end gap-2">
+                      <Button size="sm" variant="ghost" onClick={() => openEdit(row)}>
+                        {tc("edit")}
                       </Button>
-                    ) : null}
-                  </div>
-                )
-              : undefined
-          }
-        />
+                      {row.status === "ACTIVE" ? (
+                        <Button size="sm" variant="ghost" onClick={() => setArchivingProduct(row)}>
+                          {t("archive")}
+                        </Button>
+                      ) : null}
+                    </div>
+                  )
+                : undefined
+            }
+          />
+        </div>
+        {selected ? (
+          <ProductPanel
+            product={selected}
+            categoryName={selected.categoryId ? categoryNameById.get(selected.categoryId) : undefined}
+            onClose={() => setSelected(null)}
+            onEdit={canCreate ? () => openEdit(selected) : undefined}
+          />
+        ) : null}
       </div>
 
       {products.data ? (

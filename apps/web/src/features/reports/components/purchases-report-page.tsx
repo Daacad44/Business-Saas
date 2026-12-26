@@ -62,7 +62,7 @@ export function PurchasesReportPage() {
 
   return (
     <div>
-      <h1 className="font-display text-4xl">{t("purchasesTitle")}</h1>
+      <h1 className="page-title">{t("purchasesTitle")}</h1>
       <p className="mt-2 max-w-2xl text-muted">{t("purchasesIntro")}</p>
 
       <div className="mt-6">

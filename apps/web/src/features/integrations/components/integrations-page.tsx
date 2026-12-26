@@ -36,7 +36,7 @@ export function IntegrationsPage({ initialTab }: { initialTab?: string }) {
   const [tab, setTab] = React.useState<Tab>(TABS.includes(initialTab as Tab) ? (initialTab as Tab) : "providers");
   return (
     <div>
-      <h1 className="font-display text-4xl">{t("title")}</h1>
+      <h1 className="page-title">{t("title")}</h1>
       <p className="mt-1 max-w-2xl text-sm text-muted">{t("description")}</p>
       <div className="mt-6">
         <Overview />

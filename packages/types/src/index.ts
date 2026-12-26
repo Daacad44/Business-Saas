@@ -189,6 +189,10 @@ export type ProductSummary = {
   brandId: string | null;
   lowStockThreshold: string | null;
   status: ProductStatus;
+  /** List only: the primary photo. */
+  imageUrl?: string | null;
+  /** List only: units on hand in the warehouses the member may see; null when stock is not tracked. */
+  stockOnHand?: string | null;
 };
 
 export type TrackingMethod = "NONE" | "BATCH" | "SERIAL";
@@ -990,6 +994,10 @@ export type PosCatalogItem = {
   isBundle: boolean;
   trackingMethod: string;
   available: string | null;
+  /** For the till's product grid. Older cached catalogues lack these. */
+  categoryId?: string | null;
+  categoryName?: string | null;
+  imageUrl?: string | null;
 };
 
 export type PosCatalog = {
@@ -1586,3 +1594,50 @@ export type AiMessageSummary = {
 };
 
 export type AiConversationSummary = { id: string; title: string; updatedAt: string; createdAt: string };
+
+/* Overview (dashboard, module headlines, alerts) */
+
+export type OverviewKpi = {
+  key: string;
+  value: string;
+  /** Same figure for the equal-length period before; null when it has no meaning (stock on hand, counts now). */
+  previous: string | null;
+  format: "money" | "count" | "quantity";
+  /** One point per day over the period, oldest first, for the card's trend line. */
+  series?: number[];
+};
+
+export type OverviewModule = "products" | "inventory" | "sales" | "purchases" | "customers" | "employees" | "finance";
+
+export type DashboardOverview = {
+  days: number;
+  firstDay: string;
+  kpis: OverviewKpi[];
+  dailySales: Array<{ day: string; sales: string; profit: string }>;
+  salesByCategory: Array<{ name: string; amount: string }>;
+  lowStock: Array<{
+    productId: string;
+    name: string;
+    sku: string;
+    quantity: string;
+    threshold: string;
+    imageUrl: string | null;
+  }>;
+  topSelling: Array<{ productId: string; name: string; quantity: string; revenue: string; imageUrl: string | null }>;
+  recent: Array<{
+    type: "sale" | "purchase" | "customer";
+    id: string;
+    title: string;
+    amount: string | null;
+    at: string;
+  }>;
+};
+
+export type AlertsSummary = {
+  total: number;
+  items: Array<{
+    key: "lowStock" | "overdueDebts" | "openFindings" | "uncertainPayments";
+    count: number;
+    href: string;
+  }>;
+};

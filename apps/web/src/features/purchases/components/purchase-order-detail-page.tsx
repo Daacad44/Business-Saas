@@ -109,7 +109,7 @@ export function PurchaseOrderDetailPage({ orderId }: { orderId: string }) {
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl">{data.orderNumber}</h1>
+          <h1 className="page-title">{data.orderNumber}</h1>
           <p className="mt-1 text-sm text-muted">
             {supplier.data?.name ?? data.supplierId} · {warehouseName}
           </p>
@@ -144,7 +144,7 @@ export function PurchaseOrderDetailPage({ orderId }: { orderId: string }) {
           {canReceive ? (
             <Link
               href={`/purchases/new?purchaseOrderId=${data.id}`}
-              className="inline-flex h-9 items-center rounded-full bg-brand px-3 text-xs font-semibold text-paper hover:bg-brand-dark"
+              className="inline-flex h-9 items-center rounded-lg bg-brand px-3 text-xs font-semibold text-paper hover:bg-brand-dark"
             >
               {t("receive")}
             </Link>

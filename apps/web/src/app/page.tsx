@@ -21,7 +21,7 @@ export default async function HomePage() {
           </Link>
           <Link
             href="/register"
-            className="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-paper hover:bg-brand-dark"
+            className="inline-flex h-10 items-center rounded-xl bg-brand px-5 text-sm font-semibold text-paper hover:bg-brand-dark"
           >
             {nav("register")}
           </Link>
@@ -36,13 +36,13 @@ export default async function HomePage() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href="/register"
-              className="inline-flex h-12 items-center rounded-full bg-brand px-6 text-sm font-semibold text-paper hover:bg-brand-dark"
+              className="inline-flex h-12 items-center rounded-xl bg-brand px-6 text-sm font-semibold text-paper hover:bg-brand-dark"
             >
               {t("primary")}
             </Link>
             <Link
               href="/login"
-              className="inline-flex h-12 items-center rounded-full border border-line bg-paper px-6 text-sm font-semibold text-ink hover:border-ink"
+              className="inline-flex h-12 items-center rounded-xl border border-line bg-paper px-6 text-sm font-semibold text-ink hover:border-ink"
             >
               {t("secondary")}
             </Link>
@@ -50,15 +50,15 @@ export default async function HomePage() {
           <p className="mt-6 text-sm text-muted">{t("phase")}</p>
         </div>
         <div className="grid gap-4">
-          <article className="rounded-3xl border border-line bg-paper/80 p-6 backdrop-blur">
+          <article className="rounded-2xl border border-line bg-paper/80 p-6 backdrop-blur">
             <h2 className="font-display text-2xl text-brand">{t("f1")}</h2>
             <p className="mt-2 text-muted">{t("f1b")}</p>
           </article>
-          <article className="rounded-3xl border border-line bg-paper/80 p-6 backdrop-blur">
+          <article className="rounded-2xl border border-line bg-paper/80 p-6 backdrop-blur">
             <h2 className="font-display text-2xl text-brand">{t("f2")}</h2>
             <p className="mt-2 text-muted">{t("f2b")}</p>
           </article>
-          <article className="rounded-3xl border border-line bg-paper/80 p-6 backdrop-blur">
+          <article className="rounded-2xl border border-line bg-paper/80 p-6 backdrop-blur">
             <h2 className="font-display text-2xl text-brand">{t("f3")}</h2>
             <p className="mt-2 text-muted">{t("f3b")}</p>
           </article>

@@ -98,7 +98,7 @@ export function ProductDetailPage({ productId }: { productId: string }) {
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl">{data.name}</h1>
+          <h1 className="page-title">{data.name}</h1>
           <p className="mt-1 text-sm text-muted">
             {data.sku}
             {data.barcode ? ` · ${data.barcode}` : ""}
@@ -110,19 +110,19 @@ export function ProductDetailPage({ productId }: { productId: string }) {
       </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-4">
-        <div className="rounded-3xl border border-line bg-paper p-4">
+        <div className="rounded-2xl border border-line bg-paper p-4">
           <p className="text-xs text-muted">{t("costPrice")}</p>
           <p className="mt-1 font-display text-2xl">{formatMoney(data.costPrice)}</p>
         </div>
-        <div className="rounded-3xl border border-line bg-paper p-4">
+        <div className="rounded-2xl border border-line bg-paper p-4">
           <p className="text-xs text-muted">{t("sellingPrice")}</p>
           <p className="mt-1 font-display text-2xl">{formatMoney(data.sellingPrice)}</p>
         </div>
-        <div className="rounded-3xl border border-line bg-paper p-4">
+        <div className="rounded-2xl border border-line bg-paper p-4">
           <p className="text-xs text-muted">{t("category")}</p>
           <p className="mt-1 font-display text-2xl">{categoryName ?? "—"}</p>
         </div>
-        <div className="rounded-3xl border border-line bg-paper p-4">
+        <div className="rounded-2xl border border-line bg-paper p-4">
           <p className="text-xs text-muted">{t("unit")}</p>
           <p className="mt-1 font-display text-2xl">{unit ? `${unit.name} (${unit.symbol})` : "—"}</p>
         </div>

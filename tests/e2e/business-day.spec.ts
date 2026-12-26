@@ -14,6 +14,7 @@ async function register(page: Page, url: string, name: string, email: string) {
   await page.fill("#fullName", name);
   await page.fill("#email", email);
   await page.fill("#password", password);
+  await page.fill("#confirmPassword", password);
   await page.click("button[type=submit]");
 }
 
@@ -93,9 +94,9 @@ test("from an empty account to reports, with an employee and a second business",
   await cashier.getByRole("combobox").first().fill(`PAR-${run}`);
   await cashier.getByRole("option").first().waitFor();
   await cashier.getByRole("combobox").first().press("Enter");
-  await expect(cashier.locator("table")).toContainText("Paracetamol");
+  await expect(cashier.getByRole("list", { name: "Cart", exact: true })).toContainText("Paracetamol");
   await cashier.waitForTimeout(11_000);
-  await cashier.keyboard.press("F4");
+  await cashier.keyboard.press("F12");
   await cashier.getByRole("dialog").getByRole("button").last().click();
   await cashier.waitForURL("**/pos/receipts/**");
   await expect(cashier.locator("main")).toContainText("S-000001");

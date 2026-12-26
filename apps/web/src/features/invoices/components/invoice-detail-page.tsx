@@ -163,7 +163,7 @@ export function InvoiceDetailPage({ invoiceId }: { invoiceId: string }) {
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl">{data.invoiceNumber}</h1>
+          <h1 className="page-title">{data.invoiceNumber}</h1>
           <p className="mt-1 text-sm text-muted">
             {t("issuedAt")}: {formatDate(data.issuedAt)}
             {data.sale ? (

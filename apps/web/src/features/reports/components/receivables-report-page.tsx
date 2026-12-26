@@ -72,7 +72,7 @@ export function ReceivablesReportPage() {
 
   return (
     <div>
-      <h1 className="font-display text-4xl">{t("receivablesTitle")}</h1>
+      <h1 className="page-title">{t("receivablesTitle")}</h1>
       <p className="mt-2 max-w-2xl text-muted">{t("receivablesIntro")}</p>
 
       <div className="mt-6">

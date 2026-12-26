@@ -1139,7 +1139,8 @@
       "remainder": "On account",
       "nonCashOver": "Card, mobile money and transfers cannot be more than the total. Only cash gives change.",
       "invalid": "Check the payment amounts.",
-      "customerRequired": "Choose a customer to put the unpaid part on account."
+      "customerRequired": "Choose a customer to put the unpaid part on account.",
+      "quick": "Quick payment methods"
     },
     "receipt": {
       "pendingNumber": "Not yet numbered",
@@ -1281,6 +1282,31 @@
       "waitingSales": "{count, plural, one {# sale waiting} other {# sales waiting}}",
       "nothingWaiting": "Nothing waiting",
       "neverSynced": "Not yet"
+    },
+    "description": "Sell to customers quickly, simply and safely.",
+    "grid": {
+      "categories": "Categories",
+      "all": "All",
+      "pages": "Product pages",
+      "empty": "No products to sell yet",
+      "emptyDescription": "Add products, or search above.",
+      "add": "Add {name}, {price}",
+      "stock": "Stock: {quantity}"
+    },
+    "cart": {
+      "title": "Current sale (Cart)",
+      "clear": "Clear",
+      "less": "One fewer {name}",
+      "more": "One more {name}",
+      "subtotal": "Subtotal ({count} items)"
+    },
+    "bar": {
+      "label": "Till shortcuts",
+      "scan": "Scan barcode",
+      "customer": "Customer",
+      "discount": "Discount",
+      "history": "Past sales",
+      "pay": "Pay"
     }
   },
   "sales": {
@@ -2491,5 +2517,147 @@
       "findings": "Is there anything unusual?",
       "draftOrder": "Create a purchase order for what I need to reorder"
     }
+  },
+  "shell": {
+    "menu": "Menu",
+    "openMenu": "Open menu",
+    "plan": "{name} Plan",
+    "activeUntil": "Active till {date}",
+    "planActive": "Active",
+    "searchPlaceholder": "Search pages, products, customers…",
+    "searchLabel": "Search",
+    "searching": "Searching…",
+    "noMatches": "Nothing matches",
+    "kind": {
+      "page": "Page",
+      "product": "Product",
+      "customer": "Customer"
+    },
+    "language": "Language",
+    "languages": {
+      "so": "Soomaali",
+      "en": "English"
+    },
+    "alerts": "Needs attention",
+    "alertsCount": "{count, plural, one {# thing needs attention} other {# things need attention}}",
+    "noAlerts": "All clear — nothing needs attention.",
+    "alert": {
+      "lowStock": "{count, plural, one {# product is} other {# products are}} low on stock",
+      "overdueDebts": "{count, plural, one {# customer debt is} other {# customer debts are}} overdue",
+      "openFindings": "{count, plural, one {# unusual activity} other {# unusual activities}} to review",
+      "uncertainPayments": "{count, plural, one {# mobile payment needs} other {# mobile payments need}} checking"
+    },
+    "help": "Help and support"
+  },
+  "overview": {
+    "kpi": {
+      "sales": "Total sales",
+      "products": "Products",
+      "inventoryValue": "Inventory value",
+      "receivables": "Customer debts",
+      "netProfit": "Net profit",
+      "grossProfit": "Gross profit",
+      "lowStock": "Low stock",
+      "outOfStock": "Out of stock",
+      "stockQuantity": "Units in stock",
+      "expiringSoon": "Expiring in 30 days",
+      "orders": "Orders",
+      "invoices": "Invoices",
+      "returns": "Returns",
+      "buyers": "Customers who bought",
+      "purchases": "Total purchases",
+      "purchaseOrders": "Purchase orders",
+      "goodsReceipts": "Goods received",
+      "supplierPayments": "Paid to suppliers",
+      "customers": "Total customers",
+      "activeCustomers": "Active customers",
+      "customerSales": "Customer sales",
+      "employees": "Total employees",
+      "activeEmployees": "Active employees",
+      "onLeave": "On leave",
+      "roles": "Roles",
+      "branches": "Branches",
+      "income": "Total income",
+      "expenses": "Total expenses",
+      "payables": "Owed to suppliers",
+      "cash": "Cash and bank"
+    },
+    "new": "New",
+    "dashboardTitle": "Dashboard",
+    "welcome": "Welcome back, {name}! Here is how your business is doing.",
+    "welcomeNoName": "Here is how your business is doing.",
+    "period": "Period",
+    "lastDays": "{days} days",
+    "salesChart": "Sales, last {days} days",
+    "series": {
+      "sales": "Sales",
+      "profit": "Profit"
+    },
+    "byCategory": "Sales by category",
+    "totalSales": "Total sales",
+    "otherCategories": "Other",
+    "noCategory": "No category",
+    "noSalesYet": "No sales in this period yet.",
+    "lowStock": "Low stock",
+    "viewAll": "View all",
+    "units": "{quantity} left",
+    "stockHealthy": "Stock levels are healthy.",
+    "topSelling": "Top selling",
+    "sold": "{quantity} sold",
+    "recent": "Recent activity",
+    "recentType": {
+      "sale": "Sale {title}",
+      "purchase": "Goods received {title}",
+      "customer": "New customer: {title}"
+    },
+    "nothingYet": "Nothing yet.",
+    "posBanner": {
+      "title": "Daljir One POS",
+      "text": "Fast checkout, accurate stock and instant reports.",
+      "open": "Open POS"
+    },
+    "ago": {
+      "now": "just now",
+      "minutes": "{count, plural, one {# minute} other {# minutes}} ago",
+      "hours": "{count, plural, one {# hour} other {# hours}} ago",
+      "days": "{count, plural, one {# day} other {# days}} ago"
+    },
+    "intro": {
+      "products": "Manage all your products, stock, prices, barcodes and details.",
+      "purchases": "Purchase orders, goods received from suppliers, returns and supplier payments.",
+      "sales": "All sales, orders, invoices, returns and customer payments.",
+      "customers": "Your customers, what they buy, what they owe and how to reach them."
+    }
+  },
+  "authLayout": {
+    "headline": "One Platform. Every Business.",
+    "intro": "Run your business, stock, sales, finance and staff in one place.",
+    "features": {
+      "inventory": "Inventory & stock management",
+      "pos": "POS & sales",
+      "finance": "Finance & accounting",
+      "branches": "Multi-branch & multi-business"
+    },
+    "joinTitle": "Join Daljir One",
+    "joinIntro": "Create a new account and start running your business the modern way.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "confirmPassword": "Confirm password",
+    "passwordsDiffer": "The two passwords are not the same.",
+    "phoneHint": "Phone (e.g. +25261…)",
+    "resetDoneTitle": "Password changed!"
+  },
+  "productsPanel": {
+    "title": "Product details",
+    "stock": "Stock",
+    "costPrice": "Buying price",
+    "tax": "Tax",
+    "units": "{quantity} units",
+    "lowWarning": "Stock is at or below the reorder level.",
+    "open": "Open product"
+  },
+  "customerPanel": {
+    "title": "Customer details",
+    "open": "Open customer"
   }
 }

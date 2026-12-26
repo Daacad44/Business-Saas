@@ -202,7 +202,7 @@ export function StockCountDetailPage({ id }: { id: string }) {
       </Link>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl">{count.data?.countNumber ?? t("title")}</h1>
+          <h1 className="page-title">{count.data?.countNumber ?? t("title")}</h1>
           {count.data ? (
             <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
               <Badge variant={countStatusVariant(count.data.status)}>{t(`statusName.${count.data.status}`)}</Badge>

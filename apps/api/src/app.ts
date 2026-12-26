@@ -13,6 +13,7 @@ import { branchesRouter } from "./modules/branches/branches.routes.js";
 import { businessTemplatesRouter } from "./modules/business-templates/index.js";
 import { businessesRouter } from "./modules/businesses/businesses.routes.js";
 import { customersRouter, debtsRouter } from "./modules/customers/customers.routes.js";
+import { overviewRouter } from "./modules/overview/index.js";
 import { notificationsRouter } from "./modules/notifications/notifications.routes.js";
 import { permissionsRouter, rolesRouter } from "./modules/roles/roles.routes.js";
 import { invoicesRouter, salesRouter } from "./modules/sales/sales.routes.js";
@@ -133,6 +134,7 @@ export function createApp() {
   app.use("/api/v1/admin", adminSubscriptionsRouter);
   app.use("/api/v1/automation", automationRouter);
   app.use("/api/v1/notifications", notificationsRouter);
+  app.use("/api/v1/overview", overviewRouter);
   app.use("/api/v1", crmRouter);
 
   app.use((_req, _res, next) => next(notFound("Route not found")));

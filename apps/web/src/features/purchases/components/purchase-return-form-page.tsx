@@ -99,7 +99,7 @@ export function PurchaseReturnFormPage({ purchaseId }: { purchaseId: string }) {
         {t("backToPurchase")}
       </Link>
 
-      <h1 className="mt-4 font-display text-4xl">{t("newReturn")}</h1>
+      <h1 className="mt-4 page-title">{t("newReturn")}</h1>
       <p className="mt-1 text-sm text-muted">{purchase.data.purchaseNumber}</p>
 
       <form className="mt-6 space-y-6" onSubmit={form.handleSubmit(onSubmit)}>
@@ -144,7 +144,7 @@ export function PurchaseReturnFormPage({ purchaseId }: { purchaseId: string }) {
         <div className="flex justify-end gap-3">
           <Link
             href={`/purchases/${purchaseId}`}
-            className="inline-flex h-11 items-center rounded-full border border-line px-5 text-sm font-semibold text-ink hover:border-ink"
+            className="inline-flex h-10 items-center rounded-xl border border-line px-5 text-sm font-semibold text-ink hover:border-ink"
           >
             {tc("cancel")}
           </Link>

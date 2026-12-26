@@ -124,7 +124,7 @@ export function SaleDetailPage({ saleId }: { saleId: string }) {
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl">{data.saleNumber}</h1>
+          <h1 className="page-title">{data.saleNumber}</h1>
           <p className="mt-1 text-sm text-muted">
             {formatDateTime(data.soldAt)} · {data.type === "CASH" ? t("typeCash") : t("typeCredit")}
           </p>
@@ -140,7 +140,7 @@ export function SaleDetailPage({ saleId }: { saleId: string }) {
       </div>
 
       {invoice ? (
-        <div className="mt-6 rounded-3xl border border-line bg-paper p-6">
+        <div className="mt-6 rounded-2xl border border-line bg-paper p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm text-muted">{t("invoice")}</p>

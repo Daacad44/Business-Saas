@@ -301,7 +301,7 @@ export function StockPage() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl">{t("stockTitle")}</h1>
+          <h1 className="page-title">{t("stockTitle")}</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted">{t("stockDescription")}</p>
         </div>
         <SelectField label={t("warehouse")} value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}>

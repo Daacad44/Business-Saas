@@ -148,7 +148,7 @@ export function SaleReturnPage({ saleId }: { saleId: string }) {
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         {t("backToSale")}
       </Link>
-      <h1 className="mt-4 font-display text-4xl">{t("returnTitle", { number: sale.data.saleNumber })}</h1>
+      <h1 className="mt-4 page-title">{t("returnTitle", { number: sale.data.saleNumber })}</h1>
       <p className="mt-2 text-sm text-muted">{t("returnHint")}</p>
 
       <div className="mt-6 max-w-md">
@@ -215,7 +215,7 @@ export function SaleReturnPage({ saleId }: { saleId: string }) {
           <div className="flex justify-end gap-3">
             <Link
               href={`/sales/${saleId}`}
-              className="inline-flex h-11 items-center rounded-full border border-line px-5 text-sm font-semibold text-ink hover:border-ink"
+              className="inline-flex h-10 items-center rounded-xl border border-line px-5 text-sm font-semibold text-ink hover:border-ink"
             >
               {tc("cancel")}
             </Link>

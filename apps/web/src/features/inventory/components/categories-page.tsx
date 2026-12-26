@@ -250,11 +250,11 @@ export function CategoriesPage() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-4xl">{t("title")}</h1>
+        <h1 className="page-title">{t("title")}</h1>
         {canCreate ? <Button onClick={openCreate}>{t("addCategory")}</Button> : null}
       </div>
 
-      <div className="mt-6 rounded-3xl border border-line bg-paper p-2">
+      <div className="mt-6 rounded-2xl border border-line bg-paper p-2">
         {categories.isLoading ? (
           <div className="space-y-3 p-4">
             {Array.from({ length: 4 }).map((_, index) => (

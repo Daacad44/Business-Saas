@@ -41,7 +41,7 @@ export default function TeamPage() {
 
   return (
     <div>
-      <h1 className="font-display text-4xl">{t("title")}</h1>
+      <h1 className="page-title">{t("title")}</h1>
       <Card className="mt-6 max-w-xl">
         <h2 className="font-display text-2xl">{t("invite")}</h2>
         <form
@@ -91,7 +91,7 @@ export default function TeamPage() {
         ) : null}
       </Card>
 
-      <div className="mt-8 overflow-x-auto rounded-3xl border border-line bg-paper">
+      <div className="mt-8 overflow-x-auto rounded-2xl border border-line bg-paper">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-line text-muted">
             <tr>

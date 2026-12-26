@@ -34,7 +34,7 @@ export function StatementPage({ party, id }: { party: StatementParty; id: string
           <Link href={back} className="inline-flex items-center gap-2 text-sm font-semibold text-brand">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {t("back")}
           </Link>
-          <h1 className="mt-2 font-display text-4xl">{t(party === "customers" ? "customerTitle" : "supplierTitle")}</h1>
+          <h1 className="mt-2 page-title">{t(party === "customers" ? "customerTitle" : "supplierTitle")}</h1>
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <DateField
@@ -63,7 +63,7 @@ export function StatementPage({ party, id }: { party: StatementParty; id: string
           onRetry={() => statement.refetch()}
         />
       ) : (
-        <article className="account-statement mt-6 rounded-3xl border border-line bg-paper p-6 print:border-0 print:p-0">
+        <article className="account-statement mt-6 rounded-2xl border border-line bg-paper p-6 print:border-0 print:p-0">
           <header className="flex flex-wrap justify-between gap-4">
             <div>
               <p className="font-display text-2xl">{statement.data.business.name}</p>

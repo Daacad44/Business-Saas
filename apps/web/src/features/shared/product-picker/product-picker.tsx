@@ -34,6 +34,8 @@ export interface ProductPickerProps {
   required?: boolean;
   disabled?: boolean;
   autoFocus?: boolean;
+  /** Open the list as soon as the field is focused (default), or only once something is typed. */
+  openOnFocus?: boolean;
   className?: string;
   value?: string | null;
   onChange?: (product: ProductSummary | null) => void;
@@ -62,6 +64,7 @@ export function ProductPicker({
   required,
   disabled,
   autoFocus,
+  openOnFocus = true,
   className,
   value,
   onChange,
@@ -261,7 +264,9 @@ export function ProductPicker({
             setDraft(event.target.value);
             setOpen(true);
           }}
-          onFocus={() => setOpen(true)}
+          onFocus={() => {
+            if (openOnFocus) setOpen(true);
+          }}
           onKeyDown={onKeyDown}
           className="h-11 w-full rounded-xl border border-line bg-paper pl-9 pr-16 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand disabled:opacity-50"
         />

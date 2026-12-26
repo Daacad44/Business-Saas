@@ -59,7 +59,7 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl">{data.fullName}</h1>
+          <h1 className="page-title">{data.fullName}</h1>
           <p className="mt-1 text-sm text-muted">
             {data.phone ?? "—"}
             {data.email ? ` · ${data.email}` : ""}
@@ -69,7 +69,7 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
           {canSeeBalances ? (
             <Link
               href={`/customers/${data.id}/statement`}
-              className="inline-flex h-9 items-center rounded-full border border-line px-3 text-xs font-semibold text-ink hover:border-ink"
+              className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-xs font-semibold text-ink hover:border-ink"
             >
               {t("statement")}
             </Link>

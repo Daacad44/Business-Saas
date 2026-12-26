@@ -28,6 +28,7 @@ test("batch-tracked product: receive by batch, count the shelf, post, reconcile"
   await page.fill("#fullName", "Stock Owner");
   await page.fill("#email", `stock-${run}@daljir.test`);
   await page.fill("#password", password);
+  await page.fill("#confirmPassword", password);
   await page.click("button[type=submit]");
   await page.waitForURL("**/onboarding");
   await page.fill("#name", "Hodan Dairy");

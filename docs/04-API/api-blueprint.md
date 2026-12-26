@@ -641,6 +641,25 @@ Debit raises what is owed.
 Other changes:
 - Customers take `groupId` on create and update, and `?groupId=` on the list.
 
+## Overview (dashboard, module headlines, alerts)
+
+Read-only figures for the redesigned dashboard, the headline cards on module
+pages and the bell in the top bar. Branch and warehouse limits apply to every
+figure. Periods are the last `days` local days (today included) against the
+equal stretch before.
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/api/v1/overview/dashboard?days=7\|30\|90` | reports.read | KPIs with daily series, daily sales and profit, sales by category, low stock, top sellers, recent activity. Members with branch limits get gross profit in place of net profit (expenses are whole-business). |
+| GET | `/api/v1/overview/kpis/:module?days=` | per module | `products`, `inventory` (inventory.read), `sales` (sales.read), `customers` (customers.read), `employees` (employees.read), `purchases` (purchases.read, whole business), `finance` (accounting.read, whole business; posts waiting documents first, like the accounting reports). |
+| GET | `/api/v1/overview/alerts` | any member | Counts of low stock, overdue debts, open findings and uncertain mobile payments — each only for members who may open its page. |
+
+Also: `GET /api/v1/products` rows now carry `imageUrl` and `stockOnHand`
+(warehouses in scope; null when stock is not tracked), and POS catalogue items
+carry `categoryId`, `categoryName` and `imageUrl` for the till's product grid.
+
+---
+
 ## Daljir One Phase 9 — AI and intelligence
 
 See ADR-0013. All figures are computed in code; the assistant only reads,

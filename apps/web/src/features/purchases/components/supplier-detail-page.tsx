@@ -181,7 +181,7 @@ export function SupplierDetailPage({ supplierId }: { supplierId: string }) {
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl">{data.name}</h1>
+          <h1 className="page-title">{data.name}</h1>
           <p className="mt-1 text-sm text-muted">
             {data.contactPerson ?? "—"}
             {data.phone ? ` · ${data.phone}` : ""}
@@ -191,7 +191,7 @@ export function SupplierDetailPage({ supplierId }: { supplierId: string }) {
         <div className="flex items-center gap-3">
           <Link
             href={`/suppliers/${data.id}/statement`}
-            className="inline-flex h-9 items-center rounded-full border border-line px-3 text-xs font-semibold text-ink hover:border-ink"
+            className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-xs font-semibold text-ink hover:border-ink"
           >
             {t("statement")}
           </Link>
@@ -215,7 +215,7 @@ export function SupplierDetailPage({ supplierId }: { supplierId: string }) {
           {canPay ? (
             <Link
               href={`/payments/new?supplierId=${data.id}`}
-              className="inline-flex h-9 items-center rounded-full bg-brand px-3 text-xs font-semibold text-paper hover:bg-brand-dark"
+              className="inline-flex h-9 items-center rounded-lg bg-brand px-3 text-xs font-semibold text-paper hover:bg-brand-dark"
             >
               {t("recordPayment")}
             </Link>

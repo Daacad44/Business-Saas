@@ -12,13 +12,14 @@ import { errorMessage } from "@/lib/api-errors";
 import { switchBusiness } from "@/lib/auth";
 import { homePath } from "@/lib/navigation";
 
-function BusinessLogo({ membership }: { membership: MembershipSummary }) {
+function BusinessLogo({ membership, large }: { membership: MembershipSummary; large?: boolean }) {
+  const size = large ? "h-10 w-10" : "h-8 w-8";
   if (membership.logoUrl) {
     // eslint-disable-next-line @next/next/no-img-element -- tenant logos live on arbitrary https hosts
-    return <img src={membership.logoUrl} alt="" className="h-8 w-8 rounded-lg object-cover" />;
+    return <img src={membership.logoUrl} alt="" className={`${size} rounded-lg object-cover`} />;
   }
   return (
-    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/10 text-brand">
+    <span className={`flex ${size} shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand`}>
       <Store className="h-4 w-4" aria-hidden="true" />
     </span>
   );
@@ -27,10 +28,14 @@ function BusinessLogo({ membership }: { membership: MembershipSummary }) {
 export function BusinessSwitcher({
   memberships,
   current,
+  tone = "light",
 }: {
   memberships: MembershipSummary[];
   current: MembershipSummary;
+  /** "dark" on the navy sidebar. */
+  tone?: "light" | "dark";
 }) {
+  const dark = tone === "dark";
   const t = useTranslations("switcher");
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -77,18 +82,24 @@ export function BusinessSwitcher({
         aria-expanded={open}
         aria-label={t("label", { name: current.businessName })}
         onClick={() => setOpen((value) => !value)}
-        className="flex max-w-full items-center gap-3 rounded-2xl border border-line bg-paper px-3 py-2 text-left hover:border-ink focus:outline-none focus:ring-2 focus:ring-brand"
+        className={
+          dark
+            ? "flex w-full items-center gap-3 rounded-xl border border-paper/10 bg-paper/[0.06] px-3 py-2.5 text-left transition hover:bg-paper/10 focus:outline-none focus:ring-2 focus:ring-accent"
+            : "flex max-w-full items-center gap-3 rounded-xl border border-line bg-paper px-3 py-2 text-left hover:border-brand/40 focus:outline-none focus:ring-2 focus:ring-brand"
+        }
       >
-        <BusinessLogo membership={current} />
-        <span className="min-w-0">
-          <span className="block truncate text-sm font-semibold text-ink">{current.businessName}</span>
-          <span className="block truncate text-xs text-muted">{current.roleName}</span>
+        <BusinessLogo membership={current} large={dark} />
+        <span className="min-w-0 flex-1">
+          <span className={`block truncate text-sm font-semibold ${dark ? "text-paper" : "text-ink"}`}>
+            {current.businessName}
+          </span>
+          <span className={`block truncate text-xs ${dark ? "text-paper/60" : "text-muted"}`}>{current.roleName}</span>
         </span>
-        <ChevronDown className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+        <ChevronDown className={`h-4 w-4 shrink-0 ${dark ? "text-paper/60" : "text-muted"}`} aria-hidden="true" />
       </button>
 
       {open ? (
-        <div className="absolute left-0 z-40 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-paper p-2 shadow-lg">
+        <div className="absolute left-0 z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-paper p-2 text-ink shadow-[var(--shadow-pop)]">
           <ul className="max-h-72 overflow-y-auto">
             {memberships.map((membership) => {
               const active = membership.businessId === current.businessId;

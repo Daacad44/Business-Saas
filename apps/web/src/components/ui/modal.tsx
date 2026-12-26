@@ -100,7 +100,7 @@ export function Modal({ open, onClose, title, description, children, footer, cla
         tabIndex={-1}
         className={cn(
           // Never taller than the screen: the body scrolls, the title and buttons stay in view.
-          "relative z-10 flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col rounded-3xl border border-line bg-paper p-6 shadow-xl focus:outline-none",
+          "relative z-10 flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col rounded-2xl border border-line bg-paper p-6 shadow-xl focus:outline-none",
           className,
         )}
       >

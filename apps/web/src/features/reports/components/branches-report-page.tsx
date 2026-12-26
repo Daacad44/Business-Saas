@@ -40,7 +40,7 @@ export function BranchesReportPage() {
 
   return (
     <div>
-      <h1 className="font-display text-4xl">{t("branchesTitle")}</h1>
+      <h1 className="page-title">{t("branchesTitle")}</h1>
       <p className="mt-2 max-w-2xl text-muted">{t("branchesIntro")}</p>
 
       <div className="mt-6">

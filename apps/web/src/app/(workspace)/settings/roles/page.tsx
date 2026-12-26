@@ -19,7 +19,7 @@ export default function RolesPage() {
 
   return (
     <div>
-      <h1 className="font-display text-4xl">{t("title")}</h1>
+      <h1 className="page-title">{t("title")}</h1>
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         {(roles.data ?? []).map((role) => (
           <Card key={role.id}>

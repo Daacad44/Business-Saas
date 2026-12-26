@@ -29,6 +29,7 @@ test("employees work where they are assigned; reports compare branches and recor
   await page.fill("#fullName", "Owner");
   await page.fill("#email", `p7-owner-${run}@daljir.test`);
   await page.fill("#password", `Test-only-${run}`);
+  await page.fill("#confirmPassword", `Test-only-${run}`);
   await page.click("button[type=submit]");
   await page.waitForURL("**/onboarding");
   await page.fill("#name", "Xamar Stores");

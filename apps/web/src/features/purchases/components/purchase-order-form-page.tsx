@@ -117,7 +117,7 @@ export function PurchaseOrderFormPage() {
         action={
           <Link
             href="/suppliers"
-            className="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-paper hover:bg-brand-dark"
+            className="inline-flex h-10 items-center rounded-xl bg-brand px-5 text-sm font-semibold text-paper hover:bg-brand-dark"
           >
             {t("manageSuppliers")}
           </Link>
@@ -134,7 +134,7 @@ export function PurchaseOrderFormPage() {
         action={
           <Link
             href="/settings/locations"
-            className="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-paper hover:bg-brand-dark"
+            className="inline-flex h-10 items-center rounded-xl bg-brand px-5 text-sm font-semibold text-paper hover:bg-brand-dark"
           >
             {t("manageLocations")}
           </Link>
@@ -150,7 +150,7 @@ export function PurchaseOrderFormPage() {
         {t("backToOrders")}
       </Link>
 
-      <h1 className="mt-4 font-display text-4xl">{t("newOrder")}</h1>
+      <h1 className="mt-4 page-title">{t("newOrder")}</h1>
 
       <form className="mt-6 space-y-6" onSubmit={form.handleSubmit(onSubmit)}>
         <Card className="grid gap-4 sm:grid-cols-2">
@@ -255,7 +255,7 @@ export function PurchaseOrderFormPage() {
         <div className="flex justify-end gap-3">
           <Link
             href="/purchase-orders"
-            className="inline-flex h-11 items-center rounded-full border border-line px-5 text-sm font-semibold text-ink hover:border-ink"
+            className="inline-flex h-10 items-center rounded-xl border border-line px-5 text-sm font-semibold text-ink hover:border-ink"
           >
             {tc("cancel")}
           </Link>

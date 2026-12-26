@@ -66,7 +66,7 @@ export function SessionsPage() {
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-4xl">{t("title")}</h1>
+        <h1 className="page-title">{t("title")}</h1>
         <select
           aria-label={t("status")}
           value={status}

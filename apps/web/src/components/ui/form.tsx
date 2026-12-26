@@ -42,7 +42,12 @@ export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLS
 }
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-3xl border border-line bg-paper p-6 shadow-sm", className)} {...props} />;
+  return (
+    <div
+      className={cn("rounded-2xl border border-line/80 bg-paper p-5 shadow-[var(--shadow-card)]", className)}
+      {...props}
+    />
+  );
 }
 
 export function FieldError({ message }: { message?: string }) {

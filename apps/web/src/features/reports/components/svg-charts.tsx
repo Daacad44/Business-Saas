@@ -126,7 +126,7 @@ export function BarChart({
 
   if (data.length === 0) {
     return (
-      <p className="rounded-3xl border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+      <p className="rounded-2xl border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
         {emptyLabel}
       </p>
     );
@@ -208,7 +208,7 @@ export function LineChart({
 
   if (data.length === 0) {
     return (
-      <p className="rounded-3xl border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+      <p className="rounded-2xl border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
         {emptyLabel}
       </p>
     );
@@ -298,7 +298,7 @@ export function StackedBarChart({
 
   if (bars.length === 0) {
     return (
-      <p className="rounded-3xl border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+      <p className="rounded-2xl border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
         {emptyLabel}
       </p>
     );

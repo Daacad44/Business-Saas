@@ -1,69 +1,111 @@
 "use client";
 
+import { ArrowLeft, ArrowRight, Check, KeyRound, Lock } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
-import { LanguageSwitcher } from "@/components/language-switcher";
+import { AuthIcon, AuthLayout } from "@/components/auth/auth-layout";
+import { IconField } from "@/components/auth/icon-field";
 import { Button } from "@/components/ui/button";
-import { Card, FieldError, Input, Label } from "@/components/ui/form";
+import { FieldError } from "@/components/ui/form";
 import { errorMessage } from "@/lib/api-errors";
 import { resetPassword } from "@/lib/auth";
-import { BrandLogo } from "@/components/brand-logo";
 
 function ResetPasswordForm() {
   const t = useTranslations("password");
+  const tl = useTranslations("authLayout");
+  const nav = useTranslations("nav");
   const token = useSearchParams().get("token") ?? "";
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string>();
+  const [pending, setPending] = useState(false);
 
   async function onSubmit(formData: FormData) {
     setError(undefined);
+    if (formData.get("password") !== formData.get("confirmPassword")) {
+      setError(tl("passwordsDiffer"));
+      return;
+    }
+    setPending(true);
     try {
       await resetPassword(token, String(formData.get("password")));
       setDone(true);
     } catch (err) {
       setError(errorMessage(err, t("failed")));
+    } finally {
+      setPending(false);
     }
   }
 
-  return (
-    <Card>
-      <h1 className="font-display text-3xl">{t("resetTitle")}</h1>
-      <p className="mt-2 text-sm text-muted" role="status">
-        {done ? t("done") : t("resetBody")}
-      </p>
-      {done ? null : (
-        <form action={onSubmit} className="mt-6 space-y-4">
-          <div>
-            <Label htmlFor="password">{t("newPassword")}</Label>
-            <Input id="password" name="password" type="password" autoComplete="new-password" minLength={10} required />
-          </div>
-          <FieldError message={error} />
-          <Button type="submit" className="w-full">
-            {t("save")}
+  if (done) {
+    return (
+      <div className="text-center">
+        <AuthIcon tone="success">
+          <Check className="h-10 w-10" strokeWidth={3} aria-hidden="true" />
+        </AuthIcon>
+        <h1 className="font-display text-[26px] font-bold tracking-tight">{tl("resetDoneTitle")}</h1>
+        <p className="mt-2 text-sm text-muted" role="status">
+          {t("done")}
+        </p>
+        <Link href="/login" className="mt-8 block">
+          <Button size="lg" className="w-full">
+            {nav("login")}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Button>
-        </form>
-      )}
-      <Link href="/login" className="mt-4 inline-block text-sm font-semibold text-brand">
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="text-center">
+      <AuthIcon>
+        <KeyRound className="h-8 w-8" aria-hidden="true" />
+      </AuthIcon>
+      <h1 className="font-display text-[26px] font-bold tracking-tight">{t("resetTitle")}</h1>
+      <p className="mt-2 text-sm text-muted">{t("resetBody")}</p>
+      <form action={onSubmit} className="mt-6 space-y-3 text-left">
+        <IconField
+          id="password"
+          label={t("newPassword")}
+          icon={Lock}
+          type="password"
+          autoComplete="new-password"
+          minLength={10}
+          required
+        />
+        <IconField
+          id="confirmPassword"
+          label={tl("confirmPassword")}
+          icon={Lock}
+          type="password"
+          autoComplete="new-password"
+          minLength={10}
+          required
+        />
+        <FieldError message={error} />
+        <Button type="submit" size="lg" className="w-full" disabled={pending}>
+          {t("save")}
+        </Button>
+      </form>
+      <Link
+        href="/login"
+        className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-ink hover:text-brand"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         {t("backToLogin")}
       </Link>
-    </Card>
+    </div>
   );
 }
 
 export default function Page() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
-      <div className="mb-6 flex items-center justify-between">
-        <Link href="/" aria-label="Daljir One">
-          <BrandLogo />
-        </Link>
-        <LanguageSwitcher />
-      </div>
+    <AuthLayout>
       <Suspense>
         <ResetPasswordForm />
       </Suspense>
-    </main>
+    </AuthLayout>
   );
 }

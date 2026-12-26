@@ -190,7 +190,7 @@ export function PurchaseRequestDetailPage({ id }: { id: string }) {
           <Link href="/purchase-requests" className="text-sm font-semibold text-brand">
             ← {t("title")}
           </Link>
-          <h1 className="mt-2 font-display text-4xl">{data.requestNumber}</h1>
+          <h1 className="mt-2 page-title">{data.requestNumber}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted">
             <RequestStatusBadge status={data.status} />
             <span>{t("byOn", { name: data.requestedByName ?? "—", date: formatDate(data.createdAt) })}</span>

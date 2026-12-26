@@ -54,7 +54,7 @@ export default function LocationsPage() {
 
   return (
     <div>
-      <h1 className="font-display text-4xl">{t("title")}</h1>
+      <h1 className="page-title">{t("title")}</h1>
       <FieldError message={error} />
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card>
@@ -100,7 +100,7 @@ export default function LocationsPage() {
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
-        <div className="rounded-3xl border border-line bg-paper">
+        <div className="rounded-2xl border border-line bg-paper">
           {(branches.data ?? []).map((branch) => (
             <div
               key={branch.id}
@@ -121,7 +121,7 @@ export default function LocationsPage() {
           ))}
           {branches.data?.length === 0 ? <p className="p-4 text-muted">{t("emptyBranches")}</p> : null}
         </div>
-        <div className="rounded-3xl border border-line bg-paper">
+        <div className="rounded-2xl border border-line bg-paper">
           {(warehouses.data ?? []).map((warehouse) => (
             <div
               key={warehouse.id}

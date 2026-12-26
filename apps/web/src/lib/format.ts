@@ -271,3 +271,18 @@ export function formatPercent(value: MoneyInput, options: FormatPercentOptions =
     maximumFractionDigits,
   }).format(ratio);
 }
+
+/** Short money for chart axes: $24.5K, $1.2M. */
+export function formatCompactMoney(value: number, options: { currency?: string; locale?: string } = {}): string {
+  const { currency = businessCurrency, locale = DEFAULT_LOCALE } = options;
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency,
+      notation: "compact",
+      maximumFractionDigits: 1,
+    }).format(value);
+  } catch {
+    return String(Math.round(value));
+  }
+}

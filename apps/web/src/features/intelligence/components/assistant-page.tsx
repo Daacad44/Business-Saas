@@ -211,7 +211,7 @@ export function AssistantPage() {
         </nav>
       </aside>
 
-      <section className="flex min-h-[70vh] flex-col rounded-3xl border border-line bg-canvas">
+      <section className="flex min-h-[70vh] flex-col rounded-2xl border border-line bg-canvas">
         <header className="border-b border-line px-5 py-4">
           <h1 className="font-display text-2xl">{t("title")}</h1>
           <p className="text-xs text-muted">
