@@ -46,8 +46,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
 
   return (
-    <div className="min-h-screen bg-canvas lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-screen lg:block">{sidebar}</aside>
+    <div className="min-h-screen bg-canvas lg:pl-[272px]">
+      {/* Fixed, not sticky: it must fill the window however long the page is. */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[272px] lg:block">{sidebar}</aside>
       {drawerOpen ? (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={shell("menu")}>
           <div className="absolute inset-0 bg-navy/50" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
