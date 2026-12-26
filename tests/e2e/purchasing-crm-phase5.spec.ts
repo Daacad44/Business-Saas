@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { onboard } from "./onboarding";
 
 /** Blueprint Phase 5: request → approval → purchase order → receipt → supplier invoice; groups and statements. */
 
@@ -29,8 +30,7 @@ test("purchase request to supplier invoice; customer group and statements", asyn
   await page.fill("#confirmPassword", `Test-only-${run}`);
   await page.click("button[type=submit]");
   await page.waitForURL("**/onboarding");
-  await page.fill("#name", "Daryeel Store");
-  await page.click("button[type=submit]");
+  await onboard(page, "Daryeel Store");
   await page.waitForURL("**/dashboard");
 
   await api(page, "POST", "/products", { name: "Cooking oil 3L", sku: `OIL-${run}`, sellingPrice: 8, costPrice: 5 });

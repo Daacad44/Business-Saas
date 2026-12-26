@@ -30,3 +30,12 @@ export const LIMITED_RESOURCES = {
   products: "maxProducts",
 } as const;
 export type LimitedResource = keyof typeof LIMITED_RESOURCES;
+
+/**
+ * Plans an owner may pick for themselves when setting up a business: free
+ * plans, or paid plans that start with a trial. Anything else is switched
+ * on by the platform team once paid for.
+ */
+export function selfServicePlan(plan: { isActive: boolean; monthlyPrice: { isZero(): boolean }; trialDays: number }) {
+  return plan.isActive && (plan.monthlyPrice.isZero() || plan.trialDays > 0);
+}

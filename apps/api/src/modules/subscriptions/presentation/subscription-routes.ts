@@ -14,6 +14,9 @@ subscriptionsRouter.get(
   asyncHandler(controller.getCurrentSubscription),
 );
 
+/** Any signed-in user, so a new owner can pick a plan before the business exists. */
+subscriptionsRouter.get("/plans", requireAuth, asyncHandler(controller.listAvailablePlans));
+
 export const adminSubscriptionsRouter = Router();
 adminSubscriptionsRouter.use(requireAuth, requirePlatformAdmin);
 adminSubscriptionsRouter.get("/subscription-plans", asyncHandler(controller.listPlans));

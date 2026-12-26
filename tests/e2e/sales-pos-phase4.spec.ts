@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { onboard } from "./onboarding";
 
 /** Blueprint Phase 4: a till with a cash drawer, split payment, receipt, and a quotation through to a sale. */
 
@@ -29,8 +30,7 @@ test("till: open drawer, split payment, receipt, close drawer; quotation to sale
   await page.fill("#confirmPassword", `Test-only-${run}`);
   await page.click("button[type=submit]");
   await page.waitForURL("**/onboarding");
-  await page.fill("#name", "Hodan Market");
-  await page.click("button[type=submit]");
+  await onboard(page, "Hodan Market");
   await page.waitForURL("**/dashboard");
 
   const product = await api<{ id: string }>(page, "POST", "/products", {

@@ -118,18 +118,18 @@
     "warehouseCode": "Koodhka bakhaarka",
     "submit": "Dhammee dejinta",
     "types": {
-      "RETAIL": "Tafaariiq",
-      "WHOLESALE": "Jumlo",
-      "SUPERMARKET": "Suuq weyn",
-      "PHARMACY": "Farmashi",
-      "ELECTRONICS": "Elektaroonig",
-      "CLOTHING": "Dhar",
-      "HARDWARE": "Qalab",
+      "RETAIL": "Dukaan ka Yaryar",
+      "WHOLESALE": "Iibsi Weyn",
+      "SUPERMARKET": "Supermarket",
+      "PHARMACY": "Farmashiye",
+      "ELECTRONICS": "Electronics",
+      "CLOTHING": "Dhar & Dharka",
+      "HARDWARE": "Qalab Dhisme",
       "MOBILE": "Dukaan mobil",
-      "AUTO_PARTS": "Qaybaha baabuurta",
+      "AUTO_PARTS": "Qaybaha Baabuurta",
       "GENERAL_TRADING": "Ganacsi guud",
-      "OTHER": "Kan kale",
-      "RESTAURANT": "Maqaayad",
+      "OTHER": "Kale",
+      "RESTAURANT": "Makhaayad",
       "MANUFACTURING": "Warshad",
       "AGRICULTURE": "Beeraha",
       "DISTRIBUTION": "Qaybinta alaabta"
@@ -2659,5 +2659,150 @@
   "customerPanel": {
     "title": "Faahfaahinta macmiilka",
     "open": "Fur macmiilka"
+  },
+  "onboardingWizard": {
+    "title": "Diiwaangelinta Ganacsiga (Business Onboarding)",
+    "intro": "Raac tallaabooyinka hoose si aad u diyaarsato ganacsigaaga Daljir One.",
+    "help": "Caawimaad",
+    "progress": "Horumarka dejinta",
+    "steps": {
+      "type": "Nooca Ganacsiga",
+      "details": "Macluumaadka Guud",
+      "settings": "Dejinta (Settings)",
+      "plan": "Qorshaha (Plan)",
+      "finish": "Dhameystir"
+    },
+    "headings": {
+      "type": "Dooro Nooca Ganacsigaaga",
+      "details": "Macluumaadka Guud",
+      "settings": "Laanta iyo bakhaarka",
+      "plan": "Dooro qorshe",
+      "finish": "Hubi oo dhameystir"
+    },
+    "descriptions": {
+      "type": "Dooro warshadda/industry-ga ugu dhow ganacsigaaga si aan kuu diyaarinno qaab ku habboon.",
+      "details": "Sida macaamiisha iyo rasiidhadu u aqoonsan doonaan ganacsigaaga.",
+      "settings": "Laantaada iyo bakhaarkaaga ugu horreeya. Kuwo kale hadhow ayaad ku dari kartaa.",
+      "plan": "Ku bilow qorshe; hadhow waad ka beddeli kartaa Settings.",
+      "finish": "Hubi macluumaadka hoose, kadibna abuur ganacsigaaga."
+    },
+    "typeEnglish": {
+      "RETAIL": "Retail",
+      "SUPERMARKET": "",
+      "PHARMACY": "Pharmacy",
+      "RESTAURANT": "Restaurant",
+      "CLOTHING": "Clothing",
+      "ELECTRONICS": "",
+      "HARDWARE": "Hardware",
+      "AUTO_PARTS": "Auto Parts",
+      "MANUFACTURING": "Manufacturing",
+      "AGRICULTURE": "Agriculture",
+      "WHOLESALE": "Wholesale",
+      "OTHER": "Other"
+    },
+    "typeInfo": {
+      "RETAIL": "Ku habboon dukaan kasta oo iibiyo alaabo kala duwan, leh inventory, POS, iib, iibsasho iyo warbixino buuxa.",
+      "SUPERMARKET": "Ku habboon supermarket-yada: alaab badan, baarkood, iib degdeg ah iyo qaybo diyaar ah.",
+      "PHARMACY": "Ku habboon farmashiyaha: dufcad (batch) iyo taariikhda dhicitaanka daawo kasta, si aan wax dhacay loo iibin.",
+      "RESTAURANT": "Ku habboon makhaayadaha iyo kafateeriyada: menu, waxyaabaha kaydka ku jira iyo iib degdeg ah.",
+      "CLOTHING": "Ku habboon dukaamada dharka iyo kabaha: cabbirro iyo midabyo.",
+      "ELECTRONICS": "Ku habboon electronics-ka iyo telefoonnada: lambarka taxanaha (serial) ee shay kasta.",
+      "HARDWARE": "Ku habboon qalabka dhismaha: cabbirro sida jawaan, mitir iyo kartoon.",
+      "AUTO_PARTS": "Ku habboon qaybaha baabuurta: lambarrada qaybaha, brand-yada iyo serial-ka.",
+      "MANUFACTURING": "Ku habboon warshadaha: alaabta ceeriin, alaabta dhammaatay iyo dufcadaha.",
+      "AGRICULTURE": "Ku habboon beeraha: miisaan, dufcado iyo taariikhda dhicitaanka.",
+      "WHOLESALE": "Ku habboon iibka weyn: kartoon iyo cabbirro waaweyn, deynta macaamiisha iyo kooxaha qiimaha.",
+      "OTHER": "Dhammaan qaybaha waa la shidayaa; waxa aanad u baahnayn waad ka demin kartaa Settings."
+    },
+    "chosen": "Maxaad doortay: {type}",
+    "youGet": "Waxyaabaha laga heli doono:",
+    "modules": {
+      "inventory": "Inventory & Stock",
+      "products": "Alaabta",
+      "pos": "POS & Sales",
+      "sales": "Iibka",
+      "purchases": "Purchases",
+      "customers": "Customers",
+      "expenses": "Kharashaadka",
+      "reports": "Reports",
+      "automation": "Automation"
+    },
+    "fields": {
+      "type": "Nooca ganacsiga",
+      "name": "Magaca ganacsiga",
+      "phone": "Taleefanka ganacsiga",
+      "email": "Email-ka ganacsiga",
+      "currency": "Lacagta",
+      "timezone": "Waqtiga (time zone)",
+      "language": "Luqadda rasiidhada iyo fariimaha",
+      "branchGroup": "Laanta ugu horreysa",
+      "branchName": "Magaca laanta",
+      "branchCode": "Koodhka laanta",
+      "branchAddress": "Cinwaanka",
+      "branchPhone": "Taleefanka laanta",
+      "warehouseGroup": "Bakhaarka ugu horreeya",
+      "warehouseName": "Magaca bakhaarka",
+      "warehouseCode": "Koodhka bakhaarka",
+      "plan": "Qorshaha",
+      "modules": "Qaybaha"
+    },
+    "currencies": {
+      "USD": "Doolarka Maraykanka",
+      "SOS": "Shilinka Soomaaliga",
+      "KES": "Shilinka Kenya",
+      "ETB": "Birta Itoobiya",
+      "DJF": "Faranka Jabuuti",
+      "UGX": "Shilinka Uganda",
+      "TZS": "Shilinka Tansaaniya",
+      "AED": "Dirhamka Imaaraadka",
+      "EUR": "Yuuro",
+      "GBP": "Bownka Ingiriiska"
+    },
+    "defaults": {
+      "branch": "Laanta Dhexe",
+      "warehouse": "Bakhaarka Dhexe"
+    },
+    "templateTitle": "Qaab diyaar ah oo loogu talagalay {type}",
+    "templateCategories": "Qaybaha",
+    "templateUnits": "Cabbirrada",
+    "templateTracking": "La socodka",
+    "tracking": {
+      "batch": "dufcadaha",
+      "expiry": "taariikhda dhicitaanka",
+      "serial": "lambarrada taxanaha"
+    },
+    "plan": {
+      "free": "Bilaash",
+      "month": "bishii",
+      "unlimited": "Xad la'aan",
+      "users": "Isticmaalayaal: {count}",
+      "branches": "Laamo: {count}",
+      "products": "Alaab: {count}",
+      "trial": "Tijaabo bilaash ah {days} maalmood",
+      "afterPayment": "Daljir One ayaa shidaysa marka lacagta la bixiyo",
+      "unavailable": "Qorshayaasha lama soo rarin karin. Waxaad ku bilaabi doontaa qorshaha caadiga ah.",
+      "changeLater": "Qorshahaaga waqti kasta waad ka beddeli kartaa Settings → Subscription."
+    },
+    "errors": {
+      "name": "Geli ugu yaraan 2 xaraf.",
+      "phone": "Geli lambar taleefan oo dhammaystiran.",
+      "email": "Geli email sax ah.",
+      "code": "Geli kood."
+    },
+    "back": "Ka Noqo",
+    "next": "Sii Soco",
+    "finish": "Dhameystir dejinta",
+    "creating": "Waa la abuurayaa…",
+    "failed": "Ganacsiga lama abuuri karin.",
+    "panel": {
+      "title": "Bilow Ganacsigaaga si Casri ah",
+      "intro": "Diiwaan geli ganacsigaaga si aad uga faa'iidaysato dhammaan adeegyada Daljir One.",
+      "points": {
+        "fast": "Setup Degdeg ah",
+        "fits": "Ku habboon ganacsi kasta",
+        "secure": "Nabadgelyo & Xog sugan",
+        "scales": "Kula kori kara ganacsigaaga"
+      }
+    }
   }
 }

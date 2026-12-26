@@ -641,6 +641,15 @@ Debit raises what is owed.
 Other changes:
 - Customers take `groupId` on create and update, and `?groupId=` on the list.
 
+## Business setup: plans
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/api/v1/subscriptions/plans` | signed in (no business needed) | Active plans with limits, features and `selfService`: free plans, or paid plans with a trial. |
+| POST | `/api/v1/businesses` | signed in | Optional `planCode`. Self-service plans start on that plan (a trial where it has one); a paid plan without a trial is refused with 403, an unknown one with 404. Without it, the default plan as before. |
+
+---
+
 ## Overview (dashboard, module headlines, alerts)
 
 Read-only figures for the redesigned dashboard, the headline cards on module

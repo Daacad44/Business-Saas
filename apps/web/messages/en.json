@@ -118,7 +118,7 @@
     "warehouseCode": "Warehouse code",
     "submit": "Finish setup",
     "types": {
-      "RETAIL": "Retail",
+      "RETAIL": "Retail shop",
       "WHOLESALE": "Wholesale",
       "SUPERMARKET": "Supermarket",
       "PHARMACY": "Pharmacy",
@@ -2659,5 +2659,150 @@
   "customerPanel": {
     "title": "Customer details",
     "open": "Open customer"
+  },
+  "onboardingWizard": {
+    "title": "Business onboarding",
+    "intro": "Follow the steps below to set up your Daljir One business.",
+    "help": "Help",
+    "progress": "Setup progress",
+    "steps": {
+      "type": "Business type",
+      "details": "General details",
+      "settings": "Settings",
+      "plan": "Plan",
+      "finish": "Finish"
+    },
+    "headings": {
+      "type": "Choose your business type",
+      "details": "General details",
+      "settings": "Branch and warehouse",
+      "plan": "Choose a plan",
+      "finish": "Review and finish"
+    },
+    "descriptions": {
+      "type": "Pick the industry closest to your business so we can prepare a setup that fits.",
+      "details": "How customers and receipts will know your business.",
+      "settings": "Your first branch and warehouse. You can add more later.",
+      "plan": "Start on a plan; you can change it later in Settings.",
+      "finish": "Check the details below, then create your business."
+    },
+    "typeEnglish": {
+      "RETAIL": "",
+      "SUPERMARKET": "",
+      "PHARMACY": "",
+      "RESTAURANT": "",
+      "CLOTHING": "",
+      "ELECTRONICS": "",
+      "HARDWARE": "",
+      "AUTO_PARTS": "",
+      "MANUFACTURING": "",
+      "AGRICULTURE": "",
+      "WHOLESALE": "",
+      "OTHER": ""
+    },
+    "typeInfo": {
+      "RETAIL": "For any shop selling a range of goods, with inventory, POS, sales, purchasing and full reports.",
+      "SUPERMARKET": "For supermarkets and mini-markets: many products, barcodes, fast checkout and categories ready to use.",
+      "PHARMACY": "For pharmacies: batches and expiry dates on every medicine, so nothing expired is sold.",
+      "RESTAURANT": "For restaurants and cafés: menu items, ingredients in stock and quick checkout.",
+      "CLOTHING": "For clothing and shoe shops: sizes and colours as product options.",
+      "ELECTRONICS": "For electronics and phone shops: serial numbers and warranties on each item.",
+      "HARDWARE": "For hardware and building materials: units such as bags, metres and cartons.",
+      "AUTO_PARTS": "For spare parts: part numbers, brands and serial numbers where needed.",
+      "MANUFACTURING": "For workshops and factories: raw materials, finished goods and batches.",
+      "AGRICULTURE": "For farm inputs and produce: weights, batches and expiry dates.",
+      "WHOLESALE": "For wholesalers: cartons and bulk units, customer credit and price groups.",
+      "OTHER": "Every module is switched on; you can turn off what you do not need in Settings."
+    },
+    "chosen": "You chose: {type}",
+    "youGet": "What you will get:",
+    "modules": {
+      "inventory": "Inventory & stock",
+      "products": "Products",
+      "pos": "POS & sales",
+      "sales": "Sales",
+      "purchases": "Purchases",
+      "customers": "Customers",
+      "expenses": "Expenses",
+      "reports": "Reports",
+      "automation": "Automation"
+    },
+    "fields": {
+      "type": "Business type",
+      "name": "Business name",
+      "phone": "Business phone",
+      "email": "Business email",
+      "currency": "Currency",
+      "timezone": "Time zone",
+      "language": "Language for receipts and messages",
+      "branchGroup": "First branch",
+      "branchName": "Branch name",
+      "branchCode": "Branch code",
+      "branchAddress": "Address",
+      "branchPhone": "Branch phone",
+      "warehouseGroup": "First warehouse",
+      "warehouseName": "Warehouse name",
+      "warehouseCode": "Warehouse code",
+      "plan": "Plan",
+      "modules": "Modules"
+    },
+    "currencies": {
+      "USD": "US dollar",
+      "SOS": "Somali shilling",
+      "KES": "Kenyan shilling",
+      "ETB": "Ethiopian birr",
+      "DJF": "Djiboutian franc",
+      "UGX": "Ugandan shilling",
+      "TZS": "Tanzanian shilling",
+      "AED": "UAE dirham",
+      "EUR": "Euro",
+      "GBP": "British pound"
+    },
+    "defaults": {
+      "branch": "Main Branch",
+      "warehouse": "Main warehouse"
+    },
+    "templateTitle": "Ready-made setup for {type}",
+    "templateCategories": "Categories",
+    "templateUnits": "Units",
+    "templateTracking": "Tracking",
+    "tracking": {
+      "batch": "batches",
+      "expiry": "expiry dates",
+      "serial": "serial numbers"
+    },
+    "plan": {
+      "free": "Free",
+      "month": "month",
+      "unlimited": "Unlimited",
+      "users": "Users: {count}",
+      "branches": "Branches: {count}",
+      "products": "Products: {count}",
+      "trial": "{days}-day free trial",
+      "afterPayment": "Activated by Daljir One after payment",
+      "unavailable": "Plans could not be loaded. You will start on the standard plan.",
+      "changeLater": "You can change your plan at any time in Settings → Subscription."
+    },
+    "errors": {
+      "name": "Enter at least 2 characters.",
+      "phone": "Enter a full phone number.",
+      "email": "Enter a valid email address.",
+      "code": "Enter a code."
+    },
+    "back": "Back",
+    "next": "Continue",
+    "finish": "Finish setup",
+    "creating": "Creating…",
+    "failed": "The business could not be created.",
+    "panel": {
+      "title": "Start your business the modern way",
+      "intro": "Set up your business to use everything Daljir One offers.",
+      "points": {
+        "fast": "Quick setup",
+        "fits": "Fits every business",
+        "secure": "Safe and secure data",
+        "scales": "Grows with you"
+      }
+    }
   }
 }

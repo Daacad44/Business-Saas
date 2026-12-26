@@ -10,7 +10,7 @@ import { conflict, forbidden, notFound, unauthorized } from "../../lib/errors.js
 import { prisma } from "../../lib/prisma.js";
 import { sendData } from "../../lib/response.js";
 import { applyTemplate } from "../business-templates/index.js";
-import { changePlan } from "../subscriptions/index.js";
+import { changePlan, selfServicePlan } from "../subscriptions/index.js";
 import { toSessionPayload } from "../auth/auth.presenter.js";
 
 /** The previous values of exactly the fields an update touches. */
@@ -25,6 +25,12 @@ export async function createBusiness(req: Request, res: Response) {
   }
 
   const input = createBusinessSchema.parse(req.body);
+  if (input.planCode) {
+    const plan = await prisma.subscriptionPlan.findUnique({ where: { code: input.planCode } });
+    if (!plan || !plan.isActive) throw notFound("Subscription plan not found");
+    // Paid plans without a trial are switched on by the platform team after payment.
+    if (!selfServicePlan(plan)) throw forbidden("This plan is activated by Daljir One after payment");
+  }
 
   const result = await prisma.$transaction(
     async (tx) => {
@@ -44,7 +50,12 @@ export async function createBusiness(req: Request, res: Response) {
       await tx.businessSettings.create({
         data: { businessId: business.id },
       });
-      await changePlan(tx, { businessId: business.id, startTrial: true, reason: "Business created" });
+      await changePlan(tx, {
+        businessId: business.id,
+        planCode: input.planCode,
+        startTrial: true,
+        reason: "Business created",
+      });
       const template = await applyTemplate(tx, business.id, input.type);
       if (!template) {
         await tx.businessSettings.update({

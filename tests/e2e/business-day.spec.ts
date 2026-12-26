@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { onboard } from "./onboarding";
 
 /** The workflows in blueprint 20.3, as one business day. */
 
@@ -46,9 +47,7 @@ test("from an empty account to reports, with an employee and a second business",
   // Create a business. The pharmacy template brings its own units.
   await register(page, "/register", "Owner", `owner-${run}@daljir.test`);
   await page.waitForURL("**/onboarding");
-  await page.fill("#name", "Botan Pharmacy");
-  await page.selectOption("#type", "PHARMACY");
-  await page.click("button[type=submit]");
+  await onboard(page, "Botan Pharmacy", "PHARMACY");
   await page.waitForURL("**/dashboard");
   const units = await api<Array<{ symbol: string }>>(page, "GET", "/units");
   expect(units.map((unit) => unit.symbol)).toContain("tab");
@@ -112,9 +111,7 @@ test("from an empty account to reports, with an employee and a second business",
   await page.getByRole("button", { name: /Current business/ }).click();
   await page.getByRole("link", { name: "Create another business" }).click();
   await page.waitForURL("**/onboarding?new=1");
-  await page.fill("#name", "Botan Electronics");
-  await page.selectOption("#type", "ELECTRONICS");
-  await page.click("button[type=submit]");
+  await onboard(page, "Botan Electronics", "ELECTRONICS");
   await page.waitForURL("**/dashboard");
   await expect(page.getByRole("button", { name: /Current business: Botan Electronics/ })).toBeVisible();
   await page.goto("/inventory/products");
@@ -132,8 +129,7 @@ test("every workspace page renders in both languages", async ({ page }) => {
   await english(page);
   await register(page, "/register", "Reader", `reader-${run}@daljir.test`);
   await page.waitForURL("**/onboarding");
-  await page.fill("#name", "Empty shop");
-  await page.click("button[type=submit]");
+  await onboard(page, "Empty shop");
   await page.waitForURL("**/dashboard");
   const paths = [
     "dashboard pos sales invoices inventory/products inventory/categories inventory/units inventory/stock-levels",
