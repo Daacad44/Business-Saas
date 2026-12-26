@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { onboard } from "./onboarding";
 
 /** Blueprint Phase 7: employees, assignments, activity log, branch and employee reports, audited exports. */
 
@@ -32,8 +33,7 @@ test("employees work where they are assigned; reports compare branches and recor
   await page.fill("#confirmPassword", `Test-only-${run}`);
   await page.click("button[type=submit]");
   await page.waitForURL("**/onboarding");
-  await page.fill("#name", "Xamar Stores");
-  await page.click("button[type=submit]");
+  await onboard(page, "Xamar Stores");
   await page.waitForURL("**/dashboard");
 
   // A second branch with its own store, and a product to sell.

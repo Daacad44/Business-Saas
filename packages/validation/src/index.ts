@@ -55,6 +55,8 @@ export const createBusinessSchema = z.object({
   currency: z.string().trim().length(3).default("USD"),
   timezone: timezoneSchema.default("Africa/Mogadishu"),
   locale: z.enum(["en", "so"]).default("so"),
+  /** The plan picked at setup; the default plan when left out. */
+  planCode: z.string().trim().min(1).max(64).optional(),
   branch: z.object({
     name: z.string().trim().min(2).max(120),
     code: z.string().trim().min(1).max(32),

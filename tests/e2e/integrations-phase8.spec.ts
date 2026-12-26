@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { onboard } from "./onboarding";
 
 /** Blueprint Phase 8: payment providers, mobile payment requests, webhooks and API keys. */
 
@@ -29,8 +30,7 @@ test("connect a provider, ask a customer to pay by mobile, add a webhook and an 
   await page.fill("#confirmPassword", `Test-only-${run}`);
   await page.click("button[type=submit]");
   await page.waitForURL("**/onboarding");
-  await page.fill("#name", "Daljir Pharmacy");
-  await page.click("button[type=submit]");
+  await onboard(page, "Daljir Pharmacy");
   await page.waitForURL("**/dashboard");
 
   // Connect the test payment provider.

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { onboard } from "./onboarding";
 
 /** Blueprint Phase 9: insights, stock advice, unusual activity and the business assistant. */
 
@@ -29,8 +30,7 @@ test("insights, stock advice, findings and the assistant answer from the busines
   await page.fill("#confirmPassword", `Test-only-${run}`);
   await page.click("button[type=submit]");
   await page.waitForURL("**/onboarding");
-  await page.fill("#name", "Daljir Grocery");
-  await page.click("button[type=submit]");
+  await onboard(page, "Daljir Grocery");
   await page.waitForURL("**/dashboard");
 
   // Two cash sales today.

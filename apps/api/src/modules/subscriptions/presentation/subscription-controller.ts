@@ -6,7 +6,7 @@ import { forbidden, notFound } from "../../../lib/errors.js";
 import { prisma } from "../../../lib/prisma.js";
 import { sendData } from "../../../lib/response.js";
 import { changePlan, getUsage } from "../application/subscription-service.js";
-import { subscriptionAccess } from "../domain/subscription-policy.js";
+import { selfServicePlan, subscriptionAccess } from "../domain/subscription-policy.js";
 import { findCurrentSubscription, listSubscriptionHistory } from "../infrastructure/subscription-repository.js";
 
 export async function getCurrentSubscription(req: Request, res: Response) {
@@ -112,4 +112,32 @@ export async function changeTenantSubscription(req: Request, res: Response) {
     return next;
   });
   return sendData(res, { ...subscription, plan: { code: subscription.plan.code, name: subscription.plan.name } }, 201);
+}
+
+/** The plans on offer, for the plan step of business setup. */
+export async function listAvailablePlans(_req: Request, res: Response) {
+  const plans = await prisma.subscriptionPlan.findMany({
+    where: { isActive: true },
+    orderBy: [{ sortOrder: "asc" }, { monthlyPrice: "asc" }],
+    include: { entitlements: { select: { feature: true } } },
+  });
+  return sendData(
+    res,
+    plans.map((plan) => ({
+      code: plan.code,
+      name: plan.name,
+      description: plan.description,
+      monthlyPrice: plan.monthlyPrice.toFixed(2),
+      currency: plan.currency,
+      trialDays: plan.trialDays,
+      limits: {
+        users: plan.maxUsers,
+        branches: plan.maxBranches,
+        warehouses: plan.maxWarehouses,
+        products: plan.maxProducts,
+      },
+      features: plan.entitlements.map((row) => row.feature),
+      selfService: selfServicePlan(plan),
+    })),
+  );
 }

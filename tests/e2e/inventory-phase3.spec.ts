@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { onboard } from "./onboarding";
 
 /** Phase 3 screens: tracked products, batch receipts, a stock count, reconciliation. */
 
@@ -31,8 +32,7 @@ test("batch-tracked product: receive by batch, count the shelf, post, reconcile"
   await page.fill("#confirmPassword", password);
   await page.click("button[type=submit]");
   await page.waitForURL("**/onboarding");
-  await page.fill("#name", "Hodan Dairy");
-  await page.click("button[type=submit]");
+  await onboard(page, "Hodan Dairy");
   await page.waitForURL("**/dashboard");
 
   // A brand, from its screen.

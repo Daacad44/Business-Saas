@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { onboard } from "./onboarding";
 
 /** Blueprint Phase 6: documents post to a balanced ledger; manual journals post and reverse; months close. */
 
@@ -29,8 +30,7 @@ test("sales and expenses reach balanced statements; a manual journal posts and r
   await page.fill("#confirmPassword", `Test-only-${run}`);
   await page.click("button[type=submit]");
   await page.waitForURL("**/onboarding");
-  await page.fill("#name", "Hiigsi Shop");
-  await page.click("button[type=submit]");
+  await onboard(page, "Hiigsi Shop");
   await page.waitForURL("**/dashboard");
 
   // Buy 10 at 7.00, sell 2 at 12.00 for cash, and pay one expense.
