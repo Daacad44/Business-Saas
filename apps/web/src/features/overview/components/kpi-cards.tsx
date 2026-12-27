@@ -125,7 +125,7 @@ export function ModuleKpis({
   return (
     <div
       className={cn(
-        "grid gap-4 sm:grid-cols-2",
+        "grid grid-cols-2 gap-3 sm:gap-4",
         count >= 6 ? "lg:grid-cols-3 2xl:grid-cols-6" : count === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4",
         className,
       )}

@@ -85,7 +85,7 @@ export function Modal({ open, onClose, title, description, children, footer, cla
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !preventClose) onClose();
       }}
@@ -100,13 +100,14 @@ export function Modal({ open, onClose, title, description, children, footer, cla
         tabIndex={-1}
         className={cn(
           // Never taller than the screen: the body scrolls, the title and buttons stay in view.
-          "relative z-10 flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col rounded-2xl border border-line bg-paper p-6 shadow-xl focus:outline-none",
+          // On phones it rises from the bottom as a sheet, like the rest of the mobile app.
+          "animate-sheet-up relative z-10 flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-3xl border border-line bg-paper p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] shadow-xl focus:outline-none sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl sm:p-6",
           className,
         )}
       >
         <div className="flex shrink-0 items-start justify-between gap-4">
           <div>
-            <h2 id={titleId} className="font-display text-2xl text-ink">
+            <h2 id={titleId} className="font-display text-xl text-ink sm:text-2xl">
               {title}
             </h2>
             {description ? (

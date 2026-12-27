@@ -72,7 +72,8 @@ export function DataTable<T>({
   return (
     <div
       className={cn(
-        "overflow-x-auto rounded-2xl border border-line/80 bg-paper shadow-[var(--shadow-card)]",
+        // relative: keeps the hidden caption inside the scroll box, so it cannot widen the page.
+        "relative overflow-x-auto rounded-2xl border border-line/80 bg-paper shadow-[var(--shadow-card)]",
         className,
       )}
     >

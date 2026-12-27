@@ -202,7 +202,7 @@ export function SupplierDetailPage({ supplierId }: { supplierId: string }) {
         </div>
       </div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2">
         <StatCard label={t("currentBalance")} value={formatMoney(data.currentBalance)} />
         <StatCard label={t("address")} value={data.address ?? "—"} />
       </div>

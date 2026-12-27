@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { CustomerPanel } from "./customer-panel";
 import { ModuleKpis } from "@/features/overview/components/kpi-cards";
 import { ImportButton } from "@/features/imports/components/import-button";
+import { useOpenOnNew } from "@/lib/use-open-on-new";
 
 interface Filters {
   type: string;
@@ -62,6 +63,8 @@ export function CustomersPage() {
     setEditingCustomer(null);
     setFormOpen(true);
   }
+
+  useOpenOnNew(canCreate, openCreate);
 
   function openEdit(customer: CustomerSummary) {
     setEditingCustomer(customer);

@@ -82,7 +82,7 @@ export function ExpenseDetailPage({ expenseId }: { expenseId: string }) {
         </div>
       </div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3">
         <StatCard label={t("amount")} value={formatMoney(data.amount)} />
         <StatCard label={t("branch")} value={branchName} />
         <StatCard label={t("method")} value={data.method ? td(`method.${data.method}`) : "—"} />

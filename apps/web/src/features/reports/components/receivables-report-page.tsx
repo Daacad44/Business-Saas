@@ -95,7 +95,7 @@ export function ReceivablesReportPage() {
           onRetry={() => aging.refetch()}
           skeleton={<ReportSectionSkeleton cards={6} />}
         >
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <StatCard label={t("totalOutstanding")} value={formatMoney(aging.data?.data.totalOutstanding ?? "0.00")} />
             {(aging.data?.data.buckets ?? []).map((bucket) => (
               <StatCard
@@ -187,7 +187,7 @@ export function ReceivablesReportPage() {
             onRetry={() => collections.refetch()}
             skeleton={<ReportSectionSkeleton cards={2} />}
           >
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2">
               <StatCard label={t("totalCollected")} value={formatMoney(collections.data?.totalCollected ?? "0.00")} />
               <StatCard label={t("paymentCount")} value={collections.data?.paymentCount ?? 0} />
             </div>

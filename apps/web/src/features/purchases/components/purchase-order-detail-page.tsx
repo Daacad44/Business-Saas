@@ -117,7 +117,7 @@ export function PurchaseOrderDetailPage({ orderId }: { orderId: string }) {
         <PurchaseOrderStatusBadge status={data.status} label={t(`statusValue.${data.status}`)} />
       </div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3">
         <StatCard label={t("subtotal")} value={formatMoney(data.subtotal)} />
         <StatCard label={t("tax")} value={formatMoney(data.taxAmount)} />
         <StatCard label={t("total")} value={formatMoney(data.totalAmount)} />

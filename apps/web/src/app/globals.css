@@ -79,6 +79,50 @@ h2,
   color: var(--ink);
 }
 
+/* Phones: smaller page titles, so the title and its buttons share a row. */
+@media (max-width: 639px) {
+  .page-title {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+}
+
+/*
+ * Grid cells may shrink below their content's width, so a wide table scrolls inside its
+ * own box instead of pushing the whole page sideways on a phone.
+ */
+main .grid > * {
+  min-width: 0;
+}
+
+/* Rows of tabs that scroll sideways on phones, without a scrollbar in the way. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* The "+" sheet rises from the bottom of the screen. */
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@media (max-width: 639px) {
+  .animate-sheet-up {
+    animation: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet-up {
+    animation: none;
+  }
+}
+
 /* The navy panels: the sidebar and the sign-in side. */
 .bg-sidebar-gradient {
   background: linear-gradient(180deg, var(--sidebar) 0%, var(--sidebar-deep) 100%);

@@ -103,7 +103,7 @@ export function PurchasesReportPage() {
           onRetry={() => purchases.refetch()}
           skeleton={<ReportSectionSkeleton cards={2} />}
         >
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2">
             <StatCard label={t("totalSpend")} value={formatMoney(purchases.data?.data.totals.totalSpend ?? "0.00")} />
             <StatCard label={t("purchaseCount")} value={purchases.data?.data.totals.purchaseCount ?? 0} />
           </div>
@@ -183,7 +183,7 @@ export function PurchasesReportPage() {
           onRetry={() => expenses.refetch()}
           skeleton={<ReportSectionSkeleton cards={2} />}
         >
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2">
             <StatCard label={t("totalSpend")} value={formatMoney(expenses.data?.data.totals.totalSpend ?? "0.00")} />
             <StatCard label={t("expenseCount")} value={expenses.data?.data.totals.expenseCount ?? 0} />
           </div>

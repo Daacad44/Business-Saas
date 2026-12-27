@@ -1299,7 +1299,8 @@
       "clear": "Nadiifi",
       "less": "Hal ka dhim {name}",
       "more": "Hal ku dar {name}",
-      "subtotal": "Wadarta ({count} alaab)"
+      "subtotal": "Wadarta ({count} alaab)",
+      "bar": "{count} alaab · Eeg dambiisha"
     },
     "bar": {
       "label": "Furayaasha degdegga ah",
@@ -2953,5 +2954,26 @@
     },
     "yes": "Haa",
     "no": "Maya"
+  },
+  "mobile": {
+    "tabs": "Muhiim",
+    "create": "Samee",
+    "close": "Xir",
+    "version": "Daljir One — Hal Madal. Ganacsi Kasta.",
+    "tab": {
+      "home": "Hoyga",
+      "pos": "POS",
+      "reports": "Warbixin",
+      "menu": "Menu"
+    },
+    "action": {
+      "newSale": "Iib cusub",
+      "newProduct": "Ku dar alaab",
+      "newCustomer": "Ku dar macmiil",
+      "newOrder": "Dalab ama qiimeyn",
+      "newPurchase": "Iibsi cusub",
+      "newExpense": "Kharash cusub",
+      "importData": "Soo geli xog"
+    }
   }
 }

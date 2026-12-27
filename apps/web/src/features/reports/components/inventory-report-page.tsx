@@ -193,7 +193,7 @@ export function InventoryReportPage() {
           onRetry={() => valuation.refetch()}
           skeleton={<ReportSectionSkeleton cards={2} />}
         >
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2">
             <StatCard label={t("totalValuation")} value={formatMoney(valuation.data?.data.totalValuation ?? "0.00")} />
             <StatCard
               label={t("totalQuantity")}

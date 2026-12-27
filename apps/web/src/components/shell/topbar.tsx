@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 import { setLocale } from "@/app/actions/locale";
+import { BrandLogo } from "@/components/brand-logo";
 import { Avatar } from "@/components/ui/avatar";
 import { useAlerts } from "@/features/overview/hooks";
 import { cn } from "@/lib/utils";
@@ -14,8 +15,9 @@ import { CommandPalette } from "./command-palette";
 import { useLogout } from "./user-card";
 import { useDismiss } from "./use-dismiss";
 
+// On phones the bar is navy, so its icons are white there.
 const iconButton =
-  "relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-ink/80 transition hover:bg-canvas hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand";
+  "relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-ink/80 transition hover:bg-canvas hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand max-lg:text-paper max-lg:hover:bg-paper/10 max-lg:hover:text-paper";
 
 function Flag({ locale }: { locale: string }) {
   // Somalia: a white star on light blue. English: a neutral globe-blue tile.
@@ -108,7 +110,7 @@ function AlertsBell() {
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
         {total ? (
-          <span className="absolute right-1.5 top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white ring-2 ring-paper">
+          <span className="absolute right-1.5 top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white ring-2 ring-paper max-lg:ring-navy">
             {total > 99 ? "99+" : total}
           </span>
         ) : null}
@@ -116,7 +118,7 @@ function AlertsBell() {
       {open ? (
         <div
           role="menu"
-          className="absolute right-0 z-50 mt-2 w-80 rounded-2xl border border-line bg-paper p-2 shadow-[var(--shadow-pop)]"
+          className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-paper p-2 shadow-[var(--shadow-pop)]"
         >
           <p className="px-3 pb-2 pt-1 text-sm font-semibold">{t("alerts")}</p>
           {alerts.data?.items.length ? (
@@ -156,7 +158,7 @@ function AccountMenu({ name }: { name: string }) {
         onClick={() => setOpen((value) => !value)}
         className="inline-flex items-center gap-1 rounded-xl p-1 transition hover:bg-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
       >
-        <Avatar name={name} size="md" className="bg-brand text-paper" />
+        <Avatar name={name} size="md" className="bg-brand text-paper max-lg:ring-2 max-lg:ring-paper/20" />
         <ChevronDown className="hidden h-4 w-4 text-muted sm:block" aria-hidden="true" />
       </button>
       {open ? (
@@ -211,14 +213,22 @@ export function Topbar({
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line/70 bg-paper/90 px-4 backdrop-blur lg:px-6">
-      <button type="button" className={cn(iconButton, "lg:hidden")} aria-label={t("openMenu")} onClick={onOpenMenu}>
-        <Menu className="h-5 w-5" aria-hidden="true" />
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line/70 bg-paper/90 px-3 backdrop-blur max-lg:border-navy max-lg:bg-navy max-lg:pt-[env(safe-area-inset-top)] max-lg:box-content sm:px-4 lg:gap-3 lg:px-6">
+      <button
+        type="button"
+        className={cn(iconButton, "-ml-1 lg:hidden")}
+        aria-label={t("openMenu")}
+        onClick={onOpenMenu}
+      >
+        <Menu className="h-6 w-6" aria-hidden="true" />
       </button>
+      <Link href="/dashboard" className="min-w-0 lg:hidden" aria-label="Daljir One">
+        <BrandLogo tone="onDark" size="sm" />
+      </Link>
       <button
         type="button"
         onClick={() => setPaletteOpen(true)}
-        className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-xl border border-line bg-canvas/60 px-3 text-left text-sm text-muted transition hover:border-brand/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand md:max-w-xl"
+        className="hidden h-11 min-w-0 flex-1 items-center gap-3 rounded-xl border border-line bg-canvas/60 px-3 text-left text-sm text-muted transition hover:border-brand/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand lg:flex lg:max-w-xl"
       >
         <Search className="h-5 w-5 shrink-0" aria-hidden="true" />
         <span className="truncate">{t("searchPlaceholder")}</span>
@@ -226,18 +236,28 @@ export function Topbar({
           Ctrl + K
         </kbd>
       </button>
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex items-center gap-0.5 lg:gap-1">
+        <button
+          type="button"
+          className={cn(iconButton, "lg:hidden")}
+          aria-label={t("searchLabel")}
+          onClick={() => setPaletteOpen(true)}
+        >
+          <Search className="h-5 w-5" aria-hidden="true" />
+        </button>
         <AlertsBell />
         <a
           href="mailto:support@daljirone.com"
-          className={cn(iconButton, "hidden sm:inline-flex")}
+          className={cn(iconButton, "hidden lg:inline-flex")}
           aria-label={t("help")}
           title={t("help")}
         >
           <CircleHelp className="h-5 w-5" aria-hidden="true" />
         </a>
-        <span className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden="true" />
-        <LanguageMenu />
+        <span className="mx-1 hidden h-6 w-px bg-line lg:block" aria-hidden="true" />
+        <div className="hidden lg:block">
+          <LanguageMenu />
+        </div>
         <AccountMenu name={userName} />
       </div>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} membership={membership} />

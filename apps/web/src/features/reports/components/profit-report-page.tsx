@@ -106,7 +106,7 @@ export function ProfitReportPage() {
           onRetry={() => profit.refetch()}
           skeleton={<ReportSectionSkeleton cards={4} />}
         >
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard label={t("revenue")} value={formatMoney(totals?.revenue ?? "0.00")} />
             <StatCard label={t("cogs")} value={formatMoney(totals?.cost ?? "0.00")} />
             <StatCard

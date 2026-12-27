@@ -65,7 +65,7 @@ export function EmployeesReportPage() {
           onRetry={() => report.refetch()}
           skeleton={<ReportSectionSkeleton cards={3} />}
         >
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3">
             <StatCard label={t("transactions")} value={String(data?.totals.transactionCount ?? 0)} />
             <StatCard label={t("netSales")} value={formatMoney(data?.totals.netSales ?? "0.00")} />
             <StatCard label={t("grossProfit")} value={formatMoney(data?.totals.grossProfit ?? "0.00")} />

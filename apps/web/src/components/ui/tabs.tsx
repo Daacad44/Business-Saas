@@ -54,7 +54,10 @@ export function Tabs({ items, value, onValueChange, className, label }: TabsProp
     <div
       role="tablist"
       aria-label={label}
-      className={cn("inline-flex items-center gap-1 rounded-full border border-line bg-paper p-1", className)}
+      className={cn(
+        "no-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-line bg-paper p-1",
+        className,
+      )}
     >
       {items.map((item, index) => {
         const selected = item.value === value;
@@ -74,7 +77,7 @@ export function Tabs({ items, value, onValueChange, className, label }: TabsProp
             onClick={() => onValueChange(item.value)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              "rounded-full px-4 py-1.5 text-sm font-semibold transition disabled:opacity-40",
+              "shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold transition disabled:opacity-40 sm:px-4",
               selected ? "bg-brand text-paper" : "text-muted hover:text-ink",
             )}
           >

@@ -80,7 +80,7 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
         </div>
       </div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3">
         <StatCard label={t("currentBalance")} value={formatMoney(data.currentBalance)} />
         <StatCard label={t("creditLimit")} value={formatMoney(data.creditLimit)} />
         <StatCard

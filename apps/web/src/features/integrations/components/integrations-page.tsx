@@ -19,7 +19,7 @@ function Overview() {
   const failed = data?.paymentRequests.FAILED ?? 0;
   const unclear = data?.paymentRequests.UNKNOWN ?? 0;
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <StatCard label={t("stat.paid")} value={String(paid)} />
       <StatCard label={t("stat.needsChecking")} value={String(unclear + failed)} />
       <StatCard

@@ -98,7 +98,7 @@ export function DebtDetailPage({ debtId }: { debtId: string }) {
         />
       </div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3">
         <StatCard label={t("principalAmount")} value={formatMoney(data.principalAmount)} />
         <StatCard label={t("amountPaid")} value={formatMoney(data.amountPaid)} />
         <StatCard label={t("outstandingAmount")} value={formatMoney(data.outstandingAmount)} />
