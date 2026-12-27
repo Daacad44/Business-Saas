@@ -24,6 +24,7 @@
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
+    "exceljs": "^4.4.0",
     "express": "^4.21.2",
     "express-rate-limit": "^8.0.1",
     "helmet": "^8.1.0",
@@ -32,15 +33,15 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@daljir/eslint-config": "workspace:*",
     "@types/cookie-parser": "^1.4.9",
     "@types/cors": "^2.8.19",
     "@types/express": "^4.17.23",
     "@types/node": "^24.5.2",
     "@types/supertest": "^6.0.3",
+    "eslint": "^9",
     "supertest": "^7.1.4",
     "typescript": "^5.9.2",
-    "vitest": "^3.2.4",
-    "@daljir/eslint-config": "workspace:*",
-    "eslint": "^9"
+    "vitest": "^3.2.4"
   }
 }

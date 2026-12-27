@@ -16,6 +16,7 @@ import type { LowStockItem } from "@/features/inventory/api";
 import { useLowStock, useProducts, useStockLevels, useStockValuation, useWarehouses } from "@/features/inventory/hooks";
 import { useListState } from "@/features/inventory/lib/list-state";
 import type { StockLevelSummary } from "@daljir/types";
+import { ImportButton } from "@/features/imports/components/import-button";
 
 interface Filters {
   warehouseId: string;
@@ -88,7 +89,10 @@ export function StockLevelsPage() {
 
   return (
     <div>
-      <h1 className="page-title">{t("title")}</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="page-title">{t("title")}</h1>
+        <ImportButton entity="openingStock" />
+      </div>
 
       <div className="mt-6">
         {valuation.isError ? (

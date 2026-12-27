@@ -1404,3 +1404,50 @@ GET /admin/users
 GET /admin/subscriptions
 GET /admin/system-health
 GET /admin/audit-logs
+
+---
+
+## Data import (ADR-0014)
+
+Bulk import of products (with optional opening stock), opening stock,
+customers, suppliers and categories. A file is **checked first and saved
+only when every row is correct**; the import is one transaction.
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/imports/entities` | signed in | `[{ entity, allowed, columns: [{ key, required, kind }] }]` |
+| GET | `/imports` | signed in | History, only for entities the member may import. `page`, `limit` |
+| GET | `/imports/:entity/template` | entity's permission | `format=xlsx\|csv`, `locale=en\|so`. Excel has a Data sheet with drop-downs from the business's own lists, and an Instructions sheet |
+| POST | `/imports/:entity/preview` | entity's permission | Raw file body (`application/octet-stream`), `X-File-Name` URI-encoded. Max 5 MB, 5,000 rows. Saves nothing; returns **201** with the check |
+| GET | `/imports/:id` | entity's permission | One check |
+| POST | `/imports/:id/commit` | entity's permission | `idempotent`. Re-checks the rows; imports all or nothing |
+
+Entity permissions: products and categories `inventory.create` (opening
+quantity in a products file also needs `inventory.adjust`), openingStock
+`inventory.adjust`, customers `customers.create`, suppliers `purchases.create`.
+
+Check response (`ImportJob`): `id, entity, fileName, status
+(VALIDATED|INVALID|IMPORTING|IMPORTED), totalRows, validRows, errorCount,
+warningCount, errors[], warnings[], result, lastError, createdAt,
+importedAt, expiresAt, preview[]` (first 50 rows as they will be saved).
+At most 500 issues are returned per list; the counts are complete.
+
+Issue: `{ row, column, code, params }`. `row` is the spreadsheet row
+(heading = 1); `row: 0` is about the whole file. Error codes:
+`emptyFile, tooManyRows, missingColumn, required, tooLong, notNumber,
+belowMin, aboveMax, tooManyDecimals, invalidEmail, invalidPhone,
+invalidChoice, duplicateInFile, exists, notFound, trackingNeedsAdjustment,
+warehouseRequired, notTracked, noPermission, planLimit`. Warnings:
+`unknownColumn`, `willCreate` (a category or brand that will be created).
+
+Headings may be the column key, the English label or the Somali label.
+
+Commit errors: **409** `IMPORT_HAS_ERRORS` (check has errors),
+`IMPORT_EXPIRED` (older than 24 hours), `IMPORT_IN_PROGRESS`. If data
+changed since the check, commit returns 200 with `status: INVALID` and the
+new errors, and saves nothing.
+
+Opening stock goes through the stock engine: one stock adjustment per
+warehouse (reason `OTHER`, reference `IMPORT-…`), with an `ADJUSTMENT_IN`
+movement per line. Batch, serial and variant products are refused
+(`trackingNeedsAdjustment`) and must use a stock adjustment.

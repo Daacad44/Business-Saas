@@ -479,6 +479,7 @@ model User {
   periodsClosed            AccountingPeriod[] @relation("AccountingPeriodClosedBy")
   apiKeysCreated ApiKey[] @relation("ApiKeyCreatedBy")
   aiConversations AiConversation[] @relation("AiConversationUser")
+  importJobs      ImportJob[]      @relation("ImportJobCreator")
 
   @@map("users")
 }
@@ -621,6 +622,7 @@ model Business {
   apiKeys             ApiKey[]
   intelligenceFindings IntelligenceFinding[]
   aiConversations      AiConversation[]
+  importJobs           ImportJob[]
   aiMessages           AiMessage[]
   aiProposals          AiActionProposal[]
 
@@ -3299,3 +3301,39 @@ model AiActionProposal {
   @@index([businessId, status])
   @@map("ai_action_proposals")
 }
+
+enum ImportStatus {
+  VALIDATED
+  INVALID
+  IMPORTING
+  IMPORTED
+}
+
+/// One uploaded import file: what it held, what the checks found, and what was created.
+model ImportJob {
+  id           String       @id @default(uuid()) @db.Uuid
+  businessId   String       @map("tenant_id") @db.Uuid
+  entity       String       @db.VarChar(32)
+  fileName     String       @map("file_name") @db.VarChar(255)
+  status       ImportStatus
+  totalRows    Int          @map("total_rows")
+  validRows    Int          @map("valid_rows")
+  /// The rows as read from the file, re-checked before anything is written.
+  rows         Json
+  /// Row-by-row problems: [{ row, column, code, message }].
+  errors       Json         @default("[]")
+  warnings     Json         @default("[]")
+  options      Json         @default("{}")
+  result       Json?
+  lastError    String?      @map("last_error")
+  createdById  String       @map("created_by") @db.Uuid
+  createdAt    DateTime     @default(now()) @map("created_at")
+  importedAt   DateTime?    @map("imported_at")
+
+  business  Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  createdBy User     @relation("ImportJobCreator", fields: [createdById], references: [id])
+
+  @@index([businessId, createdAt])
+  @@map("import_jobs")
+}
+

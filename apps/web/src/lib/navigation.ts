@@ -138,6 +138,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { href: "/settings/subscription", key: "subscription", permission: "settings.manage" },
       { href: "/settings/tills", key: "tills", permission: "pos.manage", module: "pos" },
       { href: "/settings/integrations", key: "integrations", permission: "integrations.manage" },
+      // Members without settings reach imports from the "Import" button on each list they may add to.
+      { href: "/imports", key: "imports", permission: "settings.manage" },
     ],
   },
 ];

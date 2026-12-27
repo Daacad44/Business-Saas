@@ -48,12 +48,18 @@ export async function changePlan(tx: Prisma.TransactionClient, change: PlanChang
  * the transaction that creates the record: the tenant lock stops two requests
  * from both taking the last free place.
  */
-export async function assertWithinPlan(tx: Prisma.TransactionClient, businessId: string, resource: LimitedResource) {
+/** Refuses when adding `adding` more of a resource would pass the plan's limit (one by default). */
+export async function assertWithinPlan(
+  tx: Prisma.TransactionClient,
+  businessId: string,
+  resource: LimitedResource,
+  adding = 1,
+) {
   const subscription = await findCurrentSubscription(tx, businessId);
   const limit = subscription?.plan[LIMITED_RESOURCES[resource]] ?? null;
   if (limit === null) return;
   await lockTenant(tx, businessId);
-  if ((await countResource(tx, businessId, resource)) >= limit) {
+  if ((await countResource(tx, businessId, resource)) + adding > limit) {
     throw new AppError(402, "PLAN_LIMIT_REACHED", `Your plan allows up to ${limit} ${resource}`, { resource, limit });
   }
 }
