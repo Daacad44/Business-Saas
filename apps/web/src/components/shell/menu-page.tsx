@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, CircleHelp, Globe, LogOut, UserCog } from "lucide-react";
+import { Building2, ChevronDown, ChevronRight, CircleHelp, Globe, LogOut, UserCog } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -39,7 +39,7 @@ export function MenuPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <section className="overflow-hidden rounded-3xl bg-sidebar-gradient p-4 text-paper shadow-[var(--shadow-card)]">
+      <section className="relative z-20 rounded-3xl bg-sidebar-gradient p-4 text-paper shadow-[var(--shadow-card)]">
         <div className="flex items-center gap-3">
           <Avatar name={session.data.user.fullName} size="lg" className="bg-brand text-paper ring-2 ring-paper/20" />
           <div className="min-w-0 flex-1">
@@ -59,6 +59,16 @@ export function MenuPage() {
         <div className="mt-4">
           <BusinessSwitcher memberships={session.data.memberships} current={membership} tone="dark" />
         </div>
+        <Link
+          href="/business"
+          className="mt-3 flex items-center justify-between rounded-xl bg-paper/10 px-3 py-2.5 text-sm font-semibold transition active:bg-paper/20"
+        >
+          <span className="flex items-center gap-2">
+            <Building2 className="h-4 w-4" aria-hidden="true" />
+            {t("businessProfile")}
+          </span>
+          <ChevronRight className="h-4 w-4 opacity-70" aria-hidden="true" />
+        </Link>
       </section>
 
       <nav

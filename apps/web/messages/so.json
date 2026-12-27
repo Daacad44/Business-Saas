@@ -75,7 +75,8 @@
     "insights": "Aragtiyo",
     "stockAdvice": "Talooyinka kaydka",
     "findings": "Dhaqdhaqaaq aan caadi ahayn",
-    "imports": "Soo gelinta xogta"
+    "imports": "Soo gelinta xogta",
+    "businessProfile": "Profile-ka ganacsiga"
   },
   "landing": {
     "eyebrow": "Software ganacsi oo multi-tenant ah",
@@ -2974,6 +2975,51 @@
       "newPurchase": "Iibsi cusub",
       "newExpense": "Kharash cusub",
       "importData": "Soo geli xog"
+    }
+  },
+  "businessProfile": {
+    "edit": "Wax ka beddel",
+    "active": "Firfircoon",
+    "suspended": "La hakiyay",
+    "notSet": "Lama gelin",
+    "count": {
+      "branches": "Laamaha",
+      "warehouses": "Bakhaarada",
+      "members": "Shaqaalaha",
+      "products": "Alaabta",
+      "customers": "Macaamiisha",
+      "suppliers": "Alaab-qeybiyeyaasha"
+    },
+    "contact": "Xiriirka",
+    "phone": "Taleefan",
+    "email": "Email",
+    "address": "Cinwaan",
+    "country": "Dalka",
+    "legal": "Sharciga iyo canshuurta",
+    "legalName": "Magaca sharciga",
+    "taxNumber": "Lambarka canshuurta",
+    "registered": "Daljir One ku jira tan iyo",
+    "operations": "Sida ganacsigu u shaqeeyo",
+    "currency": "Lacagta",
+    "timezone": "Waqtiga",
+    "financialYear": "Sannadka maaliyadda wuxuu bilaabmaa",
+    "valuation": "Qiimeynta kaydka",
+    "weightedAverage": "Celcelis miisaaman",
+    "lowStockAlerts": "Digniinta alaab yar",
+    "on": "Shidan",
+    "off": "Dansan",
+    "subscription": "Rukhsadda",
+    "plan": "Qorshaha",
+    "planStatus": "Xaaladda",
+    "renews": "Waxay cusboonaanaysaa",
+    "trialEnds": "Tijaabadu waxay dhammaanaysaa",
+    "managePlan": "Maamul qorshaha",
+    "planStatusLabel": {
+      "TRIALING": "Tijaabo",
+      "ACTIVE": "Firfircoon",
+      "PAST_DUE": "Lacag ayaa lagu leeyahay",
+      "CANCELLED": "La joojiyay",
+      "EXPIRED": "Dhacay"
     }
   }
 }

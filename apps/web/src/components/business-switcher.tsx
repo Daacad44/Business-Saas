@@ -99,7 +99,7 @@ export function BusinessSwitcher({
       </button>
 
       {open ? (
-        <div className="absolute left-0 z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-paper p-2 text-ink shadow-[var(--shadow-pop)]">
+        <div className="absolute left-0 z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] max-lg:w-full rounded-2xl border border-line bg-paper p-2 text-ink shadow-[var(--shadow-pop)]">
           <ul className="max-h-72 overflow-y-auto">
             {memberships.map((membership) => {
               const active = membership.businessId === current.businessId;

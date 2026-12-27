@@ -79,6 +79,7 @@ GET  /auth/me
 ## Businesses
 GET /businesses/current
 PATCH /businesses/current
+GET /businesses/current/summary   # any member: counts of active branches, warehouses, members, products, customers, suppliers, and the plan
 GET /businesses/current/settings
 PATCH /businesses/current/settings
 

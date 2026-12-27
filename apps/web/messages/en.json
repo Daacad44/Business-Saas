@@ -75,7 +75,8 @@
     "insights": "Insights",
     "stockAdvice": "Stock advice",
     "findings": "Unusual activity",
-    "imports": "Import data"
+    "imports": "Import data",
+    "businessProfile": "Business profile"
   },
   "landing": {
     "eyebrow": "Multi-tenant business software",
@@ -2974,6 +2975,51 @@
       "newPurchase": "New purchase",
       "newExpense": "New expense",
       "importData": "Import data"
+    }
+  },
+  "businessProfile": {
+    "edit": "Edit business",
+    "active": "Active",
+    "suspended": "Suspended",
+    "notSet": "Not set",
+    "count": {
+      "branches": "Branches",
+      "warehouses": "Warehouses",
+      "members": "Team members",
+      "products": "Products",
+      "customers": "Customers",
+      "suppliers": "Suppliers"
+    },
+    "contact": "Contact",
+    "phone": "Phone",
+    "email": "Email",
+    "address": "Address",
+    "country": "Country",
+    "legal": "Legal and tax",
+    "legalName": "Legal name",
+    "taxNumber": "Tax number",
+    "registered": "On Daljir One since",
+    "operations": "How the business runs",
+    "currency": "Currency",
+    "timezone": "Time zone",
+    "financialYear": "Financial year starts",
+    "valuation": "Stock valuation",
+    "weightedAverage": "Weighted average",
+    "lowStockAlerts": "Low stock alerts",
+    "on": "On",
+    "off": "Off",
+    "subscription": "Subscription",
+    "plan": "Plan",
+    "planStatus": "Status",
+    "renews": "Renews on",
+    "trialEnds": "Trial ends",
+    "managePlan": "Manage plan",
+    "planStatusLabel": {
+      "TRIALING": "Trial",
+      "ACTIVE": "Active",
+      "PAST_DUE": "Payment due",
+      "CANCELLED": "Cancelled",
+      "EXPIRED": "Expired"
     }
   }
 }

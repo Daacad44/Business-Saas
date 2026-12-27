@@ -118,7 +118,7 @@ function AlertsBell() {
       {open ? (
         <div
           role="menu"
-          className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-paper p-2 shadow-[var(--shadow-pop)]"
+          className="z-50 rounded-2xl border border-line bg-paper p-2 shadow-[var(--shadow-pop)] max-lg:fixed max-lg:inset-x-3 max-lg:top-[calc(env(safe-area-inset-top)+4.5rem)] lg:absolute lg:right-0 lg:mt-2 lg:w-80"
         >
           <p className="px-3 pb-2 pt-1 text-sm font-semibold">{t("alerts")}</p>
           {alerts.data?.items.length ? (
@@ -164,9 +164,17 @@ function AccountMenu({ name }: { name: string }) {
       {open ? (
         <div
           role="menu"
-          className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-line bg-paper p-1.5 shadow-[var(--shadow-pop)]"
+          className="absolute right-0 z-50 mt-2 w-60 rounded-xl border border-line bg-paper p-1.5 shadow-[var(--shadow-pop)]"
         >
           <p className="truncate px-3 py-2 text-sm font-semibold">{name}</p>
+          <Link
+            role="menuitem"
+            href="/business"
+            onClick={() => setOpen(false)}
+            className="block rounded-lg px-3 py-2 text-sm hover:bg-canvas"
+          >
+            {t("businessProfile")}
+          </Link>
           <Link
             role="menuitem"
             href="/account"
