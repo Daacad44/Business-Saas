@@ -146,6 +146,42 @@ export async function getCurrent(req: Request, res: Response) {
   return sendData(res, business);
 }
 
+/**
+ * The business at a glance, for its profile page: how many active branches, warehouses,
+ * team members, products, customers and suppliers it has, and the plan it is on.
+ * Counts only; every member may see them.
+ */
+export async function getSummary(req: Request, res: Response) {
+  if (!req.tenant) {
+    throw forbidden();
+  }
+  const businessId = req.tenant.businessId;
+  const [branches, warehouses, members, products, customers, suppliers, subscription] = await prisma.$transaction([
+    prisma.branch.count({ where: { businessId, status: "ACTIVE" } }),
+    prisma.warehouse.count({ where: { businessId, status: "ACTIVE" } }),
+    prisma.membership.count({ where: { businessId, status: "ACTIVE" } }),
+    prisma.product.count({ where: { businessId, status: "ACTIVE" } }),
+    prisma.customer.count({ where: { businessId, status: "ACTIVE" } }),
+    prisma.supplier.count({ where: { businessId, status: "ACTIVE" } }),
+    prisma.subscription.findFirst({
+      where: { businessId, endedAt: null },
+      orderBy: { startedAt: "desc" },
+      select: { status: true, currentPeriodEnd: true, trialEndsAt: true, plan: { select: { name: true } } },
+    }),
+  ]);
+  return sendData(res, {
+    counts: { branches, warehouses, members, products, customers, suppliers },
+    plan: subscription
+      ? {
+          name: subscription.plan.name,
+          status: subscription.status,
+          currentPeriodEnd: subscription.currentPeriodEnd,
+          trialEndsAt: subscription.trialEndsAt,
+        }
+      : null,
+  });
+}
+
 export async function updateCurrent(req: Request, res: Response) {
   if (!req.tenant) {
     throw forbidden();

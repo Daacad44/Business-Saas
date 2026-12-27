@@ -15,6 +15,7 @@ businessesRouter.patch(
   requirePermission("settings.manage"),
   asyncHandler(businessesService.updateCurrent),
 );
+businessesRouter.get("/current/summary", requireAuth, requireTenant, asyncHandler(businessesService.getSummary));
 businessesRouter.get("/current/settings", requireAuth, requireTenant, asyncHandler(businessesService.getSettings));
 businessesRouter.patch(
   "/current/settings",
