@@ -156,7 +156,7 @@ function StepCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-line bg-paper p-5 shadow-[var(--shadow-card)]">
+    <section className="rounded-2xl border border-line bg-paper p-4 shadow-[var(--shadow-card)] sm:p-5">
       <div className="flex items-start gap-3">
         <span
           className={cn(
@@ -168,8 +168,9 @@ function StepCard({
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="font-semibold text-ink">{title}</h2>
-          {description ? <p className="mt-0.5 text-sm text-muted">{description}</p> : null}
-          <div className="mt-4">{children}</div>
+          {description ? <p className="mt-0.5 break-words text-sm text-muted">{description}</p> : null}
+          {/* Phones: the content slides under the step number, so it uses the full width. */}
+          <div className="-ml-11 mt-4 sm:ml-0">{children}</div>
         </div>
       </div>
     </section>
@@ -326,11 +327,11 @@ function ImportFlow({
 
 function Stat({ label, value, tone }: { label: string; value: number; tone?: "danger" | "warning" | "success" }) {
   return (
-    <div className="rounded-xl border border-line bg-canvas px-4 py-3">
+    <div className="rounded-xl border border-line bg-canvas px-3 py-2.5 sm:px-4 sm:py-3">
       <p className="text-xs font-medium text-muted">{label}</p>
       <p
         className={cn(
-          "mt-1 font-display text-2xl font-bold",
+          "mt-1 font-display text-xl font-bold sm:text-2xl",
           tone === "danger" && "text-red-600",
           tone === "warning" && "text-amber-600",
           tone === "success" && "text-emerald-600",
@@ -423,7 +424,7 @@ function ReviewPanel({ job }: { job: ImportJob }) {
 
   return (
     <div>
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label={t("totalRows")} value={job.totalRows} />
         <Stat label={t("readyRows")} value={job.validRows} tone="success" />
         <Stat label={t("errors")} value={job.errorCount} tone={job.errorCount ? "danger" : undefined} />
