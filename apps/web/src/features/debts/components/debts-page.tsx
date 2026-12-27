@@ -240,7 +240,7 @@ export function DebtsPage() {
           />
         ) : aging.data ? (
           <div>
-            <div className="grid gap-4 sm:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-5">
               <StatCard label={t("bucketCurrent")} value={formatMoney(aging.data.buckets.current.total)} />
               <StatCard label={t("bucket1to30")} value={formatMoney(aging.data.buckets["1-30"].total)} />
               <StatCard label={t("bucket31to60")} value={formatMoney(aging.data.buckets["31-60"].total)} />

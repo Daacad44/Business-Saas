@@ -574,6 +574,19 @@ function Register({
   return (
     <div onKeyDown={onPageKeyDown}>
       <DrawerBar session={session} sync={sync} onClose={() => setCloseOpen(true)} />
+      {/* Phones: the cart sits below the products, so a bar above the tabs shows it and leads there. */}
+      {lines.length ? (
+        <a
+          href="#pos-cart"
+          className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+6.25rem)] z-30 flex items-center gap-3 rounded-2xl bg-brand px-4 py-3 text-paper shadow-[0_12px_28px_-10px_rgb(7_87_248/0.8)] xl:hidden"
+        >
+          <ShoppingCart className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span className="flex-1 text-sm font-semibold">
+            {t("cart.bar", { count: formatQuantity(String(itemCount), { maximumFractionDigits: 3 }) })}
+          </span>
+          <span className="font-display text-lg font-bold">{formatMoney(preview.totalAmount)}</span>
+        </a>
+      ) : null}
       {sync.conflicts.length > 0 ? (
         <div
           role="status"
@@ -638,7 +651,11 @@ function Register({
 
           {items.length ? (
             <>
-              <div className="flex flex-wrap gap-2" role="group" aria-label={t("grid.categories")}>
+              <div
+                className="no-scrollbar -mx-3.5 flex gap-2 overflow-x-auto px-3.5 sm:mx-0 sm:flex-wrap sm:px-0"
+                role="group"
+                aria-label={t("grid.categories")}
+              >
                 {[["", t("grid.all")] as [string, string], ...categories].map(([id, name]) => (
                   <button
                     key={id || "all"}
@@ -649,7 +666,7 @@ function Register({
                       setGridPage(1);
                     }}
                     className={cn(
-                      "h-10 rounded-xl border px-4 text-sm font-semibold transition",
+                      "h-10 shrink-0 whitespace-nowrap rounded-xl border px-4 text-sm font-semibold transition",
                       category === id
                         ? "border-brand bg-brand text-paper shadow-[0_6px_16px_-8px_rgb(7_87_248/0.7)]"
                         : "border-line bg-paper text-ink hover:border-brand/40",
@@ -701,8 +718,9 @@ function Register({
         </div>
 
         <section
+          id="pos-cart"
           aria-label={t("cart.title")}
-          className="h-fit space-y-4 rounded-2xl border border-line/80 bg-paper p-4 shadow-[var(--shadow-card)] xl:sticky xl:top-20"
+          className="h-fit scroll-mt-24 space-y-4 rounded-2xl border border-line/80 bg-paper p-4 shadow-[var(--shadow-card)] xl:sticky xl:top-20"
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-xl font-bold">{t("cart.title")}</h2>

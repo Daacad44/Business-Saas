@@ -1299,7 +1299,8 @@
       "clear": "Clear",
       "less": "One fewer {name}",
       "more": "One more {name}",
-      "subtotal": "Subtotal ({count} items)"
+      "subtotal": "Subtotal ({count} items)",
+      "bar": "{count} items · View cart"
     },
     "bar": {
       "label": "Till shortcuts",
@@ -2953,5 +2954,26 @@
     },
     "yes": "Yes",
     "no": "No"
+  },
+  "mobile": {
+    "tabs": "Main",
+    "create": "Create",
+    "close": "Close",
+    "version": "Daljir One — One Platform. Every Business.",
+    "tab": {
+      "home": "Home",
+      "pos": "POS",
+      "reports": "Reports",
+      "menu": "Menu"
+    },
+    "action": {
+      "newSale": "New sale",
+      "newProduct": "Add product",
+      "newCustomer": "Add customer",
+      "newOrder": "Order or quote",
+      "newPurchase": "New purchase",
+      "newExpense": "New expense",
+      "importData": "Import data"
+    }
   }
 }

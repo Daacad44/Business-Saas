@@ -109,7 +109,7 @@ export function InsightsPage() {
         </div>
       ) : (
         <>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
               label={t("netSales")}
               value={formatMoney(insights.data.current.netRevenue)}

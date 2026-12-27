@@ -22,6 +22,7 @@ import { ProductFormModal } from "./product-form-modal";
 import { ProductPanel, ProductThumb, StockCell } from "./product-panel";
 import { ModuleKpis } from "@/features/overview/components/kpi-cards";
 import { ImportButton } from "@/features/imports/components/import-button";
+import { useOpenOnNew } from "@/lib/use-open-on-new";
 
 interface Filters {
   categoryId: string;
@@ -65,6 +66,8 @@ export function ProductsPage() {
     setEditingProduct(null);
     setFormOpen(true);
   }
+
+  useOpenOnNew(canCreate, openCreate);
 
   function openEdit(product: ProductSummary) {
     setEditingProduct(product);

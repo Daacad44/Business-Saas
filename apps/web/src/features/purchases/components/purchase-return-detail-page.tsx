@@ -73,7 +73,7 @@ export function PurchaseReturnDetailPage({ returnId }: { returnId: string }) {
         <PurchaseReturnStatusBadge status={data.status} label={t(`statusValue.${data.status}`)} />
       </div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2">
         <StatCard label={t("total")} value={formatMoney(data.totalAmount)} />
         <StatCard
           label={t("purchase")}

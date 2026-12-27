@@ -96,25 +96,32 @@ export function StatCard({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-line/80 bg-paper p-4 pb-12 shadow-[var(--shadow-card)]",
+        "relative overflow-hidden rounded-2xl border border-line/80 bg-paper p-3 shadow-[var(--shadow-card)] sm:p-4 sm:pb-12",
         className,
       )}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-2.5 sm:gap-3">
         {Icon ? (
-          <div className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl", TONES[tone].tile)}>
-            <Icon className="h-5 w-5" aria-hidden="true" />
+          <div
+            className={cn(
+              "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-11 sm:w-11",
+              TONES[tone].tile,
+            )}
+          >
+            <Icon className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
           </div>
         ) : null}
         <div className="min-w-0">
-          <p className="line-clamp-2 text-[13px] font-medium leading-tight text-muted">{label}</p>
-          <p className="mt-1 truncate font-display text-2xl font-bold tracking-tight text-ink">{value}</p>
+          <p className="line-clamp-2 text-xs font-medium leading-tight text-muted sm:text-[13px]">{label}</p>
+          <div className="mt-1 truncate font-display text-lg font-bold tracking-tight text-ink sm:text-2xl">
+            {value}
+          </div>
         </div>
       </div>
       {delta ? (
         <p
           className={cn(
-            "relative z-10 mt-3 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold",
+            "relative z-10 mt-2 inline-flex items-center sm:mt-3 gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold",
             delta.direction === "neutral" && "bg-slate-100 text-muted",
             delta.direction !== "neutral" && good && "bg-emerald-50 text-emerald-700",
             delta.direction !== "neutral" && !good && "bg-red-50 text-red-700",
@@ -126,7 +133,10 @@ export function StatCard({
         </p>
       ) : null}
       {/* Without daily figures the wave is only decoration: a calm, even curve, not a made-up trend. */}
-      <Trend series={series ?? DECORATION} tone={tone} decorative={!series} />
+      {/* Phones show the figure and change only; the wave needs room. */}
+      <div className="hidden sm:block">
+        <Trend series={series ?? DECORATION} tone={tone} decorative={!series} />
+      </div>
     </div>
   );
 }

@@ -139,7 +139,7 @@ export function SalesReportPage() {
           onRetry={() => sales.refetch()}
           skeleton={<ReportSectionSkeleton cards={7} />}
         >
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard label={t("grossSales")} value={formatMoney(sales.data?.totals.revenue ?? "0.00")} />
             <StatCard label={t("returns")} value={formatMoney(sales.data?.totals.returns ?? "0.00")} />
             <StatCard label={t("netSales")} value={formatMoney(sales.data?.totals.netRevenue ?? "0.00")} />

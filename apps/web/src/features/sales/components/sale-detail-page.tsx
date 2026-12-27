@@ -132,7 +132,7 @@ export function SaleDetailPage({ saleId }: { saleId: string }) {
         <Badge variant={SALE_STATUS_VARIANT[data.status]}>{t(`status.${data.status}`)}</Badge>
       </div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-4">
         <StatCard label={t("subtotal")} value={formatMoney(data.subtotal)} />
         <StatCard label={t("discount")} value={formatMoney(data.discountAmount)} />
         <StatCard label={t("tax")} value={formatMoney(data.taxAmount)} />

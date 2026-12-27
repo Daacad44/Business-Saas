@@ -108,7 +108,7 @@ function DashboardBody({ data, days }: { data: DashboardOverview; days: number }
 
   return (
     <>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {data.kpis.map((kpi) => (
           <KpiCard key={kpi.key} kpi={kpi} />
         ))}
@@ -297,7 +297,7 @@ export function DashboardPage() {
             role="group"
             aria-label={t("period")}
           >
-            <CalendarDays className="ml-2 h-4 w-4 text-muted" aria-hidden="true" />
+            <CalendarDays className="ml-2 hidden h-4 w-4 text-muted sm:block" aria-hidden="true" />
             {PERIODS.map((value) => (
               <button
                 key={value}
@@ -305,7 +305,7 @@ export function DashboardPage() {
                 aria-pressed={days === value}
                 onClick={() => setDays(value)}
                 className={cn(
-                  "flex-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold transition sm:flex-none",
+                  "flex-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-[13px] font-semibold transition sm:flex-none sm:px-3 sm:text-sm",
                   days === value ? "bg-brand text-paper" : "text-muted hover:text-ink",
                 )}
               >
@@ -317,7 +317,7 @@ export function DashboardPage() {
       />
       {overview.isLoading ? (
         <div className="mt-6 space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
             {Array.from({ length: 5 }, (_, index) => (
               <Skeleton key={index} className="h-[124px] rounded-2xl" />
             ))}

@@ -10,6 +10,7 @@ import { errorMessage } from "@/lib/api-errors";
 import { getSession } from "@/lib/auth";
 import { getCurrentBusiness } from "@/lib/business";
 import { activeHref } from "@/lib/navigation";
+import { BottomNav } from "./shell/bottom-nav";
 import { Sidebar } from "./shell/sidebar";
 import { Topbar } from "./shell/topbar";
 
@@ -69,7 +70,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
         <main
           key={`${membership?.businessId}:${business.data?.currency}`}
-          className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 lg:px-6"
+          className="mx-auto w-full max-w-[1600px] flex-1 px-3.5 pb-[calc(env(safe-area-inset-bottom)+6.5rem)] pt-4 sm:px-4 sm:pt-5 lg:px-6 lg:py-6"
         >
           {business.isLoading ? (
             <div className="space-y-4" aria-label={common("loading")}>
@@ -91,6 +92,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {business.data ? children : null}
         </main>
       </div>
+      {membership ? <BottomNav membership={membership} /> : null}
     </div>
   );
 }

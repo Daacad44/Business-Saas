@@ -51,7 +51,7 @@ export function AccountLedgerPage({ accountId }: { accountId: string }) {
       >
         <RangeFields from={range.from} to={range.to} onChange={setRange} />
       </PageHeader>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2">
         <StatCard label={t("openingBalance")} value={data ? formatMoney(data.openingBalance) : "—"} />
         <StatCard label={t("closingBalance")} value={data ? formatMoney(data.closingBalance) : "—"} />
       </div>
