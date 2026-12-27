@@ -74,7 +74,8 @@
     "assistant": "Assistant",
     "insights": "Insights",
     "stockAdvice": "Stock advice",
-    "findings": "Unusual activity"
+    "findings": "Unusual activity",
+    "imports": "Import data"
   },
   "landing": {
     "eyebrow": "Multi-tenant business software",
@@ -2804,5 +2805,153 @@
         "scales": "Grows with you"
       }
     }
+  },
+  "imports": {
+    "title": "Import data",
+    "intro": "Bring in many records at once. Download the template, fill it in, upload it, and the system checks every row before anything is saved.",
+    "chooseType": "What to import",
+    "import": "Import",
+    "importOpeningStock": "Import opening stock",
+    "entity": {
+      "products": {
+        "title": "Products",
+        "hint": "Catalogue, prices, opening stock",
+        "templateHint": "The Excel template has drop-down lists of your categories, units and warehouses. New categories and brands are created for you."
+      },
+      "openingStock": {
+        "title": "Opening stock",
+        "hint": "Quantities for existing products",
+        "templateHint": "One row per product and warehouse. Products must already exist; match them by SKU."
+      },
+      "customers": {
+        "title": "Customers",
+        "hint": "Names, phones, credit limits",
+        "templateHint": "Phone numbers must be unique. Customer groups must already exist."
+      },
+      "suppliers": {
+        "title": "Suppliers",
+        "hint": "Names and contacts",
+        "templateHint": "Each supplier name must be new."
+      },
+      "categories": {
+        "title": "Categories",
+        "hint": "Product groups and sub-groups",
+        "templateHint": "A parent can be an existing category or one higher up in the same file."
+      }
+    },
+    "step1": "Download the template",
+    "downloadExcel": "Excel template",
+    "downloadCsv": "CSV template",
+    "templateNote": "Columns marked * are required. Keep the heading row; read the Instructions sheet for each column's rules.",
+    "step2": "Upload the filled template",
+    "step2Hint": "Nothing is saved at this step: the file is only checked.",
+    "dropHere": "Drop the file here or click to choose",
+    "chooseFile": "Choose file",
+    "fileRules": "Excel (.xlsx) or CSV, up to 5 MB and 5,000 rows",
+    "checking": "Checking every row…",
+    "wrongFileType": "Use an .xlsx or .csv file",
+    "fileTooBig": "The file is larger than 5 MB",
+    "step3": "Review and import",
+    "totalRows": "Rows in file",
+    "readyRows": "Rows ready",
+    "errors": "Errors",
+    "warnings": "Warnings",
+    "hasErrors": "{count, plural, one {# problem needs} other {# problems need}} fixing. Correct them in your file and upload it again — nothing has been saved.",
+    "allGood": "All {count, plural, one {# row is} other {# rows are}} correct and ready to import.",
+    "checkWarnings": "Read the warnings: they will not stop the import.",
+    "errorsTab": "Errors ({count})",
+    "warningsTab": "Warnings ({count})",
+    "previewTab": "Preview",
+    "downloadReport": "Download list of problems",
+    "moreIssues": "Only the first 500 are shown; download the list for the rest of them in the order found.",
+    "row": "Row",
+    "column": "Column",
+    "problem": "Problem",
+    "kind": "Kind",
+    "kindError": "Error",
+    "kindWarning": "Warning",
+    "wholeFile": "Whole file",
+    "importRows": "{count, plural, one {Import # row} other {Import # rows}}",
+    "uploadFixed": "Upload corrected file",
+    "fixFirst": "Fix the errors first.",
+    "nothingSavedYet": "Nothing is saved until you import.",
+    "importedToast": "{count, plural, one {# row imported} other {# rows imported}}",
+    "changedSinceCheck": "Data changed since the check. Review the new errors.",
+    "doneTitle": "Imported",
+    "doneBody": "{count, plural, one {# record was} other {# records were}} saved.",
+    "result": {
+      "created": "{count} created",
+      "stockLines": "{count} stock lines",
+      "categoriesCreated": "{count} new categories",
+      "brandsCreated": "{count} new brands"
+    },
+    "history": "Import history",
+    "historyEmpty": "No imports yet",
+    "file": "File",
+    "type": "Type",
+    "rows": "Rows",
+    "status": "Status",
+    "when": "When",
+    "statusLabel": {
+      "VALIDATED": "Checked",
+      "INVALID": "Has errors",
+      "IMPORTING": "Importing",
+      "IMPORTED": "Imported"
+    },
+    "issue": {
+      "emptyFile": "The file has no data rows.",
+      "tooManyRows": "The file has more than {max} rows. Split it into smaller files.",
+      "missingColumn": "This required column is missing from the heading row.",
+      "unknownColumn": "The column \"{heading}\" is not recognised and will be ignored.",
+      "required": "This field is required.",
+      "tooLong": "Too long: at most {max} characters.",
+      "notNumber": "Must be a number.",
+      "belowMin": "Must be at least {min}.",
+      "aboveMax": "Must be at most {max}.",
+      "tooManyDecimals": "At most {max} decimal places.",
+      "invalidEmail": "Not a valid email address.",
+      "invalidPhone": "Not a valid phone number (7–15 digits, may start with +).",
+      "invalidChoice": "Not an allowed value. Use: {allowed}.",
+      "duplicateInFile": "\"{value}\" appears more than once in the file (first on row {firstRow}).",
+      "exists": "\"{value}\" already exists.",
+      "notFound": "\"{value}\" was not found.",
+      "willCreate": "\"{value}\" does not exist yet and will be created.",
+      "trackingNeedsAdjustment": "Batch, serial or variant products need a stock adjustment with their details, not a plain quantity.",
+      "warehouseRequired": "Give the warehouse code: this business has more than one warehouse.",
+      "notTracked": "This product does not track stock.",
+      "noPermission": "You may not set opening stock.",
+      "planLimit": "Your plan allows {limit} products; you have {existing} and this file adds {adding}. Upgrade the plan or import fewer rows."
+    },
+    "columns": {
+      "name": "Name",
+      "sku": "SKU",
+      "barcode": "Barcode",
+      "category": "Category",
+      "brand": "Brand",
+      "unit": "Unit",
+      "sellingPrice": "Selling price",
+      "costPrice": "Cost price",
+      "taxRate": "Tax %",
+      "trackStock": "Track stock",
+      "trackingMethod": "Tracking",
+      "lowStockThreshold": "Low stock level",
+      "description": "Description",
+      "openingQuantity": "Opening quantity",
+      "warehouse": "Warehouse code",
+      "quantity": "Quantity",
+      "unitCost": "Unit cost",
+      "fullName": "Full name",
+      "phone": "Phone",
+      "email": "Email",
+      "type": "Type",
+      "address": "Address",
+      "creditLimit": "Credit limit",
+      "group": "Customer group",
+      "notes": "Notes",
+      "contactPerson": "Contact person",
+      "parent": "Parent category"
+    },
+    "yes": "Yes",
+    "no": "No"
   }
 }

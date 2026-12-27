@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { ProductFormModal } from "./product-form-modal";
 import { ProductPanel, ProductThumb, StockCell } from "./product-panel";
 import { ModuleKpis } from "@/features/overview/components/kpi-cards";
+import { ImportButton } from "@/features/imports/components/import-button";
 
 interface Filters {
   categoryId: string;
@@ -150,7 +151,10 @@ export function ProductsPage() {
           <h1 className="page-title">{t("title")}</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted">{tov("intro.products")}</p>
         </div>
-        {canCreate ? <Button onClick={openCreate}>{t("addProduct")}</Button> : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <ImportButton entity="products" />
+          {canCreate ? <Button onClick={openCreate}>{t("addProduct")}</Button> : null}
+        </div>
       </div>
       <ModuleKpis module="products" className="mt-6" />
 

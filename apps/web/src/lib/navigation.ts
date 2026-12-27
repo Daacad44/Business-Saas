@@ -1,6 +1,13 @@
 import type { ModuleKey, PermissionKey } from "@daljir/types";
 
-type NavItem = { href: string; key: string; permission: PermissionKey; module?: ModuleKey };
+type NavItem = {
+  href: string;
+  key: string;
+  permission: PermissionKey;
+  /** Also shown to members holding any of these instead. */
+  anyOf?: readonly PermissionKey[];
+  module?: ModuleKey;
+};
 type NavGroup = { key: string; items: readonly NavItem[] };
 
 /**
@@ -138,6 +145,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { href: "/settings/subscription", key: "subscription", permission: "settings.manage" },
       { href: "/settings/tills", key: "tills", permission: "pos.manage", module: "pos" },
       { href: "/settings/integrations", key: "integrations", permission: "integrations.manage" },
+      {
+        href: "/imports",
+        key: "imports",
+        permission: "inventory.create",
+        anyOf: ["inventory.adjust", "customers.create", "purchases.create"],
+      },
     ],
   },
 ];
@@ -148,7 +161,9 @@ export function visibleGroups({ permissions, modules }: NavAccess): NavGroup[] {
   return NAV_GROUPS.map((group) => ({
     ...group,
     items: group.items.filter(
-      (item) => permissions.includes(item.permission) && (!item.module || modules.includes(item.module)),
+      (item) =>
+        (permissions.includes(item.permission) || (item.anyOf ?? []).some((key) => permissions.includes(key))) &&
+        (!item.module || modules.includes(item.module)),
     ),
   })).filter((group) => group.items.length > 0);
 }

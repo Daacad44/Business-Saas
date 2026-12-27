@@ -18,6 +18,7 @@ import { useToast } from "@/components/ui/toast";
 import { applyFieldErrors, userFacingError, withBlankAsUndefined } from "@/lib/form-resolver";
 import { useHasPermission } from "@/lib/permissions";
 import { useCategories, useCreateCategory, useDeleteCategory, useUpdateCategory } from "@/features/inventory/hooks";
+import { ImportButton } from "@/features/imports/components/import-button";
 
 interface CategoryFormValues {
   name: string;
@@ -251,7 +252,10 @@ export function CategoriesPage() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="page-title">{t("title")}</h1>
-        {canCreate ? <Button onClick={openCreate}>{t("addCategory")}</Button> : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <ImportButton entity="categories" />
+          {canCreate ? <Button onClick={openCreate}>{t("addCategory")}</Button> : null}
+        </div>
       </div>
 
       <div className="mt-6 rounded-2xl border border-line bg-paper p-2">

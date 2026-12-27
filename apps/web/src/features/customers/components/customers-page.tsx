@@ -21,6 +21,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { CustomerPanel } from "./customer-panel";
 import { ModuleKpis } from "@/features/overview/components/kpi-cards";
+import { ImportButton } from "@/features/imports/components/import-button";
 
 interface Filters {
   type: string;
@@ -128,7 +129,10 @@ export function CustomersPage() {
           <h1 className="page-title">{t("title")}</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted">{tov("intro.customers")}</p>
         </div>
-        {canCreate ? <Button onClick={openCreate}>{t("addCustomer")}</Button> : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <ImportButton entity="customers" />
+          {canCreate ? <Button onClick={openCreate}>{t("addCustomer")}</Button> : null}
+        </div>
       </div>
       <ModuleKpis module="customers" className="mt-6" />
 

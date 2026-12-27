@@ -74,7 +74,8 @@
     "assistant": "Kaaliye",
     "insights": "Aragtiyo",
     "stockAdvice": "Talooyinka kaydka",
-    "findings": "Dhaqdhaqaaq aan caadi ahayn"
+    "findings": "Dhaqdhaqaaq aan caadi ahayn",
+    "imports": "Soo gelinta xogta"
   },
   "landing": {
     "eyebrow": "Software ganacsi oo multi-tenant ah",
@@ -2804,5 +2805,153 @@
         "scales": "Kula kori kara ganacsigaaga"
       }
     }
+  },
+  "imports": {
+    "title": "Soo gelinta xogta",
+    "intro": "Hal mar soo geli xog badan. Soo deji template-ka, buuxi, soo geli, nidaamkuna wuu hubinayaa saf kasta ka hor inta aan waxba la kaydin.",
+    "chooseType": "Maxaad soo gelinaysaa",
+    "import": "Soo geli",
+    "importOpeningStock": "Soo geli kaydka bilowga",
+    "entity": {
+      "products": {
+        "title": "Alaabta",
+        "hint": "Liiska, qiimaha, kaydka bilowga",
+        "templateHint": "Template-ka Excel wuxuu leeyahay liisas laga doorto oo ah qaybahaaga, cabbirada iyo bakhaarada. Qaybaha iyo brand-yada cusub adiga laguu abuurayaa."
+      },
+      "openingStock": {
+        "title": "Kaydka bilowga",
+        "hint": "Tirada alaabta jirta",
+        "templateHint": "Saf kasta waa hal alaab iyo hal bakhaar. Alaabtu waa inay horey u jirtaa; SKU ayaa lagu aqoonsadaa."
+      },
+      "customers": {
+        "title": "Macaamiisha",
+        "hint": "Magacyo, taleefano, xadka deynta",
+        "templateHint": "Taleefan kastaa waa inuu gaar yahay. Kooxaha macaamiishu waa inay horey u jiraan."
+      },
+      "suppliers": {
+        "title": "Alaab-qeybiyeyaasha",
+        "hint": "Magacyo iyo xiriir",
+        "templateHint": "Magac kasta oo alaab-qeybiye waa inuu cusub yahay."
+      },
+      "categories": {
+        "title": "Qaybaha",
+        "hint": "Kooxaha alaabta iyo kuwa hoose",
+        "templateHint": "Qaybta waalidku waxay noqon kartaa mid jirta ama mid ka sarreysa isla faylkan."
+      }
+    },
+    "step1": "Soo deji template-ka",
+    "downloadExcel": "Template Excel",
+    "downloadCsv": "Template CSV",
+    "templateNote": "Tiirarka * leh waa qasab. Ha tirtirin safka cinwaannada; akhri bogga Tilmaamo si aad u ogaato xeerka tiir kasta.",
+    "step2": "Soo geli template-ka la buuxiyay",
+    "step2Hint": "Tallaabadan waxba lama kaydinayo: faylka waa la hubinayaa oo kaliya.",
+    "dropHere": "Halkan ku soo tuur faylka ama guji si aad u doorato",
+    "chooseFile": "Dooro fayl",
+    "fileRules": "Excel (.xlsx) ama CSV, ilaa 5 MB iyo 5,000 saf",
+    "checking": "Saf kasta waa la hubinayaa…",
+    "wrongFileType": "Isticmaal fayl .xlsx ama .csv ah",
+    "fileTooBig": "Faylku wuu ka weyn yahay 5 MB",
+    "step3": "Dib u eeg oo soo geli",
+    "totalRows": "Safafka faylka",
+    "readyRows": "Safafka diyaarka ah",
+    "errors": "Khaladaad",
+    "warnings": "Digniino",
+    "hasErrors": "{count, plural, one {# dhibaato ayaa u baahan} other {# dhibaato ayaa u baahan}} in la saxo. Ku sax faylkaaga oo mar kale soo geli — waxba lama kaydin.",
+    "allGood": "Dhammaan {count} saf waa sax oo diyaar ayay u yihiin in la soo geliyo.",
+    "checkWarnings": "Akhri digniinaha: ma joojinayaan soo gelinta.",
+    "errorsTab": "Khaladaad ({count})",
+    "warningsTab": "Digniino ({count})",
+    "previewTab": "Muuqaal hore",
+    "downloadReport": "Soo deji liiska dhibaatooyinka",
+    "moreIssues": "500-ka ugu horreeya oo kaliya ayaa muuqda; soo deji liiska si aad u aragto inta kale.",
+    "row": "Safka",
+    "column": "Tiirka",
+    "problem": "Dhibaatada",
+    "kind": "Nooca",
+    "kindError": "Khalad",
+    "kindWarning": "Digniin",
+    "wholeFile": "Faylka oo dhan",
+    "importRows": "Soo geli {count} saf",
+    "uploadFixed": "Soo geli faylka la saxay",
+    "fixFirst": "Marka hore sax khaladaadka.",
+    "nothingSavedYet": "Waxba lama kaydinayo ilaa aad soo geliso.",
+    "importedToast": "{count} saf ayaa la soo geliyay",
+    "changedSinceCheck": "Xogta ayaa is beddeshay tan iyo hubinta. Eeg khaladaadka cusub.",
+    "doneTitle": "Waa la soo geliyay",
+    "doneBody": "{count} diiwaan ayaa la kaydiyay.",
+    "result": {
+      "created": "{count} la abuuray",
+      "stockLines": "{count} saf kayd",
+      "categoriesCreated": "{count} qaybood oo cusub",
+      "brandsCreated": "{count} brand oo cusub"
+    },
+    "history": "Taariikhda soo gelinta",
+    "historyEmpty": "Weli wax lama soo gelin",
+    "file": "Fayl",
+    "type": "Nooca",
+    "rows": "Safaf",
+    "status": "Xaaladda",
+    "when": "Goorta",
+    "statusLabel": {
+      "VALIDATED": "La hubiyay",
+      "INVALID": "Khalad leh",
+      "IMPORTING": "Waa la soo gelinayaa",
+      "IMPORTED": "La soo geliyay"
+    },
+    "issue": {
+      "emptyFile": "Faylku ma laha saf xog ah.",
+      "tooManyRows": "Faylku wuxuu leeyahay in ka badan {max} saf. U kala qaybi faylal yaryar.",
+      "missingColumn": "Tiirkan qasabka ah kama muuqdo safka cinwaannada.",
+      "unknownColumn": "Tiirka \"{heading}\" lama garanayo, waana la iska dhaafayaa.",
+      "required": "Meeshan waa qasab.",
+      "tooLong": "Aad buu u dheer yahay: ugu badnaan {max} xaraf.",
+      "notNumber": "Waa inuu tiro yahay.",
+      "belowMin": "Waa inuu ugu yaraan {min} yahay.",
+      "aboveMax": "Waa inuu ugu badnaan {max} yahay.",
+      "tooManyDecimals": "Ugu badnaan {max} jajab tobanle.",
+      "invalidEmail": "Email sax ah ma aha.",
+      "invalidPhone": "Taleefan sax ah ma aha (7–15 god, wuxuu ku bilaaban karaa +).",
+      "invalidChoice": "Qiimahan lama oggola. Isticmaal: {allowed}.",
+      "duplicateInFile": "\"{value}\" faylka ayuu ku jiraa in ka badan hal mar (markii ugu horreysay safka {firstRow}).",
+      "exists": "\"{value}\" horey ayuu u jiraa.",
+      "notFound": "\"{value}\" lama helin.",
+      "willCreate": "\"{value}\" weli ma jiro, waana la abuurayaa.",
+      "trackingNeedsAdjustment": "Alaabta batch-ka, serial-ka ama noocyada leh waxay u baahan tahay hagaajin kayd oo faahfaahin leh, ma aha tiro kaliya.",
+      "warehouseRequired": "Qor koodhka bakhaarka: ganacsigan wuxuu leeyahay hal bakhaar wax ka badan.",
+      "notTracked": "Alaabtan kaydkeeda lama la socdo.",
+      "noPermission": "Uma oggolid inaad dejiso kaydka bilowga.",
+      "planLimit": "Qorshahaagu wuxuu oggol yahay {limit} alaab; waxaad haysaa {existing}, faylkanna wuxuu ku darayaa {adding}. Kor u qaad qorshaha ama soo geli safaf ka yar."
+    },
+    "columns": {
+      "name": "Magaca",
+      "sku": "SKU",
+      "barcode": "Baarkoodh",
+      "category": "Qaybta",
+      "brand": "Brand",
+      "unit": "Cabbirka",
+      "sellingPrice": "Qiimaha iibka",
+      "costPrice": "Qiimaha iibsiga",
+      "taxRate": "Canshuur %",
+      "trackStock": "La soco kaydka",
+      "trackingMethod": "Habka la socodka",
+      "lowStockThreshold": "Heerka alaab yar",
+      "description": "Faahfaahin",
+      "openingQuantity": "Tirada bilowga",
+      "warehouse": "Koodhka bakhaarka",
+      "quantity": "Tirada",
+      "unitCost": "Qiimaha halkii",
+      "fullName": "Magaca buuxa",
+      "phone": "Taleefan",
+      "email": "Email",
+      "type": "Nooca",
+      "address": "Cinwaan",
+      "creditLimit": "Xadka deynta",
+      "group": "Kooxda macmiilka",
+      "notes": "Qoraal",
+      "contactPerson": "Qofka la xiriiro",
+      "parent": "Qaybta waalidka"
+    },
+    "yes": "Haa",
+    "no": "Maya"
   }
 }

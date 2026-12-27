@@ -16,6 +16,7 @@ import { useSuppliers } from "@/features/purchases/hooks";
 import type { SupplierRecord } from "@/features/purchases/api";
 import { SupplierFormModal } from "./supplier-form-modal";
 import { SupplierStatusBadge } from "./status-badges";
+import { ImportButton } from "@/features/imports/components/import-button";
 
 interface Filters {
   status: string;
@@ -92,7 +93,10 @@ export function SuppliersPage() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="page-title">{t("title")}</h1>
-        {canCreate ? <Button onClick={openCreate}>{t("addSupplier")}</Button> : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <ImportButton entity="suppliers" />
+          {canCreate ? <Button onClick={openCreate}>{t("addSupplier")}</Button> : null}
+        </div>
       </div>
 
       <div className="mt-6 flex flex-wrap items-end gap-3">

@@ -155,3 +155,33 @@ export function buildQuery(params: Record<string, string | number | boolean | un
   const qs = search.toString();
   return qs ? `?${qs}` : "";
 }
+
+/**
+ * Downloads a file the API builds (a template, an export). Same sign-in
+ * refresh as `api`; the name comes from the server's Content-Disposition.
+ */
+export async function apiDownload(path: string): Promise<{ blob: Blob; fileName: string }> {
+  const send = () => fetch(`/api/v1${path}`, { credentials: "include" });
+  let res = await send();
+  if (res.status === 401 && (await refreshSession())) res = await send();
+  if (!res.ok) {
+    const json = (await res.json().catch(() => null)) as RawApiResponse<unknown> | null;
+    throw new ApiError(json?.error?.code ?? "REQUEST_FAILED", json?.error?.message ?? "Download failed", res.status);
+  }
+  const disposition = res.headers.get("Content-Disposition") ?? "";
+  const match = /filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i.exec(disposition);
+  const fileName = decodeURIComponent(match?.[1] ?? match?.[2] ?? "download");
+  return { blob: await res.blob(), fileName };
+}
+
+/** Hands a blob to the browser as a download. */
+export function saveBlob(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

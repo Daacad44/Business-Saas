@@ -87,6 +87,7 @@ describe("Product import", () => {
   let owner: Owner;
   beforeAll(async () => {
     owner = await registerAndOnboard(app, "ImpProd");
+    expect((await owner.agent.post("/api/v1/units").send({ name: "Piece", symbol: "pcs" })).status).toBe(201);
     await owner.agent
       .post("/api/v1/products")
       .send({ name: "Existing", sku: "OLD-1", barcode: "111", sellingPrice: 5 });
@@ -133,7 +134,7 @@ describe("Product import", () => {
     expect(has(errors, 7, "openingQuantity", "notTracked")).toBe(true);
     expect(has(errors, 8, "warehouse", "notFound")).toBe(true);
     // Row 2 is fine: its new category is a warning, and the one warehouse is used.
-    expect(errors.some((issue) => issue.row === 2)).toBe(false);
+    expect(errors.filter((issue) => issue.row === 2)).toEqual([]);
     expect(has(job.warnings, 2, "category", "willCreate")).toBe(true);
     expect(
       (job.warnings as Issue[]).some((issue) => issue.code === "unknownColumn" && issue.params?.heading === "Colour"),
@@ -207,7 +208,8 @@ describe("Product import", () => {
     expect(has(repeat.body.data.errors, 2, "sku", "exists")).toBe(true);
 
     const history = await owner.agent.get("/api/v1/imports");
-    expect(history.body.data[0]).toMatchObject({ fileName: "alaabta.xlsx", entity: "products" });
+    const done = (history.body.data as Array<{ id: string }>).find((job) => job.id === res.body.data.id);
+    expect(done).toMatchObject({ fileName: "alaabta.xlsx", entity: "products", status: "IMPORTED" });
   });
 
   it("checks again at import time: a SKU taken since the check stops the whole import", async () => {
