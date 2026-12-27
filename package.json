@@ -21,7 +21,8 @@
       "effect@3": "^3.22.1",
       "deepmerge-ts@7": "^8.0.0",
       "vite@7": "^7.3.8",
-      "tinypool@1": "^2.2.0"
+      "tinypool@1": "^2.2.0",
+      "unzipper": "^0.12.5"
     }
   },
   "devDependencies": {
