@@ -148,6 +148,36 @@ describe("Mobile money at the till", () => {
     expect(next.status).toBe(201);
   });
 
+  it("pays one sale partly by a phone prompt and partly in shillings", async () => {
+    const { owner, product, sessionId } = await till("PosMobileSos");
+    await connectSandbox(owner);
+    const rate = await owner.agent
+      .put("/api/v1/currency")
+      .send({ secondCurrency: "SOS", rate: 27500, roundingStep: 1000 });
+    expect(rate.status).toBe(200);
+
+    const created = await charge(owner, sessionId, "252615000000", 20);
+    const paid = await waitForAnswer(owner, created.body.data.id);
+    expect(paid.status).toBe("SUCCEEDED");
+
+    const res = await owner.agent.post("/api/v1/pos/checkout").send({
+      sessionId,
+      clientTransactionId: txId(),
+      items: [{ productId: product.id, quantity: 3, unitPrice: 10 }],
+      tenders: [
+        { method: "EVC_PLUS", amount: 20, paymentRequestId: paid.id },
+        { method: "CASH", amount: 275000, currency: "SOS", exchangeRate: 27500 },
+      ],
+    });
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expect(res.body.data.invoice.status).toBe("PAID");
+    const byMethod = Object.fromEntries(
+      res.body.data.payments.map((payment: { method: string }) => [payment.method, payment]),
+    );
+    expect(byMethod.EVC_PLUS).toMatchObject({ amount: "20.00", reference: paid.providerTransactionId });
+    expect(byMethod.CASH).toMatchObject({ amount: "10.00", tenderCurrency: "SOS", tenderAmount: "275000.00" });
+  });
+
   it("keeps a till payment to its own business and till", async () => {
     const first = await till("PosMobileA");
     const other = await till("PosMobileB");
