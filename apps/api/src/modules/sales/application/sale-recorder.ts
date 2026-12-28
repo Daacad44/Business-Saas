@@ -14,6 +14,7 @@ import {
   priceLine,
   settleTenders,
   TenderError,
+  type SettledPayment,
   withinDiscountLimit,
   type Tender,
 } from "../domain/pricing.js";
@@ -22,6 +23,8 @@ import { nextSequenceNumber } from "../numbering.js";
 import { money } from "../serialize.js";
 import { assertBranchAccess } from "../../../lib/access-scope.js";
 import { emitEvent } from "@daljir/database";
+import { checkForeignCash, secondCurrency } from "../../currency/application/currency-service.js";
+import { askFor, changeIn } from "../../currency/domain/currency.js";
 
 /**
  * The one place a sale is written: back office, POS checkout, offline sync
@@ -277,7 +280,8 @@ export async function recordSale(tx: Prisma.TransactionClient, actor: SaleActor,
 
   // ---- 3. Who pays what ----
   let type: SaleType;
-  let payments: Array<{ method: string; amount: Prisma.Decimal; reference: string | null }>;
+  let payments: SettledPayment[];
+  let second: Awaited<ReturnType<typeof checkForeignCash>> = null;
   let paid: Prisma.Decimal;
   let tendered: Prisma.Decimal;
   let change = ZERO;
@@ -285,8 +289,14 @@ export async function recordSale(tx: Prisma.TransactionClient, actor: SaleActor,
     type = input.settle.type;
     paid = type === "CASH" ? totals.totalAmount : ZERO;
     tendered = paid;
-    payments = type === "CASH" && paid.gt(0) ? [{ method: "CASH", amount: paid, reference: null }] : [];
+    payments = type === "CASH" && paid.gt(0) ? [{ method: "CASH", amount: paid, reference: null, foreign: null }] : [];
   } else {
+    second = await checkForeignCash(
+      tx,
+      businessId,
+      input.settle.tenders.flatMap((tender) => (tender.foreign ? [tender.foreign] : [])),
+      { offline: input.offline ?? false },
+    );
     let settlement;
     try {
       settlement = settleTenders(totals.totalAmount, input.settle.tenders);
@@ -480,6 +490,9 @@ export async function recordSale(tx: Prisma.TransactionClient, actor: SaleActor,
         status: "COMPLETED",
         sessionId: input.sessionId ?? null,
         reference: payment.reference,
+        tenderCurrency: payment.foreign?.currency ?? null,
+        tenderAmount: payment.foreign?.amount ?? null,
+        exchangeRate: payment.foreign?.rate ?? null,
         receivedById: actor.userId,
         paidAt: soldAt,
       },
@@ -513,6 +526,7 @@ export async function recordSale(tx: Prisma.TransactionClient, actor: SaleActor,
       change,
       amountDue: fullyPaid ? ZERO : remainder,
       offline: input.offline ?? false,
+      second: second ?? (receiptNumber ? await secondCurrency(tx, businessId) : null),
     });
     receipt = await tx.receipt.create({
       data: {
@@ -578,13 +592,15 @@ async function buildReceiptSnapshot(
     soldAt: Date;
     lines: ResolvedLine[];
     totals: ReturnType<typeof priceCart>;
-    payments: Array<{ method: string; amount: Prisma.Decimal; reference: string | null }>;
+    payments: SettledPayment[];
     tendered: Prisma.Decimal;
     change: Prisma.Decimal;
     amountDue: Prisma.Decimal;
     offline: boolean;
+    second: { currency: string; rate: Prisma.Decimal; step: Prisma.Decimal } | null;
   },
 ): Promise<ReceiptSnapshot> {
+  const second = args.second;
   const [business, terminal, cashier] = await Promise.all([
     tx.business.findUniqueOrThrow({ where: { id: args.businessId }, select: { name: true, currency: true } }),
     args.terminalId
@@ -618,11 +634,26 @@ async function buildReceiptSnapshot(
       method: payment.method as ReceiptSnapshot["payments"][number]["method"],
       amount: payment.amount.toFixed(2),
       reference: payment.reference,
+      ...(payment.foreign
+        ? { tenderCurrency: payment.foreign.currency, tenderAmount: payment.foreign.amount.toFixed(2) }
+        : {}),
     })),
     tendered: args.tendered.toFixed(2),
     change: args.change.toFixed(2),
     amountDue: args.amountDue.toFixed(2),
     offline: args.offline,
+    // The same figures in the second currency, at the rate of the sale.
+    ...(second
+      ? {
+          second: {
+            currency: second.currency,
+            rate: second.rate.toString(),
+            totalAmount: askFor(args.totals.totalAmount, second.rate, second.step).toFixed(2),
+            change: changeIn(args.change, second.rate, second.step).toFixed(2),
+            amountDue: askFor(args.amountDue, second.rate, second.step).toFixed(2),
+          },
+        }
+      : {}),
   };
 }
 

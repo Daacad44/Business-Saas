@@ -39,6 +39,7 @@ import { crmRouter } from "./modules/crm/index.js";
 import { accountingRouter } from "./modules/accounting/index.js";
 import { activityRouter, employeesRouter } from "./modules/employees/index.js";
 import { assistantRouter } from "./modules/assistant/index.js";
+import { currencyRouter } from "./modules/currency/index.js";
 import { externalRouter } from "./modules/external/index.js";
 import { intelligenceRouter } from "./modules/intelligence/index.js";
 import { integrationsRouter, paymentRequestsRouter } from "./modules/integrations/index.js";
@@ -90,6 +91,7 @@ export function createApp() {
 
   app.use("/api/v1/auth", authRouter);
   app.use("/api/v1/businesses", businessesRouter);
+  app.use("/api/v1/currency", currencyRouter);
   app.use("/api/v1/business-templates", businessTemplatesRouter);
   app.use("/api/v1/subscriptions", subscriptionsRouter);
   app.use("/api/v1/users", usersRouter);

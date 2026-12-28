@@ -2,12 +2,14 @@
 
 import type { ReceiptSnapshot } from "@daljir/types";
 import { useTranslations } from "next-intl";
+import { currencySign, formatSecond } from "@/features/currency/lib/convert";
 import { formatDateTime, formatMoney, formatQuantity } from "@/lib/format";
 
 /** The till slip. Built only from the snapshot, so a reprint matches the original. */
 export function ReceiptView({ receipt, receiptNumber }: { receipt: ReceiptSnapshot; receiptNumber: string | null }) {
   const t = useTranslations("pos.receipt");
   const tm = useTranslations("sales.method");
+  const second = receipt.second;
   return (
     <article className="pos-receipt mx-auto w-full max-w-sm rounded-2xl border border-line bg-paper p-5 font-mono text-sm text-ink print:max-w-none print:border-0 print:p-0">
       <header className="text-center">
@@ -53,18 +55,41 @@ export function ReceiptView({ receipt, receiptNumber }: { receipt: ReceiptSnapsh
         ) : null}
         {Number(receipt.taxAmount) > 0 ? <Row label={t("tax")} value={formatMoney(receipt.taxAmount)} /> : null}
         <Row label={t("total")} value={formatMoney(receipt.totalAmount)} strong />
+        {second ? (
+          <Row
+            label={t("totalIn", { currency: currencySign(second.currency) })}
+            value={formatSecond(second.totalAmount, second.currency)}
+          />
+        ) : null}
         {receipt.payments.map((payment, index) => (
           <Row
             key={index}
-            label={payment.reference ? `${tm(payment.method)} (${payment.reference})` : tm(payment.method)}
+            label={
+              (payment.reference ? `${tm(payment.method)} (${payment.reference})` : tm(payment.method)) +
+              (payment.tenderCurrency && payment.tenderAmount
+                ? ` · ${formatSecond(payment.tenderAmount, payment.tenderCurrency)}`
+                : "")
+            }
             value={formatMoney(payment.amount)}
           />
         ))}
         {Number(receipt.change) > 0 ? (
           <>
             <Row label={t("received")} value={formatMoney(receipt.tendered)} />
-            <Row label={t("change")} value={formatMoney(receipt.change)} />
+            <Row
+              label={t("change")}
+              value={
+                second
+                  ? `${formatMoney(receipt.change)} / ${formatSecond(second.change, second.currency)}`
+                  : formatMoney(receipt.change)
+              }
+            />
           </>
+        ) : null}
+        {second ? (
+          <p className="pt-1 text-[11px] text-muted">
+            {t("rate", { base: currencySign(receipt.currency), rate: formatSecond(second.rate, second.currency) })}
+          </p>
         ) : null}
         {Number(receipt.amountDue) > 0 ? (
           <Row label={t("onAccount")} value={formatMoney(receipt.amountDue)} strong />

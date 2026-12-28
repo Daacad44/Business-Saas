@@ -15,6 +15,7 @@ import { priceCart, priceLine, withinDiscountLimit } from "../../sales/domain/pr
 import { nextSequenceNumber } from "../../sales/numbering.js";
 import { canTransition, isExpired, SALES_ORDER_REFERENCE } from "../domain/order-policy.js";
 import * as repo from "../infrastructure/order-repository.js";
+import { tenderFromInput } from "../../currency/domain/currency.js";
 
 export type OrderActor = {
   businessId: string;
@@ -304,11 +305,7 @@ export async function fulfilOrder(actor: OrderActor, id: string, input: FulfilSa
         dueDate: input.dueDate,
         settle: {
           mode: "tenders",
-          tenders: input.tenders.map((tender) => ({
-            method: tender.method,
-            amount: D(tender.amount),
-            reference: tender.reference ?? null,
-          })),
+          tenders: input.tenders.map(tenderFromInput),
         },
         priceCheck: "ignore",
         salesOrderId: order.id,

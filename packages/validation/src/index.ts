@@ -209,6 +209,17 @@ const MAX_AMOUNT = 9_999_999_999_999;
 const money = () => z.number().finite().nonnegative().max(MAX_AMOUNT).multipleOf(0.01);
 const positiveMoney = () => z.number().finite().positive().max(MAX_AMOUNT).multipleOf(0.01);
 const quantity = () => z.number().finite().positive().max(MAX_AMOUNT).multipleOf(0.001);
+/** Units of the second currency for one unit of the base currency, up to 6 decimals. */
+const exchangeRate = () =>
+  z
+    .number()
+    .finite()
+    .positive()
+    .max(10_000_000)
+    .refine((value) => Number(value.toFixed(6)) === value, "Use at most 6 decimals");
+
+/** Second currencies a till can take cash in. Books always stay in the base currency. */
+export const SECOND_CURRENCIES = ["SOS", "SLSH", "USD", "KES", "ETB", "DJF"] as const;
 
 /** Blueprint 17.3: cash, bank transfer, EVC Plus, ZAAD, SAHAL, card. MOBILE_MONEY stays for older records. */
 export const PAYMENT_METHODS = [
@@ -1079,13 +1090,24 @@ export type ReportPayablesQuery = z.infer<typeof reportPayablesQuerySchema>;
 // DALJIR ONE PHASE 4 — SALES AND POS
 // =====================================================================
 
-export const tenderSchema = z.object({
-  method: paymentMethodSchema.refine((method) => method !== "CREDIT_NOTE", {
-    message: "Credit notes are not a tender at the till",
-  }),
-  amount: positiveMoney(),
-  reference: z.string().trim().max(120).optional(),
-});
+export const tenderSchema = z
+  .object({
+    method: paymentMethodSchema.refine((method) => method !== "CREDIT_NOTE", {
+      message: "Credit notes are not a tender at the till",
+    }),
+    amount: positiveMoney(),
+    reference: z.string().trim().max(120).optional(),
+    /**
+     * Cash in the business's second currency: `amount` is then in that currency, and
+     * `exchangeRate` is the rate the till showed, so a changed rate is caught.
+     */
+    currency: z.enum(SECOND_CURRENCIES).optional(),
+    exchangeRate: exchangeRate().optional(),
+  })
+  .refine((tender) => !tender.currency || (tender.method === "CASH" && tender.exchangeRate !== undefined), {
+    message: "Only cash can be in the second currency, with the rate the till used",
+    path: ["currency"],
+  });
 
 const saleLines = z.array(saleItemInputSchema).min(1).max(500);
 const clientTransactionId = z.string().regex(/^[\w-]{8,100}$/, "8-100 letters, digits, dashes or underscores");
@@ -1199,6 +1221,7 @@ export const updateDiscountPolicySchema = z.object({
 });
 
 export type TenderInput = z.infer<typeof tenderSchema>;
+export type CurrencySettingsInput = z.infer<typeof currencySettingsSchema>;
 export type PosCheckoutInput = z.infer<typeof posCheckoutSchema>;
 export type OfflinePosTransactionInput = z.infer<typeof offlinePosTransactionSchema>;
 export type PosSyncInput = z.infer<typeof posSyncSchema>;
@@ -1554,6 +1577,19 @@ export const createPaymentRequestSchema = z
     accountId: z.string().uuid().optional(),
   })
   .strict();
+
+/** The second currency and today's rate. Null turns it off; the history of rates is kept. */
+export const currencySettingsSchema = z
+  .object({
+    secondCurrency: z.enum(SECOND_CURRENCIES).nullable(),
+    rate: exchangeRate().optional(),
+    roundingStep: positiveMoney().optional(),
+  })
+  .strict()
+  .refine((input) => input.secondCurrency === null || input.rate !== undefined, {
+    message: "Enter the rate for the second currency",
+    path: ["rate"],
+  });
 
 export const resolvePaymentRequestSchema = z.discriminatedUnion("outcome", [
   z.object({ outcome: z.literal("SUCCEEDED"), providerTransactionId: z.string().trim().min(1).max(120) }).strict(),

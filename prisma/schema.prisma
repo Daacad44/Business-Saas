@@ -482,6 +482,7 @@ model User {
   apiKeysCreated ApiKey[] @relation("ApiKeyCreatedBy")
   aiConversations AiConversation[] @relation("AiConversationUser")
   importJobs      ImportJob[]      @relation("ImportJobCreator")
+  exchangeRatesSet ExchangeRate[]  @relation("ExchangeRateSetBy")
 
   @@map("users")
 }
@@ -630,9 +631,26 @@ model Business {
   importJobs           ImportJob[]
   aiMessages           AiMessage[]
   aiProposals          AiActionProposal[]
+  exchangeRates        ExchangeRate[]
 
   @@index([status])
   @@map("tenants")
+}
+
+/// The rate a business sets for its second currency: units of that currency for one unit of the base currency. A new row each time it changes, so old receipts keep their rate.
+model ExchangeRate {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  businessId String   @map("tenant_id") @db.Uuid
+  currency   String   @db.VarChar(8)
+  rate       Decimal  @db.Decimal(18, 6)
+  setById    String?  @map("set_by_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  setBy    User?    @relation("ExchangeRateSetBy", fields: [setById], references: [id], onDelete: SetNull)
+
+  @@index([businessId, currency, createdAt])
+  @@map("exchange_rates")
 }
 
 model BusinessSettings {
@@ -647,6 +665,10 @@ model BusinessSettings {
   enabledModules           String[]                 @default([]) @map("enabled_modules")
   templateVersionId        String?                  @map("template_version_id") @db.Uuid
   templateVersion          BusinessTemplateVersion? @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
+  /// A second currency the tills take cash in (SOS, SLSH...). Null: one currency only. Books stay in the base currency.
+  secondCurrency           String?                  @map("second_currency") @db.VarChar(8)
+  /// Change in the second currency is rounded to this (for example 1000 shillings, the smallest note in use).
+  cashRoundingStep         Decimal?                 @map("cash_rounding_step") @db.Decimal(18, 2)
   quietHoursStart          String?                  @map("quiet_hours_start")
   quietHoursEnd            String?                  @map("quiet_hours_end")
   extra                    Json                     @default("{}")
@@ -1462,6 +1484,10 @@ model Payment {
   sessionId     String?       @map("session_id") @db.Uuid
   salesReturnId String?       @map("sales_return_id") @db.Uuid
   reference     String?
+  /// Cash handed over in the business's second currency: what was given, in that currency, and the rate used. `amount` is always the base currency.
+  tenderCurrency String?      @map("tender_currency") @db.VarChar(8)
+  tenderAmount   Decimal?     @map("tender_amount") @db.Decimal(18, 2)
+  exchangeRate   Decimal?     @map("exchange_rate") @db.Decimal(18, 6)
   receivedById  String?       @map("received_by_id") @db.Uuid
   paidAt        DateTime      @default(now()) @map("paid_at")
   notes         String?

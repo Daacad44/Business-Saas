@@ -9,12 +9,17 @@ import { Card, FieldError, Input, Label } from "@/components/ui/form";
 import { api, ApiError } from "@/lib/api";
 import { getCurrentBusiness } from "@/lib/business";
 import { SelectField } from "@/components/ui/form-field";
+import { CurrencyCard } from "@/features/currency/components/currency-card";
+import { useHasPermission } from "@/lib/permissions";
 
 const OPTIONAL_FIELDS = ["legalName", "taxNumber", "address", "logoUrl"] as const;
 
 export default function SettingsPage() {
   const t = useTranslations("settings");
   const queryClient = useQueryClient();
+  const canSettings = useHasPermission("settings.manage");
+  const canPos = useHasPermission("pos.manage");
+  const canCurrency = canSettings || canPos;
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState(false);
 
@@ -180,6 +185,7 @@ export default function SettingsPage() {
           </Button>
         </form>
       </Card>
+      {canCurrency ? <CurrencyCard /> : null}
     </div>
   );
 }

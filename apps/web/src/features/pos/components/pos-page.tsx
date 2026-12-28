@@ -41,6 +41,8 @@ import { previewCartTotals } from "../lib/cart-totals";
 import { decimalStringToJsonNumber } from "../lib/decimal-math";
 import { cacheCatalog, cachedCatalog, enqueueSale, findInCatalog, isNetworkFailure } from "../lib/offline-store";
 import { newClientTransactionId, previewTenders, type TenderDraft } from "../lib/tenders";
+import { currencyKeys, secondOf, useCurrency } from "@/features/currency/api";
+import { askFor, changeIn, formatSecond, toBase } from "@/features/currency/lib/convert";
 import { useOfflineSync } from "../use-offline-sync";
 import { CustomerPicker } from "./customer-picker";
 import { CloseDrawerModal, DrawerBar, OpenDrawerPanel } from "./drawer";
@@ -161,6 +163,10 @@ function Register({
   const [customer, setCustomer] = React.useState<CustomerSummary | null>(null);
   const [dueDate, setDueDate] = React.useState(defaultDueDate);
   const [tenders, setTenders] = React.useState<TenderDraft[]>(() => [newTender("CASH")]);
+  // A second currency (shillings) the till takes cash in; the last rate seen stays usable offline.
+  const currency = useCurrency(sync.online);
+  const second = secondOf(currency.data);
+  const currencies = second && currency.data ? { base: currency.data.baseCurrency, second } : null;
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const [closeOpen, setCloseOpen] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
@@ -179,10 +185,16 @@ function Register({
 
   const preview = previewCartTotals(lines, orderDiscount);
   // No amounts typed: the customer pays the total in cash, the most common checkout.
+  const firstTender = tenders[0] ?? newTender("CASH");
   const effectiveTenders = tenders.every((tender) => !tender.amount.trim())
-    ? [{ ...(tenders[0] ?? newTender("CASH")), amount: preview.totalAmount }]
+    ? [
+        {
+          ...firstTender,
+          amount: firstTender.currency && second ? askFor(preview.totalAmount, second) : preview.totalAmount,
+        },
+      ]
     : tenders;
-  const tenderPreview = previewTenders(preview.totalAmount, effectiveTenders);
+  const tenderPreview = previewTenders(preview.totalAmount, effectiveTenders, second);
   const onAccount = Number(tenderPreview.remainder) > 0;
 
   const loadCatalog = React.useCallback(async () => {
@@ -348,6 +360,9 @@ function Register({
           method: tender.method as posApi.Tender["method"],
           amount: decimalStringToJsonNumber(tender.amount),
           reference: tender.reference.trim() || undefined,
+          ...(tender.currency && second
+            ? { currency: tender.currency, exchangeRate: decimalStringToJsonNumber(second.rate) }
+            : {}),
         })),
       dueDate: onAccount ? new Date(`${dueDate}T00:00:00`).toISOString() : undefined,
       notes: notes.trim() || undefined,
@@ -416,15 +431,32 @@ function Register({
       discountAmount: preview.discountAmount,
       taxAmount: preview.taxAmount,
       totalAmount: preview.totalAmount,
-      payments: payload.tenders.map((tender) => ({
-        method: tender.method,
-        amount: tender.amount.toFixed(2),
-        reference: tender.reference ?? null,
-      })),
+      payments: payload.tenders.map((tender) =>
+        tender.currency && second
+          ? {
+              method: tender.method,
+              amount: toBase(String(tender.amount), second.rate),
+              reference: tender.reference ?? null,
+              tenderCurrency: tender.currency,
+              tenderAmount: tender.amount.toFixed(2),
+            }
+          : { method: tender.method, amount: tender.amount.toFixed(2), reference: tender.reference ?? null },
+      ),
       tendered: tenderPreview.tendered,
       change: tenderPreview.change,
       amountDue: "0.00",
       offline: true,
+      ...(second
+        ? {
+            second: {
+              currency: second.currency,
+              rate: second.rate,
+              totalAmount: askFor(preview.totalAmount, second),
+              change: changeIn(tenderPreview.change, second),
+              amountDue: "0",
+            },
+          }
+        : {}),
     };
   }
 
@@ -497,6 +529,9 @@ function Register({
         description = t("priceChanged");
       } else if (error instanceof ApiError && error.code === "DISCOUNT_LIMIT_EXCEEDED") {
         description = error.message;
+      } else if (error instanceof ApiError && error.code === "RATE_CHANGED") {
+        await queryClient.invalidateQueries({ queryKey: currencyKeys.settings });
+        description = t("tender.rateChanged");
       } else if (error instanceof ApiError && error.code === "SESSION_CLOSED") {
         await queryClient.invalidateQueries({ queryKey: posKeys.current });
         description = error.message;
@@ -893,7 +928,14 @@ function Register({
           </dl>
           <div className="flex items-center justify-between rounded-xl bg-blue-50 px-4 py-3">
             <span className="font-display text-lg font-bold text-ink">{t("total")}</span>
-            <span className="font-display text-2xl font-bold text-ink">{formatMoney(preview.totalAmount)}</span>
+            <span className="text-right">
+              <span className="block font-display text-2xl font-bold text-ink">{formatMoney(preview.totalAmount)}</span>
+              {second ? (
+                <span className="block text-sm font-semibold text-muted">
+                  ≈ {formatSecond(askFor(preview.totalAmount, second), second.currency)}
+                </span>
+              ) : null}
+            </span>
           </div>
 
           <TenderPanel
@@ -902,6 +944,7 @@ function Register({
             total={preview.totalAmount}
             preview={tenderPreview}
             disabled={submitting}
+            currencies={currencies}
           />
 
           {onAccount ? (
