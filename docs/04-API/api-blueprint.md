@@ -75,10 +75,15 @@ POST /auth/login
 POST /auth/logout
 POST /auth/refresh
 GET  /auth/me
+GET  /auth/providers           # { google, passwordReset }: which sign-in options are switched on
+GET  /auth/google/start        # ?next=/path&invite=token → 303 to Google (state, nonce, PKCE in a 10-minute cookie)
+GET  /auth/google/callback     # Google returns here → signs in, 303 to WEB_ORIGIN (/onboarding for new people), or /login?error=
+POST /auth/password/forgot     # 202 always for any address; 503 EMAIL_NOT_CONFIGURED when no email provider is set
 
 ## Businesses
 GET /businesses/current
 PATCH /businesses/current
+GET /businesses/name-available?name=   # signed in: { available } (names are unique, ADR-0015)
 GET /businesses/current/summary   # any member: counts of active branches, warehouses, members, products, customers, suppliers, and the plan
 GET /businesses/current/settings
 PATCH /businesses/current/settings

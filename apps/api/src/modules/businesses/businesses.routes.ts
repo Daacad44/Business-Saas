@@ -7,6 +7,7 @@ import * as businessesService from "./businesses.service.js";
 export const businessesRouter = Router();
 
 businessesRouter.post("/", requireAuth, asyncHandler(businessesService.createBusiness));
+businessesRouter.get("/name-available", requireAuth, asyncHandler(businessesService.nameAvailable));
 businessesRouter.get("/current", requireAuth, requireTenant, asyncHandler(businessesService.getCurrent));
 businessesRouter.patch(
   "/current",

@@ -22,7 +22,8 @@ async function registerAndOnboard(label: string) {
   expect(register.status).toBe(201);
 
   const onboard = await agent.post("/api/v1/businesses").send({
-    name: `${label} Trading`,
+    // Business names are unique across the platform, so each run gets its own.
+    name: `${label} Trading ${Math.random().toString(36).slice(2, 8)}`,
     type: "RETAIL",
     locale: "en",
     branch: { name: "Main", code: "MAIN" },

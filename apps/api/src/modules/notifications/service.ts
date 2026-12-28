@@ -31,6 +31,9 @@ const drivers: DriversConfig = {
         },
       }
     : {}),
+  ...(notificationEnv.RESEND_API_KEY && notificationEnv.EMAIL_FROM
+    ? { resend: { apiKey: notificationEnv.RESEND_API_KEY, fromEmail: notificationEnv.EMAIL_FROM } }
+    : {}),
   ...(notificationEnv.SMTP_HOST && notificationEnv.SMTP_USER && notificationEnv.SMTP_PASSWORD
     ? {
         smtp: {

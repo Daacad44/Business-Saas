@@ -31,6 +31,9 @@ const drivers: DriversConfig = {
         },
       }
     : {}),
+  ...(env.RESEND_API_KEY && env.EMAIL_FROM
+    ? { resend: { apiKey: env.RESEND_API_KEY, fromEmail: env.EMAIL_FROM } }
+    : {}),
   ...(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASSWORD
     ? {
         smtp: {

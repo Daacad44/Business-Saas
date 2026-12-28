@@ -32,6 +32,11 @@ const notificationEnvSchema = z.object({
   SMTP_PASSWORD: z.string().min(1).optional(),
   SMTP_FROM_EMAIL: z.string().email().optional(),
 
+  /** Email through Resend's API (preferred over SMTP when set). */
+  RESEND_API_KEY: z.string().min(1).optional(),
+  /** Sender for Resend, on a verified domain: "Daljir One <no-reply@daljirone.com>". */
+  EMAIL_FROM: z.string().min(3).optional(),
+
   NOTIFICATION_MAX_RETRIES: z.coerce.number().int().positive().default(3),
 });
 

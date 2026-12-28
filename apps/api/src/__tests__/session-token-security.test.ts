@@ -181,7 +181,7 @@ describe("session and token security", () => {
       expect(register.status).toBe(201);
 
       const onboard = await agent.post("/api/v1/businesses").send({
-        name: "Owner Matrix Trading",
+        name: `Owner Matrix Trading ${Math.random().toString(36).slice(2, 8)}`,
         type: "RETAIL",
         branch: { name: "HQ", code: "HQ1" },
         warehouse: { name: "HQ Warehouse", code: "WH1" },

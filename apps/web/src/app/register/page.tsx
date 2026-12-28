@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
 import { AuthLayout } from "@/components/auth/auth-layout";
+import { GoogleButton } from "@/components/auth/google-button";
 import { IconField } from "@/components/auth/icon-field";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/form";
@@ -93,6 +94,7 @@ function RegisterForm() {
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Button>
       </form>
+      <GoogleButton invite={invitationToken} />
       <p className="mt-6 text-center text-sm text-muted">
         {t("haveAccount")}{" "}
         <Link
