@@ -1,9 +1,11 @@
 import { addEmployeeRecord } from "../employees/index.js";
 import { createBusinessSchema, updateBusinessSchema, updateBusinessSettingsSchema } from "@daljir/validation";
+import { z } from "zod";
 import { MODULE_KEYS } from "@daljir/types";
 import type { Prisma } from "@prisma/client";
 import type { Request, Response } from "express";
 import { writeAudit } from "../../lib/audit.js";
+import { assertBusinessNameFree, isBusinessNameFree } from "../../lib/business-name.js";
 import { provisionBusinessRoles, uniqueSlug, clientIp } from "../../lib/business-setup.js";
 import { setBusinessCookie } from "../../lib/cookies.js";
 import { conflict, forbidden, notFound, unauthorized } from "../../lib/errors.js";
@@ -31,6 +33,8 @@ export async function createBusiness(req: Request, res: Response) {
     // Paid plans without a trial are switched on by the platform team after payment.
     if (!selfServicePlan(plan)) throw forbidden("This plan is activated by Daljir One after payment");
   }
+
+  await assertBusinessNameFree(prisma, input.name);
 
   const result = await prisma.$transaction(
     async (tx) => {
@@ -187,6 +191,7 @@ export async function updateCurrent(req: Request, res: Response) {
     throw forbidden();
   }
   const input = updateBusinessSchema.parse(req.body);
+  if (input.name) await assertBusinessNameFree(prisma, input.name, req.tenant.businessId);
   const before = await prisma.business.findUniqueOrThrow({ where: { id: req.tenant.businessId } });
   const business = await prisma.business.update({
     where: { id: req.tenant.businessId },
@@ -250,4 +255,16 @@ export async function updateSettings(req: Request, res: Response) {
     ipAddress: clientIp(req.ip),
   });
   return sendData(res, settings);
+}
+
+const businessNameQuerySchema = z.object({ name: z.string().trim().min(2).max(160) });
+
+/** Lets onboarding say "this name is taken" before the last step. Signed-in people only. */
+export async function nameAvailable(req: Request, res: Response) {
+  if (!req.auth) {
+    throw unauthorized();
+  }
+  const { name } = businessNameQuerySchema.parse(req.query);
+  // For a new business: the current one counts too (renames go through PATCH /current).
+  return sendData(res, { available: await isBusinessNameFree(prisma, name) });
 }

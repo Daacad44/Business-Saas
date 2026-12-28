@@ -33,6 +33,7 @@ export function createEmailDriver(config: SmtpDriverConfig, logger: Notification
           to: input.to,
           subject: input.subject ?? "Notification",
           text: input.content,
+          ...(input.html ? { html: input.html } : {}),
         });
         return { status: "SENT", provider: "smtp", providerMessageId: info.messageId ?? null };
       } catch (error) {

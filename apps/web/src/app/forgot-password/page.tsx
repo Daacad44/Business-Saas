@@ -8,6 +8,7 @@ import { AuthIcon, AuthLayout } from "@/components/auth/auth-layout";
 import { IconField } from "@/components/auth/icon-field";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/form";
+import { ApiError } from "@/lib/api";
 import { errorMessage } from "@/lib/api-errors";
 import { forgotPassword } from "@/lib/auth";
 
@@ -24,7 +25,11 @@ function ForgotPasswordForm() {
       await forgotPassword(String(formData.get("email")));
       setSent(true);
     } catch (err) {
-      setError(errorMessage(err, t("failed")));
+      setError(
+        err instanceof ApiError && err.code === "EMAIL_NOT_CONFIGURED"
+          ? t("notConfigured")
+          : errorMessage(err, t("failed")),
+      );
     } finally {
       setPending(false);
     }

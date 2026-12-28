@@ -48,3 +48,19 @@ export function resetPassword(token: string, password: string) {
 export function logout() {
   return api<{ ok: true }>("/auth/logout", { method: "POST" });
 }
+
+export type AuthProviders = { google: boolean; passwordReset: boolean };
+
+/** Which sign-in options the platform has switched on. */
+export function getAuthProviders() {
+  return api<AuthProviders>("/auth/providers");
+}
+
+/** A full-page link: Google sign-in leaves the site and comes back to the API's callback. */
+export function googleSignInUrl(options: { next?: string | null; invite?: string | null } = {}) {
+  const params = new URLSearchParams();
+  if (options.next) params.set("next", options.next);
+  if (options.invite) params.set("invite", options.invite);
+  const query = params.toString();
+  return `/api/v1/auth/google/start${query ? `?${query}` : ""}`;
+}

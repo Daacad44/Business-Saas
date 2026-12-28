@@ -5,6 +5,8 @@ export type ChannelSendInput = {
   to: string;
   subject?: string | null;
   content: string;
+  /** Email only: an HTML version of `content`. */
+  html?: string | null;
 };
 
 export type ChannelSendResult = {

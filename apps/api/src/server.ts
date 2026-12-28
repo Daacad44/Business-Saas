@@ -1,6 +1,6 @@
 import { syncReferenceData } from "@daljir/database";
 import { createApp } from "./app.js";
-import { env } from "./lib/env.js";
+import { env, isProd, webOriginIsLocal } from "./lib/env.js";
 import { logger } from "./lib/logger.js";
 import { prisma } from "./lib/prisma.js";
 
@@ -17,6 +17,11 @@ async function main() {
   const app = createApp();
   const server = app.listen(env.PORT, () => {
     logger.info("Daljir API listening", { port: env.PORT, origin: env.API_ORIGIN });
+    if (isProd && webOriginIsLocal) {
+      logger.error(
+        "WEB_ORIGIN is still localhost: password reset links and Google sign-in will not work. Set it to the site address, e.g. https://daljirone.com",
+      );
+    }
   });
 
   // Let in-flight sales and payments finish when a deploy replaces this container.

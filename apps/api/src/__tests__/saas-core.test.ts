@@ -14,7 +14,9 @@ const app = createApp();
 type Owner = Awaited<ReturnType<typeof registerAndOnboard>>;
 
 function newBusiness(name: string, type = "PHARMACY") {
-  return { name, type, branch: { name: "Main", code: "MAIN" }, warehouse: { name: "Main", code: "WH1" } };
+  // Business names are unique across the platform, so each run gets its own.
+  const unique = `${name} ${Math.random().toString(36).slice(2, 8)}`;
+  return { name: unique, type, branch: { name: "Main", code: "MAIN" }, warehouse: { name: "Main", code: "WH1" } };
 }
 
 async function putOnPlan(owner: Owner, limits: Record<string, number>, features?: string[]) {
@@ -261,9 +263,10 @@ describe("safe retries", () => {
 describe("password reset and sessions", () => {
   it("changes the password once, signs every device out, and never reveals whether an account exists", async () => {
     const owner = await registerAndOnboard(app, "PwReset");
+    // No email provider here: the same plain answer for any address, not a false "sent".
     for (const email of [owner.email, "nobody@daljir.test"]) {
       const res = await request(app).post("/api/v1/auth/password/forgot").send({ email });
-      expect([res.status, res.body]).toEqual([202, { success: true, data: { ok: true } }]);
+      expect([res.status, res.body.error?.code]).toEqual([503, "EMAIL_NOT_CONFIGURED"]);
     }
     const token = randomUUID();
     await prisma.passwordResetToken.create({

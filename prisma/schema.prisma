@@ -440,6 +440,8 @@ model User {
   status          UserStatus   @default(ACTIVE)
   platformRole    PlatformRole @default(USER) @map("platform_role")
   emailVerifiedAt DateTime?    @map("email_verified_at")
+  /// Google's account id ("sub"), set when the person signs in with Google.
+  googleSubject   String?      @unique @map("google_sub") @db.VarChar(64)
   lastLoginAt     DateTime?    @map("last_login_at")
   createdAt       DateTime     @default(now()) @map("created_at")
   updatedAt       DateTime     @updatedAt @map("updated_at")
@@ -503,6 +505,9 @@ model Session {
 model Business {
   id                      String         @id @default(uuid(7)) @db.Uuid
   name                    String
+  /// The name lower-cased with spaces tidied, filled by a database trigger.
+  /// Unique, so two businesses cannot share a name (ADR-0015).
+  nameKey                 String?        @unique @map("name_key")
   slug                    String         @unique
   type                    BusinessType
   phone                   String?

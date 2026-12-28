@@ -106,7 +106,16 @@
     "noAccount": "Need an account?",
     "haveAccount": "Already registered?",
     "inviteNote": "You are joining with an invitation.",
-    "forgot": "Forgot your password?"
+    "forgot": "Forgot your password?",
+    "or": "or",
+    "continueWithGoogle": "Continue with Google",
+    "googleError": {
+      "google_failed": "Google sign-in did not finish. Please try again.",
+      "google_cancelled": "Google sign-in was cancelled.",
+      "google_unavailable": "Google sign-in is not switched on yet. Use your email and password.",
+      "account_disabled": "This account is disabled. Contact your business owner.",
+      "invite_failed": "You are signed in, but the invitation could not be used. It may have expired or been sent to another email."
+    }
   },
   "onboarding": {
     "title": "Set up your business",
@@ -1479,7 +1488,8 @@
     "newPassword": "New password",
     "save": "Save password",
     "done": "Your password was changed. You can log in now.",
-    "failed": "That did not work. Please try again."
+    "failed": "That did not work. Please try again.",
+    "notConfigured": "Password reset by email is not switched on yet. Please contact Daljir One support at support@daljirone.com."
   },
   "account": {
     "title": "My account",
@@ -2790,7 +2800,8 @@
       "name": "Enter at least 2 characters.",
       "phone": "Enter a full phone number.",
       "email": "Enter a valid email address.",
-      "code": "Enter a code."
+      "code": "Enter a code.",
+      "nameTaken": "A business with this name already exists on Daljir One. Choose another name, for example with your area: \"Botan Supermarket Hodan\"."
     },
     "back": "Back",
     "next": "Continue",

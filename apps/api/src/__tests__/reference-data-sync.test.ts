@@ -78,7 +78,7 @@ describe("reference data sync", () => {
     expect(register.status).toBe(201);
 
     const onboard = await agent.post("/api/v1/businesses").send({
-      name: "Refdata Trading",
+      name: `Refdata Trading ${Math.random().toString(36).slice(2, 8)}`,
       type: "RETAIL",
       locale: "en",
       branch: { name: "Main", code: `RF${Date.now().toString(36).slice(-4)}`.toUpperCase() },

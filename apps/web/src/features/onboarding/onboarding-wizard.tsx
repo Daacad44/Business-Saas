@@ -11,7 +11,7 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { Button } from "@/components/ui/button";
 import { SelectField, TextField } from "@/components/ui/form-field";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ApiError } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { createBusiness, listPlans, listTemplates, type NewBusiness, type PlanOption } from "./api";
@@ -228,7 +228,14 @@ export function OnboardingWizard() {
       queryClient.setQueryData(["session"], session);
       router.push("/dashboard");
     },
-    onError: (err) => setSubmitError(err instanceof ApiError ? err.message : t("failed")),
+    onError: (err) => {
+      if (err instanceof ApiError && err.code === "BUSINESS_NAME_TAKEN") {
+        setErrors({ name: t("errors.nameTaken") });
+        setStep(STEPS.indexOf("details"));
+        return;
+      }
+      setSubmitError(err instanceof ApiError ? err.message : t("failed"));
+    },
   });
 
   React.useEffect(() => {
@@ -253,8 +260,27 @@ export function OnboardingWizard() {
     return Object.keys(next).length === 0;
   }
 
-  function goNext() {
+  const [checkingName, setCheckingName] = React.useState(false);
+
+  async function goNext() {
     if (!validate(step)) return;
+    // Business names are unique on Daljir One: say so here, not at the last step.
+    if (STEPS[step] === "details") {
+      setCheckingName(true);
+      try {
+        const { available } = await api<{ available: boolean }>(
+          `/businesses/name-available?name=${encodeURIComponent(details.name.trim())}`,
+        );
+        if (!available) {
+          setErrors({ name: t("errors.nameTaken") });
+          return;
+        }
+      } catch {
+        // If the check cannot run, the server still refuses a taken name when the business is created.
+      } finally {
+        setCheckingName(false);
+      }
+    }
     setStep((value) => Math.min(value + 1, STEPS.length - 1));
   }
 
@@ -606,8 +632,8 @@ export function OnboardingWizard() {
               <Button
                 type="button"
                 size="lg"
-                onClick={goNext}
-                disabled={current === "plan" && !chosenPlan && plans.isLoading}
+                onClick={() => void goNext()}
+                disabled={checkingName || (current === "plan" && !chosenPlan && plans.isLoading)}
               >
                 {t("next")}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />

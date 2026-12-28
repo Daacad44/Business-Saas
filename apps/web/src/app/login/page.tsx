@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
 import { AuthLayout } from "@/components/auth/auth-layout";
+import { GoogleButton } from "@/components/auth/google-button";
 import { IconField } from "@/components/auth/icon-field";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/form";
@@ -14,13 +15,20 @@ import { ApiError } from "@/lib/api";
 import { acceptInvitation, login } from "@/lib/auth";
 import { homePath } from "@/lib/navigation";
 
+const GOOGLE_ERRORS = ["google_failed", "google_cancelled", "google_unavailable", "account_disabled", "invite_failed"];
+
 function LoginForm() {
   const t = useTranslations("auth");
   const nav = useTranslations("nav");
   const router = useRouter();
   const queryClient = useQueryClient();
-  const invitationToken = useSearchParams().get("invite");
-  const [error, setError] = useState<string>();
+  const search = useSearchParams();
+  const invitationToken = search.get("invite");
+  const returned = search.get("error");
+  // Google sends people back here with ?error= when sign-in did not finish.
+  const [error, setError] = useState<string | undefined>(
+    returned && GOOGLE_ERRORS.includes(returned) ? t(`googleError.${returned}`) : undefined,
+  );
   const [pending, setPending] = useState(false);
 
   async function onSubmit(formData: FormData) {
@@ -71,6 +79,7 @@ function LoginForm() {
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Button>
       </form>
+      <GoogleButton invite={invitationToken} />
       <p className="mt-6 text-center text-sm text-muted">
         {t("noAccount")}{" "}
         <Link href="/register" className="font-semibold text-brand hover:underline">

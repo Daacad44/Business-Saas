@@ -5,6 +5,7 @@ import { AppError } from "../lib/errors.js";
 import { sendError } from "../lib/response.js";
 import { env } from "../lib/env.js";
 import { logger } from "../lib/logger.js";
+import { businessNameTaken } from "../lib/business-name.js";
 
 /** Maps well-understood infrastructure errors onto client errors; null means "genuinely unexpected". */
 function knownError(err: unknown): AppError | null {
@@ -26,6 +27,8 @@ function knownError(err: unknown): AppError | null {
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     switch (err.code) {
       case "P2002":
+        // Two people creating the same business name at once: the unique index decides.
+        if (JSON.stringify(err.meta ?? {}).includes("name_key")) return businessNameTaken();
         return new AppError(409, "CONFLICT", "A record with the same unique value already exists");
       case "P2003":
         return new AppError(409, "CONFLICT", "This record is still referenced by other records");

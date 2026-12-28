@@ -16,7 +16,7 @@ async function newOwner(label: string) {
 }
 
 const business = (label: string, extra: Record<string, unknown> = {}) => ({
-  name: `${label} Shop`,
+  name: `${label} Shop ${run}`,
   type: "PHARMACY",
   phone: "+252615550000",
   currency: "USD",
@@ -58,7 +58,9 @@ describe("Business setup: choosing a plan", () => {
     expect(
       (await agent.post("/api/v1/businesses").send(business("ob-none", { planCode: "no-such-plan" }))).status,
     ).toBe(404);
-    expect(await prisma.business.count({ where: { name: { in: ["ob-paid Shop", "ob-none Shop"] } } })).toBe(0);
+    expect(
+      await prisma.business.count({ where: { name: { in: [`ob-paid Shop ${run}`, `ob-none Shop ${run}`] } } }),
+    ).toBe(0);
 
     // A paid plan with a trial starts the trial on that plan; the details entered are kept.
     const created = await agent.post("/api/v1/businesses").send(business("ob-trial", { planCode: trial.code }));

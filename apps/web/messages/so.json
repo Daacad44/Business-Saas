@@ -106,7 +106,16 @@
     "noAccount": "Akoon ma lihid?",
     "haveAccount": "Hore ayaad u isdiiwaangelisay?",
     "inviteNote": "Waxaad ku biiraysaa martiqaad.",
-    "forgot": "Ma ilowday furaha sirta ah?"
+    "forgot": "Ma ilowday furaha sirta ah?",
+    "or": "ama",
+    "continueWithGoogle": "Ku sii wad Google",
+    "googleError": {
+      "google_failed": "Gelitaanka Google ma dhammaan. Fadlan isku day mar kale.",
+      "google_cancelled": "Gelitaanka Google waa la joojiyay.",
+      "google_unavailable": "Gelitaanka Google weli lama shidin. Isticmaal email-kaaga iyo furahaaga.",
+      "account_disabled": "Akoonkan waa la xiray. La xiriir milkiilaha ganacsiga.",
+      "invite_failed": "Waad gashay, laakiin martiqaadka lama isticmaali karo. Waxaa laga yaabaa inuu dhacay ama email kale loo diray."
+    }
   },
   "onboarding": {
     "title": "Deji ganacsigaaga",
@@ -1479,7 +1488,8 @@
     "newPassword": "Furaha cusub",
     "save": "Kaydi furaha",
     "done": "Furahaaga waa la beddelay. Hadda waad geli kartaa.",
-    "failed": "Ma shaqayn. Fadlan mar kale isku day."
+    "failed": "Ma shaqayn. Fadlan mar kale isku day.",
+    "notConfigured": "Beddelka furaha ee email-ka weli lama shidin. Fadlan la xiriir taageerada Daljir One: support@daljirone.com."
   },
   "account": {
     "title": "Akoonkayga",
@@ -2790,7 +2800,8 @@
       "name": "Geli ugu yaraan 2 xaraf.",
       "phone": "Geli lambar taleefan oo dhammaystiran.",
       "email": "Geli email sax ah.",
-      "code": "Geli kood."
+      "code": "Geli kood.",
+      "nameTaken": "Ganacsi magacan leh ayaa horey uga jira Daljir One. Dooro magac kale, tusaale ku dar xaafaddaada: \"Botan Supermarket Hodan\"."
     },
     "back": "Ka Noqo",
     "next": "Sii Soco",

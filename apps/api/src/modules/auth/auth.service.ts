@@ -22,7 +22,7 @@ import { clientIp } from "../../lib/business-setup.js";
 import { assertWithinPlan } from "../subscriptions/index.js";
 import { toSessionPayload } from "./auth.presenter.js";
 
-async function issueSession(userId: string, req: Request, res: Response, businessId?: string | null) {
+export async function issueSession(userId: string, req: Request, res: Response, businessId?: string | null) {
   const refreshToken = createRefreshToken();
   const session = await prisma.session.create({
     data: {
@@ -246,13 +246,28 @@ export async function acceptInvitation(req: Request, res: Response) {
     throw unauthorized();
   }
   const input = acceptInvitationSchema.parse(req.body);
+  const businessId = await acceptInvitationFor(
+    { userId: req.auth.userId, email: req.auth.user.email },
+    input.token,
+    clientIp(req.ip),
+  );
+  setBusinessCookie(res, businessId);
+  return sendData(res, await toSessionPayload(req.auth.userId, businessId));
+}
+
+/** Joins a signed-in person to the business that invited them; returns that business. */
+export async function acceptInvitationFor(
+  person: { userId: string; email: string },
+  token: string,
+  ipAddress: string | null,
+): Promise<string> {
   const invitation = await prisma.invitation.findUnique({
-    where: { tokenHash: hashToken(input.token) },
+    where: { tokenHash: hashToken(token) },
   });
   if (!invitation || invitation.status !== "PENDING" || invitation.expiresAt < new Date()) {
     throw badRequest("Invitation is invalid or expired");
   }
-  if (invitation.email !== req.auth.user.email) {
+  if (invitation.email !== person.email) {
     throw forbidden("This invitation was sent to a different email");
   }
 
@@ -260,12 +275,12 @@ export async function acceptInvitation(req: Request, res: Response) {
     await assertWithinPlan(tx, invitation.businessId, "users");
     await tx.membership.upsert({
       where: {
-        businessId_userId: { businessId: invitation.businessId, userId: req.auth!.userId },
+        businessId_userId: { businessId: invitation.businessId, userId: person.userId },
       },
       update: { roleId: invitation.roleId, status: "ACTIVE" },
       create: {
         businessId: invitation.businessId,
-        userId: req.auth!.userId,
+        userId: person.userId,
         roleId: invitation.roleId,
         status: "ACTIVE",
       },
@@ -277,18 +292,16 @@ export async function acceptInvitation(req: Request, res: Response) {
     await writeAudit(
       {
         businessId: invitation.businessId,
-        userId: req.auth!.userId,
+        userId: person.userId,
         action: "invitation.accept",
         entityType: "Invitation",
         entityId: invitation.id,
-        ipAddress: clientIp(req.ip),
+        ipAddress,
       },
       tx,
     );
   });
-
-  setBusinessCookie(res, invitation.businessId);
-  return sendData(res, await toSessionPayload(req.auth.userId, invitation.businessId));
+  return invitation.businessId;
 }
 
 export function cookieNames() {
