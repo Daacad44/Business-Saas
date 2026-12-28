@@ -71,7 +71,7 @@ test("insights, stock advice, findings and the assistant answer from the busines
   // The assistant answers from the same figures and says what it looked at.
   await page.goto("/assistant");
   await page.getByLabel("Ask the assistant").fill("How were sales today?");
-  await page.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.locator("main")).toContainText("Looked at: sales");
   await expect(page.locator("main")).toContainText("60.00");
   await expect(page.getByRole("navigation", { name: "Conversations" })).toContainText("How were sales today?");
