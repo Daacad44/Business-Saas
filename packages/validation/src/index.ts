@@ -1581,19 +1581,6 @@ export const createPaymentRequestSchema = z
   })
   .strict();
 
-/** The second currency and today's rate. Null turns it off; the history of rates is kept. */
-export const currencySettingsSchema = z
-  .object({
-    secondCurrency: z.enum(SECOND_CURRENCIES).nullable(),
-    rate: exchangeRate().optional(),
-    roundingStep: positiveMoney().optional(),
-  })
-  .strict()
-  .refine((input) => input.secondCurrency === null || input.rate !== undefined, {
-    message: "Enter the rate for the second currency",
-    path: ["rate"],
-  });
-
 /** The choices behind a zakat calculation; the figures come from the books (ADR-0020). */
 export const zakatChoicesSchema = z
   .object({
@@ -1611,6 +1598,19 @@ export const zakatChoicesSchema = z
 export const saveZakatSchema = zakatChoicesSchema.extend({ notes: z.string().trim().max(1000).optional() }).strict();
 
 export const zakatPaidSchema = z.object({ amount: positiveMoney(), paidAt: z.coerce.date().optional() }).strict();
+
+/** The second currency and today's rate. Null turns it off; the history of rates is kept. */
+export const currencySettingsSchema = z
+  .object({
+    secondCurrency: z.enum(SECOND_CURRENCIES).nullable(),
+    rate: exchangeRate().optional(),
+    roundingStep: positiveMoney().optional(),
+  })
+  .strict()
+  .refine((input) => input.secondCurrency === null || input.rate !== undefined, {
+    message: "Enter the rate for the second currency",
+    path: ["rate"],
+  });
 
 export const resolvePaymentRequestSchema = z.discriminatedUnion("outcome", [
   z.object({ outcome: z.literal("SUCCEEDED"), providerTransactionId: z.string().trim().min(1).max(120) }).strict(),
