@@ -48,6 +48,7 @@ import { ReceiptView } from "./receipt-view";
 import { CartThumb, ProductTile, ShortcutBar } from "./pos-grid";
 import { newTender, TenderPanel } from "./tender-panel";
 import { VariantPickerModal } from "./variant-picker-modal";
+import { CustomerTrustNotice } from "@/features/customers/components/trust";
 
 function defaultDueDate(): string {
   const date = new Date();
@@ -745,6 +746,7 @@ function Register({
               disabled={submitting || !sync.online}
               required={onAccount}
             />
+            <CustomerTrustNotice customerId={customer?.id ?? null} onAccount={onAccount} />
           </div>
 
           {lines.length === 0 ? (

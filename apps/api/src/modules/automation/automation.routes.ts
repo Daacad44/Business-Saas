@@ -2,6 +2,7 @@ import { Router } from "express";
 import { asyncHandler } from "../../lib/async.js";
 import { requireAuth } from "../../middleware/auth.js";
 import { requirePermission, requireTenant } from "../../middleware/tenant.js";
+import * as debtReminders from "./debt-reminders.service.js";
 import * as executionsService from "./executions.service.js";
 import * as rulesService from "./rules.service.js";
 import * as testRuleService from "./test-rule.service.js";
@@ -78,4 +79,19 @@ automationRouter.get(
   requireTenant,
   requirePermission("automation.manage"),
   asyncHandler(executionsService.getExecution),
+);
+
+automationRouter.get(
+  "/debt-reminders",
+  requireAuth,
+  requireTenant,
+  requirePermission("automation.manage"),
+  asyncHandler(debtReminders.getDebtReminders),
+);
+automationRouter.put(
+  "/debt-reminders",
+  requireAuth,
+  requireTenant,
+  requirePermission("automation.manage"),
+  asyncHandler(debtReminders.setupDebtReminders),
 );

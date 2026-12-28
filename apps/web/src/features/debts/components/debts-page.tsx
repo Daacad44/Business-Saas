@@ -4,6 +4,7 @@ import type { CustomerDebtSummary } from "@daljir/types";
 import Link from "next/link";
 import * as React from "react";
 import { useTranslations } from "next-intl";
+import { DebtRemindersCard } from "./debt-reminders-card";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -111,6 +112,7 @@ export function DebtsPage() {
   return (
     <div>
       <h1 className="page-title">{t("title")}</h1>
+      <DebtRemindersCard />
 
       <div className="mt-6">
         <Tabs

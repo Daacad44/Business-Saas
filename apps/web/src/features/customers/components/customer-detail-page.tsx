@@ -18,6 +18,7 @@ import { CreditLimitModal } from "./credit-limit-modal";
 import { CustomerAddressesTab } from "./customer-addresses-tab";
 import { CustomerDebtsTab, CustomerPaymentsTab, CustomerSalesTab } from "./customer-history-tabs";
 import { CustomerNotesTab } from "./customer-notes-tab";
+import { TrustCard } from "./trust";
 
 export function CustomerDetailPage({ customerId }: { customerId: string }) {
   const t = useTranslations("customers");
@@ -104,6 +105,10 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
           </Button>
         </div>
       ) : null}
+
+      <div className="mt-4">
+        <TrustCard customerId={data.id} />
+      </div>
 
       <div className="mt-8">
         <Tabs

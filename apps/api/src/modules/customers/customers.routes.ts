@@ -52,6 +52,13 @@ customersRouter.patch(
   asyncHandler(customersService.updateCreditLimit),
 );
 customersRouter.get(
+  "/:id/trust",
+  requireAuth,
+  requireTenant,
+  requirePermission("customers.read"),
+  asyncHandler(customersService.getCustomerTrust),
+);
+customersRouter.get(
   "/:id/credit",
   requireAuth,
   requireTenant,
