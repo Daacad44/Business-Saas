@@ -1458,6 +1458,24 @@ warehouse (reason `OTHER`, reference `IMPORT-…`), with an `ADJUSTMENT_IN`
 movement per line. Batch, serial and variant products are refused
 (`trackingNeedsAdjustment`) and must use a stock adjustment.
 
+## Business zakat (ADR-0020)
+
+- `GET /zakat/figures` (`accounting.read`) → `{ asOf, currency, doubtfulAfterDays, cash,
+  inventoryCost, inventorySelling, receivablesGood, receivablesDoubtful, payables }`, read
+  from the books after posting what is waiting.
+- `POST /zakat/preview` (`accounting.read`) body `{ valuation (COST|SELLING), nisabBasis
+  (GOLD|SILVER), metalPricePerGram, yearBasis (LUNAR|SOLAR) = LUNAR, includeDoubtful =
+  false, otherAssets = 0, otherLiabilities = 0 }` → `{ figures, result: { inventory,
+  receivables, assets, liabilities, zakatableAmount, nisabAmount, rate, reachesNisab,
+  zakatDue } }`. Nothing is saved.
+- `GET /zakat/calculations` (`accounting.read`) → the last 20 saved calculations.
+- `POST /zakat/calculations` (`accounting.manage`, idempotent) body: the same choices plus
+  `notes?` → **201**, a saved calculation with its figures, choices and result. Audited
+  `zakat.calculated`.
+- `POST /zakat/calculations/:id/paid` (`accounting.manage`) body `{ amount, paidAt? }`.
+  Audited `zakat.paid`; **409** if it is already marked paid. Nothing is posted to the
+  ledger.
+
 ## Smart debt book (ADR-0017)
 
 `GET /customers/:id/trust` (`customers.read`) →

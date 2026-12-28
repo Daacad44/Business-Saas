@@ -956,6 +956,58 @@ export type CurrencySettings = {
   rateSetBy: string | null;
 };
 
+/** Business zakat (ADR-0020). Money in the base currency. */
+export type ZakatFigures = {
+  cash: string;
+  inventoryCost: string;
+  inventorySelling: string;
+  receivablesGood: string;
+  receivablesDoubtful: string;
+  payables: string;
+};
+
+export type ZakatChoices = {
+  valuation: "COST" | "SELLING";
+  nisabBasis: "GOLD" | "SILVER";
+  metalPricePerGram: number;
+  yearBasis: "LUNAR" | "SOLAR";
+  includeDoubtful: boolean;
+  otherAssets: number;
+  otherLiabilities: number;
+};
+
+export type ZakatResult = {
+  inventory: string;
+  receivables: string;
+  assets: string;
+  liabilities: string;
+  zakatableAmount: string;
+  nisabAmount: string;
+  rate: string;
+  reachesNisab: boolean;
+  zakatDue: string;
+};
+
+export type ZakatCalculationSummary = {
+  id: string;
+  createdAt: string;
+  createdBy: string | null;
+  figures: ZakatFigures;
+  choices: Omit<ZakatChoices, "metalPricePerGram" | "otherAssets" | "otherLiabilities"> & {
+    metalPricePerGram: string;
+    otherAssets: string;
+    otherLiabilities: string;
+  };
+  zakatableAmount: string;
+  nisabAmount: string;
+  rate: string;
+  reachesNisab: boolean;
+  zakatDue: string;
+  notes: string | null;
+  paidAmount: string | null;
+  paidAt: string | null;
+};
+
 export type ExchangeRateSummary = {
   id: string;
   currency: string;

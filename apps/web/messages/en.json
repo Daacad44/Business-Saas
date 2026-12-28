@@ -76,7 +76,8 @@
     "stockAdvice": "Stock advice",
     "findings": "Unusual activity",
     "imports": "Import data",
-    "businessProfile": "Business profile"
+    "businessProfile": "Business profile",
+    "zakat": "Zakat"
   },
   "landing": {
     "eyebrow": "Multi-tenant business software",
@@ -3092,5 +3093,54 @@
       "DJF": "Djibouti franc (Fdj)",
       "USD": "US dollar ($)"
     }
+  },
+  "zakat": {
+    "title": "Zakat calculator",
+    "description": "Business zakat (zakat al-tijarah) worked out from your books: cash, stock, money customers owe you, less what you owe.",
+    "disclaimer": "This is a help, not a fatwa. The figures come from your books and the choices are yours; where you are unsure, ask a scholar.",
+    "choices": "Your choices",
+    "valuation": "Value stock at",
+    "valuationOption": {
+      "SELLING": "Selling price (market value)",
+      "COST": "Purchase cost"
+    },
+    "nisab": "Nisab",
+    "nisabOption": {
+      "GOLD": "Gold: 85 g",
+      "SILVER": "Silver: 595 g"
+    },
+    "goldPrice": "Price of 1 g of gold today ({currency})",
+    "silverPrice": "Price of 1 g of silver today ({currency})",
+    "priceHint": "24-carat price per gram on your zakat day, from a gold shop or the market.",
+    "year": "Zakat year",
+    "yearOption": {
+      "LUNAR": "Hijri year: 2.5%",
+      "SOLAR": "Solar year: 2.577%"
+    },
+    "includeDoubtful": "Count debts more than {days} days late ({amount})",
+    "includeDoubtfulHint": "Many scholars count only debts you expect to be paid. Leave this off if you doubt you will be paid.",
+    "otherAssets": "Other zakatable assets",
+    "otherLiabilities": "Other debts due now",
+    "due": "Zakat due",
+    "reaches": "Reaches the nisab ({nisab})",
+    "below": "Below the nisab ({nisab}): no zakat due",
+    "enterPrice": "Enter today's price per gram to see the result.",
+    "cash": "Cash, bank and mobile money",
+    "inventory": "Stock for sale",
+    "receivables": "Money customers owe you",
+    "payables": "Money you owe suppliers",
+    "zakatable": "Zakatable wealth",
+    "rateLine": "Zakat: {rate}% of zakatable wealth",
+    "fixedAssets": "The shop, equipment and vehicles are not counted.",
+    "notes": "Note",
+    "notesPlaceholder": "For example: Ramadan 1448",
+    "save": "Save calculation",
+    "saved": "Calculation saved",
+    "history": "Past calculations",
+    "nextDue": "Next zakat about {date}",
+    "historyLine": "Zakatable {zakatable} · nisab {nisab}",
+    "paidOn": "Paid {date}",
+    "markPaid": "Mark as paid",
+    "paidSaved": "Marked as paid"
   }
 }

@@ -483,6 +483,7 @@ model User {
   aiConversations AiConversation[] @relation("AiConversationUser")
   importJobs      ImportJob[]      @relation("ImportJobCreator")
   exchangeRatesSet ExchangeRate[]  @relation("ExchangeRateSetBy")
+  zakatCalculations ZakatCalculation[] @relation("ZakatCalculationCreator")
 
   @@map("users")
 }
@@ -632,9 +633,49 @@ model Business {
   aiMessages           AiMessage[]
   aiProposals          AiActionProposal[]
   exchangeRates        ExchangeRate[]
+  zakatCalculations    ZakatCalculation[]
 
   @@index([status])
   @@map("tenants")
+}
+
+/// A business zakat (zakat al-tijarah) worked out on a day (ADR-0020): the figures taken from the books, the
+/// choices made, and the result. Kept as it was, so a later change in the books does not rewrite it.
+model ZakatCalculation {
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  businessId          String    @map("tenant_id") @db.Uuid
+  /// Figures from the books on the day (base currency).
+  cash                Decimal   @db.Decimal(18, 2)
+  inventoryCost       Decimal   @map("inventory_cost") @db.Decimal(18, 2)
+  inventorySelling    Decimal   @map("inventory_selling") @db.Decimal(18, 2)
+  receivablesGood     Decimal   @map("receivables_good") @db.Decimal(18, 2)
+  receivablesDoubtful Decimal   @map("receivables_doubtful") @db.Decimal(18, 2)
+  payables            Decimal   @db.Decimal(18, 2)
+  /// Choices: stock at COST or SELLING price; nisab by GOLD (85 g) or SILVER (595 g); LUNAR or SOLAR year.
+  valuation           String    @db.VarChar(16)
+  nisabBasis          String    @map("nisab_basis") @db.VarChar(16)
+  metalPricePerGram   Decimal   @map("metal_price_per_gram") @db.Decimal(18, 4)
+  yearBasis           String    @map("year_basis") @db.VarChar(16)
+  includeDoubtful     Boolean   @default(false) @map("include_doubtful")
+  otherAssets         Decimal   @default(0) @map("other_assets") @db.Decimal(18, 2)
+  otherLiabilities    Decimal   @default(0) @map("other_liabilities") @db.Decimal(18, 2)
+  /// The result.
+  zakatableAmount     Decimal   @map("zakatable_amount") @db.Decimal(18, 2)
+  nisabAmount         Decimal   @map("nisab_amount") @db.Decimal(18, 2)
+  rate                Decimal   @db.Decimal(7, 5)
+  zakatDue            Decimal   @map("zakat_due") @db.Decimal(18, 2)
+  notes               String?
+  paidAmount          Decimal?  @map("paid_amount") @db.Decimal(18, 2)
+  paidAt              DateTime? @map("paid_at")
+  createdById         String?   @map("created_by_id") @db.Uuid
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  business  Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  createdBy User?    @relation("ZakatCalculationCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([businessId, createdAt])
+  @@map("zakat_calculations")
 }
 
 /// The rate a business sets for its second currency: units of that currency for one unit of the base currency. A new row each time it changes, so old receipts keep their rate.

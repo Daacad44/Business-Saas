@@ -76,7 +76,8 @@
     "stockAdvice": "Talooyinka kaydka",
     "findings": "Dhaqdhaqaaq aan caadi ahayn",
     "imports": "Soo gelinta xogta",
-    "businessProfile": "Profile-ka ganacsiga"
+    "businessProfile": "Profile-ka ganacsiga",
+    "zakat": "Zakada"
   },
   "landing": {
     "eyebrow": "Software ganacsi oo multi-tenant ah",
@@ -3092,5 +3093,54 @@
       "DJF": "Faranka Jabuuti (Fdj)",
       "USD": "Doolar Mareykan ($)"
     }
+  },
+  "zakat": {
+    "title": "Xisaabiyaha Zakada",
+    "description": "Zakada ganacsiga oo laga xisaabiyo buugaagtaada: lacagta, alaabta, deynta macaamiishu kugu leeyihiin, marka laga jaro deynta lagugu leeyahay.",
+    "disclaimer": "Tani waa caawimaad, ma aha fatwo. Tirooyinku waxay ka yimaadeen buugaagtaada, doorashooyinkuna adiga ayay kuu taal. Meel aad shaki ka qabto, wax ka weydii culimada.",
+    "choices": "Doorashooyinkaaga",
+    "valuation": "Alaabta ku qiimee",
+    "valuationOption": {
+      "SELLING": "Qiimaha iibka (qiimaha suuqa)",
+      "COST": "Qiimaha aad ku iibsatay"
+    },
+    "nisab": "Nisaabka",
+    "nisabOption": {
+      "GOLD": "Dahab: 85 garaam",
+      "SILVER": "Fiddo: 595 garaam"
+    },
+    "goldPrice": "Qiimaha 1 garaam oo dahab ah maanta ({currency})",
+    "silverPrice": "Qiimaha 1 garaam oo fiddo ah maanta ({currency})",
+    "priceHint": "Qiimaha 24 kaarat ee garaamka maalinta zakadaada, ka qaado dukaanka dahabka ama suuqa.",
+    "year": "Sanadka zakada",
+    "yearOption": {
+      "LUNAR": "Sanad Hijri: 2.5%",
+      "SOLAR": "Sanad Miilaadi: 2.577%"
+    },
+    "includeDoubtful": "Ku dar deynta in ka badan {days} maalmood dib u dhacday ({amount})",
+    "includeDoubtfulHint": "Culimo badan waxay xisaabiyaan kaliya deynta aad filayso in lagu siiyo. Haddii aad shaki ka qabto in lagu bixiyo, ha ku darin.",
+    "otherAssets": "Hanti kale oo zako leh",
+    "otherLiabilities": "Deyn kale oo hadda la bixinayo",
+    "due": "Zakada laga rabo",
+    "reaches": "Wuu gaaray nisaabka ({nisab})",
+    "below": "Ma gaarin nisaabka ({nisab}): zako lagama rabo",
+    "enterPrice": "Geli qiimaha garaamka maanta si aad u aragto natiijada.",
+    "cash": "Lacagta caddaanka, bangiga iyo mobile-ka",
+    "inventory": "Alaabta iibka",
+    "receivables": "Deynta macaamiishu kugu leeyihiin",
+    "payables": "Deynta alaab-bixiyeyaashu kugu leeyihiin",
+    "zakatable": "Hantida zakada leh",
+    "rateLine": "Zakada: {rate}% hantida zakada leh",
+    "fixedAssets": "Dukaanka, qalabka iyo gaadiidka lama xisaabiyo.",
+    "notes": "Qoraal",
+    "notesPlaceholder": "Tusaale: Ramadaan 1448",
+    "save": "Kaydi xisaabta",
+    "saved": "Xisaabta waa la kaydiyay",
+    "history": "Xisaabihii hore",
+    "nextDue": "Zakada xigta qiyaastii {date}",
+    "historyLine": "Hantida zakada leh {zakatable} · nisaab {nisab}",
+    "paidOn": "La bixiyay {date}",
+    "markPaid": "Calaamadee in la bixiyay",
+    "paidSaved": "Waa la calaamadeeyay in la bixiyay"
   }
 }
