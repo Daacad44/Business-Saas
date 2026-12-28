@@ -103,11 +103,27 @@ export function withinDiscountLimit(
   return discountPercentOf(totals).lte(maxDiscountPercent);
 }
 
-export type Tender = { method: string; amount: Prisma.Decimal; reference?: string | null };
+/** Cash handed over in the business's second currency, and the rate it was taken at. */
+export type ForeignCash = { currency: string; amount: Prisma.Decimal; rate: Prisma.Decimal };
+
+/** `amount` is always in the base currency; `foreign` says what was actually handed over. */
+export type Tender = {
+  method: string;
+  amount: Prisma.Decimal;
+  reference?: string | null;
+  foreign?: ForeignCash | null;
+};
+
+export type SettledPayment = {
+  method: string;
+  amount: Prisma.Decimal;
+  reference: string | null;
+  foreign: ForeignCash | null;
+};
 
 export type Settlement = {
   /** What each tender pays towards the sale. Cash is net of change; zero rows are dropped. */
-  payments: Array<{ method: string; amount: Prisma.Decimal; reference: string | null }>;
+  payments: SettledPayment[];
   tendered: Prisma.Decimal;
   change: Prisma.Decimal;
   paid: Prisma.Decimal;
@@ -142,13 +158,19 @@ export function settleTenders(total: Prisma.Decimal, tenders: Tender[]): Settlem
     method: tender.method,
     amount: tender.amount,
     reference: tender.reference ?? null,
+    foreign: tender.foreign ?? null,
   }));
   // Change comes out of the cash tenders, last first.
   let changeLeft = change;
   const cashKept = [...cash].reverse().map((tender) => {
     const back = changeLeft.gt(tender.amount) ? tender.amount : changeLeft;
     changeLeft = changeLeft.minus(back);
-    return { method: tender.method, amount: tender.amount.minus(back), reference: tender.reference ?? null };
+    return {
+      method: tender.method,
+      amount: tender.amount.minus(back),
+      reference: tender.reference ?? null,
+      foreign: tender.foreign ?? null,
+    };
   });
   payments.push(...cashKept.reverse());
 

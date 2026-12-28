@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { changeIn, currencySign, formatSecond, toBase, type SecondCurrency } from "@/features/currency/lib/convert";
 import { TENDER_METHODS } from "../api";
 import type { TenderDraft, TenderPreview } from "../lib/tenders";
 
@@ -47,12 +48,15 @@ export function TenderPanel({
   total,
   preview,
   disabled,
+  currencies,
 }: {
   tenders: TenderDraft[];
   onChange: (next: TenderDraft[]) => void;
   total: string;
   preview: TenderPreview;
   disabled?: boolean;
+  /** Set when the business takes cash in a second currency (shillings) as well. */
+  currencies?: { base: string; second: SecondCurrency } | null;
 }) {
   const t = useTranslations("pos.tender");
   const tm = useTranslations("sales.method");
@@ -60,12 +64,13 @@ export function TenderPanel({
     onChange(tenders.map((tender) => (tender.id === id ? { ...tender, ...patch } : tender)));
 
   const single = tenders.length === 1 ? tenders[0] : null;
+  const second = currencies?.second ?? null;
   return (
     <fieldset className="space-y-2">
       <legend className="mb-1.5 block text-sm font-medium text-ink">{t("title")}</legend>
-      <div className="grid grid-cols-4 gap-2" role="group" aria-label={t("quick")}>
+      <div className={cn("grid gap-2", second ? "grid-cols-5" : "grid-cols-4")} role="group" aria-label={t("quick")}>
         {QUICK_METHODS.map((method) => {
-          const active = single?.method === method;
+          const active = single?.method === method && !single.currency;
           return (
             <button
               key={method}
@@ -85,6 +90,25 @@ export function TenderPanel({
             </button>
           );
         })}
+        {second ? (
+          <button
+            type="button"
+            aria-pressed={single?.method === "CASH" && single.currency === second.currency}
+            disabled={disabled}
+            onClick={() => onChange([{ ...newTender("CASH"), currency: second.currency }])}
+            className={cn(
+              "flex h-16 flex-col items-center justify-center gap-1 rounded-xl border text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+              single?.method === "CASH" && single.currency === second.currency
+                ? "border-brand bg-brand text-paper shadow-[0_6px_16px_-8px_rgb(7_87_248/0.7)]"
+                : "border-line bg-paper text-ink hover:border-brand/40",
+            )}
+          >
+            <span aria-hidden="true" className="text-sm font-black">
+              {currencySign(second.currency)}
+            </span>
+            <span className="leading-tight">{t("cashIn", { currency: currencySign(second.currency) })}</span>
+          </button>
+        ) : null}
       </div>
       {tenders.map((tender, index) => (
         <div key={tender.id} className="rounded-xl border border-line p-2">
@@ -102,10 +126,23 @@ export function TenderPanel({
                 </option>
               ))}
             </select>
+            {second && tender.method === "CASH" ? (
+              <button
+                type="button"
+                disabled={disabled}
+                aria-label={t("currencyToggle", { n: index + 1 })}
+                onClick={() =>
+                  update(tender.id, { currency: tender.currency ? undefined : second.currency, amount: "" })
+                }
+                className="h-10 rounded-lg border border-line bg-canvas px-2 text-xs font-bold text-ink hover:border-brand"
+              >
+                {currencySign(tender.currency ?? currencies!.base)}
+              </button>
+            ) : null}
             <input
               aria-label={t("amount", { n: index + 1 })}
               inputMode="decimal"
-              placeholder="0.00"
+              placeholder={tender.currency ? "0" : "0.00"}
               value={tender.amount}
               disabled={disabled}
               onChange={(event) => update(tender.id, { amount: event.target.value })}
@@ -122,6 +159,12 @@ export function TenderPanel({
               <Trash2 className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
+          {tender.currency && second && Number(tender.amount) > 0 ? (
+            <p className="mt-1 text-right text-xs text-muted">
+              ≈ {formatMoney(toBase(tender.amount, second.rate))} · 1 {currencySign(currencies!.base)} ={" "}
+              {formatSecond(second.rate, second.currency)}
+            </p>
+          ) : null}
           {tender.method !== "CASH" ? (
             <input
               aria-label={t("reference", { n: index + 1 })}
@@ -162,7 +205,14 @@ export function TenderPanel({
         {Number(preview.change) > 0 ? (
           <div className="flex justify-between font-semibold text-ink">
             <dt>{t("change")}</dt>
-            <dd>{formatMoney(preview.change)}</dd>
+            <dd className="text-right">
+              {formatMoney(preview.change)}
+              {second ? (
+                <span className="block text-xs font-medium text-muted">
+                  {t("orChange", { amount: formatSecond(changeIn(preview.change, second), second.currency) })}
+                </span>
+              ) : null}
+            </dd>
           </div>
         ) : null}
         {Number(preview.remainder) > 0 ? (

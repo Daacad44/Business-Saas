@@ -1,3 +1,4 @@
+import { toBase, type SecondCurrency } from "@/features/currency/lib/convert";
 import {
   add,
   isGreaterThan,
@@ -9,7 +10,8 @@ import {
   ZERO,
 } from "./decimal-math";
 
-export type TenderDraft = { id: string; method: string; amount: string; reference: string };
+/** `currency` set: cash in the business's second currency, with `amount` in that currency. */
+export type TenderDraft = { id: string; method: string; amount: string; reference: string; currency?: string };
 
 export type TenderPreview = {
   tendered: string;
@@ -21,16 +23,24 @@ export type TenderPreview = {
 };
 
 /** Mirrors `settleTenders` in the API: only cash gives change; anything short is the remainder. */
-export function previewTenders(total: string, tenders: TenderDraft[]): TenderPreview {
+export function previewTenders(total: string, tenders: TenderDraft[], second?: SecondCurrency | null): TenderPreview {
   const due = mustParseDecimal(total);
   let cash = ZERO;
   let other = ZERO;
   let valid = true;
   for (const tender of tenders) {
-    const amount = parseDecimal(tender.amount.trim() || "0");
+    let amount = parseDecimal(tender.amount.trim() || "0");
     if (!amount || isNegative(amount)) {
       valid = false;
       continue;
+    }
+    if (tender.currency) {
+      // Cash in the second currency counts at today's rate, to the cent (as the API does).
+      if (!second || second.currency !== tender.currency) {
+        valid = false;
+        continue;
+      }
+      amount = mustParseDecimal(toBase(tender.amount.trim() || "0", second.rate));
     }
     if (tender.method === "CASH") cash = add(cash, amount);
     else other = add(other, amount);

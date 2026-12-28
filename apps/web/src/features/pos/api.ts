@@ -26,7 +26,14 @@ export const TENDER_METHODS = [
   "OTHER",
 ] as const satisfies readonly PaymentMethod[];
 
-export type Tender = { method: (typeof TENDER_METHODS)[number]; amount: number; reference?: string };
+export type Tender = {
+  method: (typeof TENDER_METHODS)[number];
+  /** In `currency` when set (cash in the second currency), otherwise in the base currency. */
+  amount: number;
+  reference?: string;
+  currency?: string;
+  exchangeRate?: number;
+};
 
 export type CheckoutLine = {
   productId: string;

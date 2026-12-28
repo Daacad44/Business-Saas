@@ -118,3 +118,16 @@ export function decimalStringToJsonNumber(value: string): number {
   const asString = toFixed(parsed, 6).replace(/\.?0+$/, "");
   return Number(asString);
 }
+
+/** Rounds up to a whole number (towards +infinity). */
+export function ceilToInteger(value: DecimalValue): DecimalValue {
+  const whole = value.n / SCALE_FACTOR;
+  const exact = whole * SCALE_FACTOR === value.n;
+  const up = exact || value.n < ZERO_INT ? whole : whole + ONE_INT;
+  return { n: up * SCALE_FACTOR };
+}
+
+/** Rounds half up to a whole number. */
+export function roundToInteger(value: DecimalValue): DecimalValue {
+  return { n: divRoundHalfUp(value.n, SCALE_FACTOR) * SCALE_FACTOR };
+}

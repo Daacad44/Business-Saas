@@ -74,10 +74,14 @@ export function serializeInvoice<
   };
 }
 
-export function serializePayment<T extends { amount: Prisma.Decimal }>(payment: T) {
+export function serializePayment<
+  T extends { amount: Prisma.Decimal; tenderAmount?: Prisma.Decimal | null; exchangeRate?: Prisma.Decimal | null },
+>(payment: T) {
   return {
     ...payment,
     amount: money(payment.amount),
+    ...(payment.tenderAmount !== undefined ? { tenderAmount: payment.tenderAmount?.toFixed(2) ?? null } : {}),
+    ...(payment.exchangeRate !== undefined ? { exchangeRate: payment.exchangeRate?.toString() ?? null } : {}),
   };
 }
 

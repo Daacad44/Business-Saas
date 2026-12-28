@@ -4,6 +4,7 @@ import { Prisma, type PosConflictType } from "@prisma/client";
 import { writeAudit } from "../../../lib/audit.js";
 import { AppError, conflict, notFound } from "../../../lib/errors.js";
 import { prisma } from "../../../lib/prisma.js";
+import { tenderFromInput } from "../../currency/domain/currency.js";
 import { recordSale, type RecordSaleLine } from "../../sales/application/sale-recorder.js";
 import { allowedResolutions, conflictTypeOf } from "../domain/pos-policy.js";
 import * as repo from "../infrastructure/pos-repository.js";
@@ -102,11 +103,7 @@ export async function checkout(actor: PosActor, input: PosCheckoutInput) {
 }
 
 function tenders(input: PosCheckoutInput) {
-  return input.tenders.map((tender) => ({
-    method: tender.method,
-    amount: new Prisma.Decimal(tender.amount),
-    reference: tender.reference ?? null,
-  }));
+  return input.tenders.map(tenderFromInput);
 }
 
 type Attempt = { acceptClientPrices: boolean; allowClosedSession: boolean; resolverId?: string };

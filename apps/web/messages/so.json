@@ -1183,7 +1183,11 @@
       "nonCashOver": "Kaarka, lacagta mobile-ka iyo transfer-ka kama badnaan karaan wadarta. Lacagta cad oo keliya ayaa baaqi leh.",
       "invalid": "Hubi qadarrada lacag bixinta.",
       "customerRequired": "Dooro macmiil si qaybta aan la bixin deyn loogu qoro.",
-      "quick": "Hababka lacag-bixinta degdegga ah"
+      "quick": "Hababka lacag-bixinta degdegga ah",
+      "cashIn": "Lacag {currency}",
+      "currencyToggle": "Lacagta bixinta {n}",
+      "orChange": "ama {amount}",
+      "rateChanged": "Sarifka maanta waa is beddelay. Lacagta macmiilka la hubi oo mar kale isku day."
     },
     "receipt": {
       "pendingNumber": "Weli lambar ma helin",
@@ -1203,7 +1207,9 @@
       "backToPos": "Ku noqo miiska",
       "printedTimes": "La daabacay {count, plural, one {hal mar} other {# jeer}}",
       "viewSale": "Eeg iibka",
-      "received": "La helay"
+      "received": "La helay",
+      "totalIn": "Wadarta {currency}",
+      "rate": "Sarifka: 1 {base} = {rate}"
     },
     "drawer": {
       "floatInvalid": "Geli lacagta khasnadda ku jirta, eber ama ka badan.",
@@ -3063,6 +3069,28 @@
       "PAST_DUE": "Lacag ayaa lagu leeyahay",
       "CANCELLED": "La joojiyay",
       "EXPIRED": "Dhacay"
+    }
+  },
+  "currency": {
+    "title": "Lacagta labaad ee POS-ka",
+    "body": "Lacag caddaan ah ku qaado shilin iyo {base} labadaba. Xisaabaadku waxay ku jiraan {base}; POS-ku wuxuu muujiyaa wadarta iyo baaqiga labada lacagood.",
+    "currency": "Lacagta",
+    "none": "Midna",
+    "rate": "Sarifka: 1 {base} =",
+    "step": "Baaqiga ugu yar",
+    "save": "Kaydi sarifka",
+    "turnOff": "Dami",
+    "saved": "Sarifka waa la kaydiyay",
+    "off": "Lacagta labaad waa la demiyay",
+    "example": "1 {base} = {amount}",
+    "history": "Sarifyadii u dambeeyay",
+    "name": {
+      "SOS": "Shilin Soomaali (Sh)",
+      "SLSH": "Shilin Somaliland (Sl.Sh)",
+      "KES": "Shilin Kenya (KSh)",
+      "ETB": "Birta Itoobiya (Br)",
+      "DJF": "Faranka Jabuuti (Fdj)",
+      "USD": "Doolar Mareykan ($)"
     }
   }
 }

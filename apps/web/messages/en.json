@@ -1183,7 +1183,11 @@
       "nonCashOver": "Card, mobile money and transfers cannot be more than the total. Only cash gives change.",
       "invalid": "Check the payment amounts.",
       "customerRequired": "Choose a customer to put the unpaid part on account.",
-      "quick": "Quick payment methods"
+      "quick": "Quick payment methods",
+      "cashIn": "Cash {currency}",
+      "currencyToggle": "Currency of payment {n}",
+      "orChange": "or {amount}",
+      "rateChanged": "Today's rate has changed. Check the amount with the customer and try again."
     },
     "receipt": {
       "pendingNumber": "Not yet numbered",
@@ -1203,7 +1207,9 @@
       "backToPos": "Back to the till",
       "printedTimes": "Printed {count, plural, one {once} other {# times}}",
       "viewSale": "View sale",
-      "received": "Received"
+      "received": "Received",
+      "totalIn": "Total in {currency}",
+      "rate": "Rate: 1 {base} = {rate}"
     },
     "drawer": {
       "floatInvalid": "Enter the cash in the drawer, zero or more.",
@@ -3063,6 +3069,28 @@
       "PAST_DUE": "Payment due",
       "CANCELLED": "Cancelled",
       "EXPIRED": "Expired"
+    }
+  },
+  "currency": {
+    "title": "Second currency at the till",
+    "body": "Take cash in shillings as well as {base}. The books stay in {base}; the till shows totals and change in both.",
+    "currency": "Currency",
+    "none": "None",
+    "rate": "Rate: 1 {base} =",
+    "step": "Smallest change",
+    "save": "Save rate",
+    "turnOff": "Turn off",
+    "saved": "Rate saved",
+    "off": "Second currency turned off",
+    "example": "1 {base} = {amount}",
+    "history": "Recent rates",
+    "name": {
+      "SOS": "Somali shilling (Sh)",
+      "SLSH": "Somaliland shilling (Sl.Sh)",
+      "KES": "Kenyan shilling (KSh)",
+      "ETB": "Ethiopian birr (Br)",
+      "DJF": "Djibouti franc (Fdj)",
+      "USD": "US dollar ($)"
     }
   }
 }

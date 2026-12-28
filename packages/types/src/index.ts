@@ -535,6 +535,10 @@ export type PaymentSummary = {
   sessionId: string | null;
   salesReturnId: string | null;
   reference: string | null;
+  /** Cash in the second currency: what was handed over and the rate. `amount` is the base currency. */
+  tenderCurrency?: string | null;
+  tenderAmount?: string | null;
+  exchangeRate?: string | null;
   receivedById: string | null;
   paidAt: string;
 };
@@ -924,11 +928,40 @@ export type ReceiptSnapshot = {
   discountAmount: string;
   taxAmount: string;
   totalAmount: string;
-  payments: Array<{ method: PaymentMethod; amount: string; reference: string | null }>;
+  payments: Array<{
+    method: PaymentMethod;
+    amount: string;
+    reference: string | null;
+    /** Cash handed over in the second currency. `amount` is its value in the base currency. */
+    tenderCurrency?: string;
+    tenderAmount?: string;
+  }>;
   tendered: string;
   change: string;
   amountDue: string;
   offline: boolean;
+  /** Total, change and amount due in the business's second currency, at the rate of the sale. */
+  second?: { currency: string; rate: string; totalAmount: string; change: string; amountDue: string };
+};
+
+/** The business's second currency at the till (ADR-0019). */
+export type CurrencySettings = {
+  baseCurrency: string;
+  secondCurrency: string | null;
+  /** Units of the second currency for one unit of the base currency. */
+  rate: string | null;
+  /** Change in the second currency is rounded to this note. */
+  roundingStep: string | null;
+  rateSetAt: string | null;
+  rateSetBy: string | null;
+};
+
+export type ExchangeRateSummary = {
+  id: string;
+  currency: string;
+  rate: string;
+  setBy: string | null;
+  createdAt: string;
 };
 
 export type ReceiptSummary = {
