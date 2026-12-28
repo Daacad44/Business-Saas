@@ -1237,6 +1237,9 @@ export const updateDiscountPolicySchema = z.object({
 
 export type TenderInput = z.infer<typeof tenderSchema>;
 export type CurrencySettingsInput = z.infer<typeof currencySettingsSchema>;
+export type ZakatChoicesInput = z.infer<typeof zakatChoicesSchema>;
+export type SaveZakatInput = z.infer<typeof saveZakatSchema>;
+export type ZakatPaidInput = z.infer<typeof zakatPaidSchema>;
 export type PosCheckoutInput = z.infer<typeof posCheckoutSchema>;
 export type OfflinePosTransactionInput = z.infer<typeof offlinePosTransactionSchema>;
 export type PosSyncInput = z.infer<typeof posSyncSchema>;
@@ -1592,6 +1595,24 @@ export const createPaymentRequestSchema = z
     accountId: z.string().uuid().optional(),
   })
   .strict();
+
+/** The choices behind a zakat calculation; the figures come from the books (ADR-0020). */
+export const zakatChoicesSchema = z
+  .object({
+    valuation: z.enum(["COST", "SELLING"]),
+    nisabBasis: z.enum(["GOLD", "SILVER"]),
+    /** Price of one gram of gold (24 carat) or silver, in the base currency, on the zakat day. */
+    metalPricePerGram: z.number().finite().positive().max(1_000_000),
+    yearBasis: z.enum(["LUNAR", "SOLAR"]).default("LUNAR"),
+    includeDoubtful: z.boolean().default(false),
+    otherAssets: money().default(0),
+    otherLiabilities: money().default(0),
+  })
+  .strict();
+
+export const saveZakatSchema = zakatChoicesSchema.extend({ notes: z.string().trim().max(1000).optional() }).strict();
+
+export const zakatPaidSchema = z.object({ amount: positiveMoney(), paidAt: z.coerce.date().optional() }).strict();
 
 /** The second currency and today's rate. Null turns it off; the history of rates is kept. */
 export const currencySettingsSchema = z

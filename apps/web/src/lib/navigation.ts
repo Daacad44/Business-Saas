@@ -87,6 +87,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { href: "/expenses", key: "expenses", permission: "expenses.read", module: "expenses" },
       { href: "/expenses/categories", key: "expenseCategories", permission: "expenses.read", module: "expenses" },
+      { href: "/zakat", key: "zakat", permission: "accounting.read" },
     ],
   },
   {
