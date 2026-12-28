@@ -167,6 +167,12 @@ function Register({
   const currency = useCurrency(sync.online);
   const second = secondOf(currency.data);
   const currencies = second && currency.data ? { base: currency.data.baseCurrency, second } : null;
+  const mobileMoney = useQuery({
+    queryKey: ["pos", "mobile-money"],
+    queryFn: posApi.getMobileMoney,
+    staleTime: 5 * 60_000,
+    enabled: sync.online,
+  });
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const [closeOpen, setCloseOpen] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
@@ -363,6 +369,7 @@ function Register({
           ...(tender.currency && second
             ? { currency: tender.currency, exchangeRate: decimalStringToJsonNumber(second.rate) }
             : {}),
+          paymentRequestId: tender.charge?.status === "SUCCEEDED" ? tender.charge.id : undefined,
         })),
       dueDate: onAccount ? new Date(`${dueDate}T00:00:00`).toISOString() : undefined,
       notes: notes.trim() || undefined,
@@ -381,6 +388,9 @@ function Register({
     }
     if (!isNonNegativeDecimal(orderDiscount)) return t("invalidDiscount");
     if (!tenderPreview.valid) return t("tender.invalid");
+    const prompt = effectiveTenders.find((tender) => tender.charge && tender.charge.status !== "SUCCEEDED");
+    if (prompt?.charge && ["PENDING", "PROCESSING"].includes(prompt.charge.status)) return t("mobile.stillWaiting");
+    if (prompt?.charge?.status === "UNKNOWN") return t("mobile.unknown");
     if (onAccount && !customer) return t("tender.customerRequired");
     if (onAccount && !dueDate) return t("dueDateRequired");
     if (onAccount && !sync.online) return t("offline.payInFull");
@@ -945,6 +955,11 @@ function Register({
             preview={tenderPreview}
             disabled={submitting}
             currencies={currencies}
+            mobile={
+              mobileMoney.data?.available
+                ? { sessionId: session.id, customerId: customer?.id, online: sync.online }
+                : undefined
+            }
           />
 
           {onAccount ? (

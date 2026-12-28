@@ -10,8 +10,30 @@ import {
   ZERO,
 } from "./decimal-math";
 
-/** `currency` set: cash in the business's second currency, with `amount` in that currency. */
-export type TenderDraft = { id: string; method: string; amount: string; reference: string; currency?: string };
+/** A prompt sent to the customer's phone for this tender, as the till last saw it. */
+export type TenderCharge = {
+  id: string;
+  reference: string;
+  status: "PENDING" | "PROCESSING" | "SUCCEEDED" | "FAILED" | "UNKNOWN" | "CANCELLED";
+  transactionId: string | null;
+  error: string | null;
+};
+
+export type TenderDraft = {
+  id: string;
+  method: string;
+  amount: string;
+  reference: string;
+  /** Set: cash in the business's second currency, with `amount` in that currency. */
+  currency?: string;
+  /** The customer's wallet number, for a prompt sent from the till. */
+  phone?: string;
+  charge?: TenderCharge;
+};
+
+/** A prompt that is out on the phone or paid: the tender's method and amount must not change. */
+export const chargeHolds = (tender: TenderDraft) =>
+  Boolean(tender.charge && !["FAILED", "CANCELLED"].includes(tender.charge.status));
 
 export type TenderPreview = {
   tendered: string;

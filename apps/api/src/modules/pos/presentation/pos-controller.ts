@@ -3,6 +3,7 @@ import {
   createPosTerminalSchema,
   openCashierSessionSchema,
   posCheckoutSchema,
+  posMobileChargeSchema,
   posHeartbeatSchema,
   posSyncSchema,
   resolvePosConflictSchema,
@@ -18,6 +19,8 @@ import { paginationParams } from "../../inventory/mappers.js";
 import { serializeDebt, serializeInvoice, serializePayment, serializeSale } from "../../sales/serialize.js";
 import * as catalog from "../application/catalog-service.js";
 import * as checkout from "../application/checkout-service.js";
+import * as mobile from "../application/mobile-charge-service.js";
+import { paymentRequestDto } from "../../integrations/presentation/dto.js";
 import * as sessions from "../application/session-service.js";
 import { receiptDto, sessionDetailDto, sessionDto, terminalDto, transactionDto } from "./pos-serializers.js";
 
@@ -178,4 +181,20 @@ export async function getDiscountPolicy(req: Request, res: Response) {
 export async function setDiscountPolicy(req: Request, res: Response) {
   const input = updateDiscountPolicySchema.parse(req.body);
   return sendData(res, await catalog.setDiscountPolicy(actor(req), input.maxDiscountPercent));
+}
+
+// mobile money at the till
+export async function getMobileMoney(req: Request, res: Response) {
+  return sendData(res, await mobile.mobileMoneyStatus(actor(req).businessId));
+}
+export async function postMobileCharge(req: Request, res: Response) {
+  const row = await mobile.createMobileCharge(actor(req), posMobileChargeSchema.parse(req.body));
+  mobile.sendMobileChargeNow(row.id);
+  return sendData(res, paymentRequestDto(row), 201);
+}
+export async function getMobileCharge(req: Request, res: Response) {
+  return sendData(res, paymentRequestDto(await mobile.getMobileCharge(actor(req), param(req, "id"))));
+}
+export async function cancelMobileCharge(req: Request, res: Response) {
+  return sendData(res, paymentRequestDto(await mobile.cancelMobileCharge(actor(req), param(req, "id"))));
 }

@@ -51,7 +51,11 @@ export async function processPaymentRequest(db: PrismaClient, id: string, deps: 
   if (claimed.count === 0) return null;
   const request = await db.paymentRequest.findUniqueOrThrow({
     where: { id },
-    include: { account: true, debt: { include: { invoice: { select: { invoiceNumber: true } } } } },
+    include: {
+      account: true,
+      business: { select: { name: true } },
+      debt: { include: { invoice: { select: { invoiceNumber: true } } } },
+    },
   });
 
   if (request.account.status !== "ACTIVE") {
@@ -65,7 +69,9 @@ export async function processPaymentRequest(db: PrismaClient, id: string, deps: 
     currency: request.currency,
     method: request.method,
     payerPhone: request.payerPhone,
-    description: `Invoice ${request.debt.invoice.invoiceNumber}`,
+    description: request.debt
+      ? `Invoice ${request.debt.invoice.invoiceNumber}`
+      : `${request.business.name} ${request.reference}`,
   });
 
   if (result.outcome === "SUCCEEDED") {
@@ -116,6 +122,9 @@ async function finishFailed(db: PrismaClient, id: string, businessId: string, co
  * transaction. Used by the worker on a provider's approval and by a person
  * confirming an UNKNOWN request. If the debt was settled meanwhile, the
  * request still succeeds (the customer did pay) but books nothing and says why.
+ *
+ * A request made at the till (purpose POS_SALE) books nothing here: the sale it
+ * pays for is recorded when the till checks out, and links the request then.
  */
 export async function succeed(
   db: PrismaClient,
@@ -131,10 +140,30 @@ export async function succeed(
     const request = await tx.paymentRequest.findUniqueOrThrow({ where: { id } });
     let paymentId: string | null = null;
     let note: string | null = null;
+    if (request.purpose === "POS_SALE" || !request.debtId) {
+      const row = await tx.paymentRequest.update({
+        where: { id },
+        data: { providerTransactionId: args.transactionId, providerCode: args.code, resolvedById: args.userId },
+      });
+      await emitEvent(tx, request.businessId, "payment_request.succeeded", {
+        paymentRequestId: row.id,
+        reference: row.reference,
+        purpose: row.purpose,
+        debtId: null,
+        customerId: row.customerId,
+        paymentId: null,
+        amount: row.amount.toFixed(2),
+        method: row.method,
+        providerTransactionId: args.transactionId,
+        booked: false,
+      });
+      return row;
+    }
+    const debtId = request.debtId;
     try {
       const applied = await applyDebtPayment(tx, {
         businessId: request.businessId,
-        debtId: request.debtId,
+        debtId,
         amount: request.amount,
         method: request.method,
         reference: args.transactionId ?? request.reference,

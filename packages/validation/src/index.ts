@@ -1103,6 +1103,8 @@ export const tenderSchema = z
      */
     currency: z.enum(SECOND_CURRENCIES).optional(),
     exchangeRate: exchangeRate().optional(),
+    /** A mobile-money request already paid at this till (POST /pos/mobile-charges); it is linked to the sale. */
+    paymentRequestId: z.string().uuid().optional(),
   })
   .refine((tender) => !tender.currency || (tender.method === "CASH" && tender.exchangeRate !== undefined), {
     message: "Only cash can be in the second currency, with the rate the till used",
@@ -1591,6 +1593,17 @@ export const currencySettingsSchema = z
     path: ["rate"],
   });
 
+/** Asks a customer at the till to approve a payment on their phone, before the sale is recorded. */
+export const posMobileChargeSchema = z
+  .object({
+    sessionId: z.string().uuid(),
+    amount: positiveMoney(),
+    method: z.enum(["EVC_PLUS", "ZAAD", "SAHAL", "MOBILE_MONEY"]),
+    payerPhone: payerPhoneSchema,
+    customerId: z.string().uuid().optional(),
+  })
+  .strict();
+
 export const resolvePaymentRequestSchema = z.discriminatedUnion("outcome", [
   z.object({ outcome: z.literal("SUCCEEDED"), providerTransactionId: z.string().trim().min(1).max(120) }).strict(),
   z.object({ outcome: z.literal("FAILED"), reason: z.string().trim().min(3).max(300) }).strict(),
@@ -1638,6 +1651,7 @@ export const createApiKeySchema = z
 export type CreateIntegrationAccountInput = z.infer<typeof createIntegrationAccountSchema>;
 export type UpdateIntegrationAccountInput = z.infer<typeof updateIntegrationAccountSchema>;
 export type CreatePaymentRequestInput = z.infer<typeof createPaymentRequestSchema>;
+export type PosMobileChargeInput = z.infer<typeof posMobileChargeSchema>;
 export type ResolvePaymentRequestInput = z.infer<typeof resolvePaymentRequestSchema>;
 export type CreateWebhookEndpointInput = z.infer<typeof createWebhookEndpointSchema>;
 export type UpdateWebhookEndpointInput = z.infer<typeof updateWebhookEndpointSchema>;

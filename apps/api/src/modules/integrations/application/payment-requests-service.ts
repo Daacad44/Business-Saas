@@ -9,6 +9,7 @@ export const paymentRequestInclude = {
   account: { select: { provider: true } },
   customer: { select: { fullName: true } },
   debt: { select: { invoice: { select: { invoiceNumber: true } } } },
+  sale: { select: { saleNumber: true } },
 } satisfies Prisma.PaymentRequestInclude;
 
 export type PaymentRequestRow = Prisma.PaymentRequestGetPayload<{ include: typeof paymentRequestInclude }>;
