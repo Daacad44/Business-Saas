@@ -23,6 +23,7 @@ import { CustomerPanel } from "./customer-panel";
 import { ModuleKpis } from "@/features/overview/components/kpi-cards";
 import { ImportButton } from "@/features/imports/components/import-button";
 import { useOpenOnNew } from "@/lib/use-open-on-new";
+import { TrustBadge } from "./trust";
 
 interface Filters {
   type: string;
@@ -112,6 +113,12 @@ export function CustomersPage() {
       sortable: true,
       align: "end",
       accessor: (row) => formatMoney(row.creditLimit),
+    },
+    {
+      id: "trust",
+      header: t("trust.title"),
+      align: "center",
+      accessor: (row) => (row.trust ? <TrustBadge grade={row.trust.grade} score={row.trust.score} /> : "—"),
     },
     {
       id: "status",

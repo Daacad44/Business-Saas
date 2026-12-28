@@ -518,7 +518,28 @@
     "group": "Group",
     "noGroup": "No group",
     "allGroups": "All groups",
-    "statement": "Statement"
+    "statement": "Statement",
+    "trust": {
+      "title": "Trust",
+      "grade": {
+        "GOOD": "Trusted",
+        "FAIR": "Fair",
+        "RISKY": "Risky",
+        "NEW": "New"
+      },
+      "reason": {
+        "NEW": "No debt paid back or overdue yet, so there is no payment history.",
+        "ON_TIME": "Paid {count, plural, one {# debt} other {# debts}} on time.",
+        "LATE": "Paid {count, plural, one {# debt} other {# debts}} late, {days} days on average.",
+        "OVERDUE": "{count, plural, one {# debt} other {# debts}} overdue now: {amount}, up to {days} days."
+      },
+      "suggested": "Suggested credit limit",
+      "apply": "Use this limit",
+      "limitApplied": "Credit limit updated",
+      "availableShort": "{amount} credit left",
+      "warnRisky": "Careful: this customer pays late or owes money now.",
+      "warnFair": "Check first: this customer has not always paid on time."
+    }
   },
   "debts": {
     "title": "Debts",
@@ -582,7 +603,18 @@
       "OTHER": "Other"
     },
     "reminderRecordedOnly": "Reminder recorded, but not sent to the customer: no WhatsApp, SMS, or email service is set up yet.",
-    "date": "Date"
+    "date": "Date",
+    "reminders": {
+      "titleOn": "Debt reminders are on",
+      "titleOff": "Switch on debt reminders",
+      "body": "Customers get a message 2 days before a debt is due, on the day, and once when it is overdue.",
+      "channel": "Send by",
+      "turnOn": "Switch on",
+      "turnOff": "Switch off",
+      "on": "Debt reminders switched on",
+      "off": "Debt reminders switched off",
+      "edit": "Edit messages"
+    }
   },
   "reports": {
     "nav": {

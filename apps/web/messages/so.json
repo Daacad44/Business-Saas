@@ -518,7 +518,28 @@
     "group": "Koox",
     "noGroup": "Koox ma leh",
     "allGroups": "Dhammaan kooxaha",
-    "statement": "Bayaan xisaab"
+    "statement": "Bayaan xisaab",
+    "trust": {
+      "title": "Aaminaad",
+      "grade": {
+        "GOOD": "Aamin",
+        "FAIR": "Dhexdhexaad",
+        "RISKY": "Khatar",
+        "NEW": "Cusub"
+      },
+      "reason": {
+        "NEW": "Weli deyn ma bixin, midna ma dhicin, sidaa darteed taariikh bixineed ma jirto.",
+        "ON_TIME": "{count} deyn ayuu waqtigii ku bixiyay.",
+        "LATE": "{count} deyn ayuu goor dambe bixiyay, celcelis {days} maalmood.",
+        "OVERDUE": "{count} deyn ayaa hadda dhacday: {amount}, ilaa {days} maalmood."
+      },
+      "suggested": "Xadka deynta la soo jeediyay",
+      "apply": "Isticmaal xadkan",
+      "limitApplied": "Xadka deynta waa la cusboonaysiiyay",
+      "availableShort": "{amount} deyn ah ayaa u harsan",
+      "warnRisky": "Ka digtoonow: macmiilkan wuxuu bixiyaa goor dambe ama hadda deyn dhacday ayuu leeyahay.",
+      "warnFair": "Ka fiirso: macmiilkan had iyo jeer waqtiga kuma bixin deyntiisa."
+    }
   },
   "debts": {
     "title": "Deynta",
@@ -582,7 +603,18 @@
       "OTHER": "Kale"
     },
     "reminderRecordedOnly": "Xusuusinta waa la diiwaangeliyay, laakiin macmiilka looma dirin: WhatsApp, SMS ama email weli lama habayn.",
-    "date": "Taariikh"
+    "date": "Taariikh",
+    "reminders": {
+      "titleOn": "Xusuusinta deynta waa shidan tahay",
+      "titleOff": "Shid xusuusinta deynta",
+      "body": "Macaamiishu waxay helayaan fariin 2 maalmood ka hor inta deyntu dhicin, maalinta ay dhacayso, iyo hal mar marka ay dhacdo.",
+      "channel": "Ku dir",
+      "turnOn": "Shid",
+      "turnOff": "Dami",
+      "on": "Xusuusinta deynta waa la shiday",
+      "off": "Xusuusinta deynta waa la demiyay",
+      "edit": "Wax ka beddel fariimaha"
+    }
   },
   "reports": {
     "nav": {

@@ -1457,3 +1457,19 @@ Opening stock goes through the stock engine: one stock adjustment per
 warehouse (reason `OTHER`, reference `IMPORT-…`), with an `ADJUSTMENT_IN`
 movement per line. Batch, serial and variant products are refused
 (`trackingNeedsAdjustment`) and must use a stock adjustment.
+
+## Smart debt book (ADR-0017)
+
+`GET /customers/:id/trust` (`customers.read`) →
+`{ customerId, grade (NEW|GOOD|FAIR|RISKY), score (0–100 | null), debts, onTime,
+late, overdue, overdueAmount, outstanding, suggestedLimit | null, creditLimit,
+reasons[] }`. A reason is `{code: NEW}`, `{code: ON_TIME, count}`,
+`{code: LATE, count, averageDays}` or `{code: OVERDUE, count, amount, days}`.
+`GET /customers` rows also carry `trust: {grade, score}`.
+
+`GET /automation/debt-reminders` (`automation.manage`) →
+`{ configured, enabled, channel (WHATSAPP|SMS|null), rules[{id, name, isActive}] }`.
+`PUT /automation/debt-reminders` body `{ channel: WHATSAPP|SMS, enabled?: boolean }`
+creates or updates the three preset rules (2 days before, due today, overdue) and
+their `debt.due_soon`, `debt.due_today`, `debt.overdue` templates; it returns the same
+shape. Audited as `automation.debt_reminders_setup`.

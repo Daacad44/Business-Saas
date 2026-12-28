@@ -3,6 +3,7 @@ import type {
   CustomerDebtSummary,
   CustomerNoteSummary,
   CustomerSummary,
+  CustomerTrustSummary,
   DebtPaymentSummary,
   InvoiceSummary,
   SaleSummary,
@@ -114,3 +115,18 @@ export type DebtWithRelations = CustomerDebtSummary & {
   invoice: InvoiceSummary;
   customer: { id: string; fullName: string; phone: string | null; email: string | null };
 };
+
+export function getCustomerTrust(id: string) {
+  return api<CustomerTrustSummary>(`/customers/${id}/trust`);
+}
+
+export type DebtReminders = {
+  configured: boolean;
+  enabled: boolean;
+  channel: "WHATSAPP" | "SMS" | null;
+  rules: Array<{ id: string; name: string; isActive: boolean }>;
+};
+
+export const getDebtReminders = () => api<DebtReminders>("/automation/debt-reminders");
+export const setupDebtReminders = (input: { channel: "WHATSAPP" | "SMS"; enabled: boolean }) =>
+  api<DebtReminders>("/automation/debt-reminders", { method: "PUT", body: JSON.stringify(input) });

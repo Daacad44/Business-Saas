@@ -17,6 +17,7 @@ import { buildDebtListWhere } from "./debt-query.js";
 import { parsePagination, paginationMeta } from "./pagination.js";
 import { money, serializeCustomer, serializeDebt, serializeDebtPayment, serializeSale } from "./serialize.js";
 import { emitEvent } from "@daljir/database";
+import { customerTrust } from "@daljir/database";
 
 const creditLimitSchema = updateCustomerSchema.pick({ creditLimit: true }).required();
 const addressUpdateSchema = createCustomerAddressSchema.partial();
@@ -84,7 +85,20 @@ export async function listCustomers(req: Request, res: Response) {
     prisma.customer.count({ where }),
   ]);
 
-  return sendData(res, customers.map(serializeCustomer), 200, paginationMeta(pagination, total));
+  const trust = await customerTrust(
+    prisma,
+    tenant.businessId,
+    customers.map((customer) => customer.id),
+  );
+  return sendData(
+    res,
+    customers.map((customer) => {
+      const row = trust.get(customer.id);
+      return { ...serializeCustomer(customer), trust: row ? { grade: row.grade, score: row.score } : undefined };
+    }),
+    200,
+    paginationMeta(pagination, total),
+  );
 }
 
 export async function createCustomer(req: Request, res: Response) {
@@ -135,6 +149,14 @@ export async function createCustomer(req: Request, res: Response) {
   });
 
   return sendData(res, serializeCustomer(customer), 201);
+}
+
+/** The customer's trust grade, the reasons for it, and a credit limit that fits. */
+export async function getCustomerTrust(req: Request, res: Response) {
+  const { tenant } = assertTenant(req);
+  const customer = await findCustomerOr404(tenant.businessId, req.params.id as string);
+  const trust = (await customerTrust(prisma, tenant.businessId, [customer.id])).get(customer.id)!;
+  return sendData(res, { ...trust, creditLimit: customer.creditLimit.toFixed(2) });
 }
 
 export async function getCustomer(req: Request, res: Response) {

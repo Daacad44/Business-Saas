@@ -381,6 +381,31 @@ export type CustomerSummary = {
   currentBalance: string;
   status: CustomerStatus;
   groupId: string | null;
+  /** In lists: how far the customer can be trusted with credit, from how they paid before. */
+  trust?: { grade: TrustGrade; score: number | null };
+};
+
+export type TrustGrade = "NEW" | "GOOD" | "FAIR" | "RISKY";
+
+export type TrustReason =
+  | { code: "NEW" }
+  | { code: "ON_TIME"; count: number }
+  | { code: "LATE"; count: number; averageDays: number }
+  | { code: "OVERDUE"; count: number; amount: string; days: number };
+
+export type CustomerTrustSummary = {
+  customerId: string;
+  grade: TrustGrade;
+  score: number | null;
+  debts: number;
+  onTime: number;
+  late: number;
+  overdue: number;
+  overdueAmount: string;
+  outstanding: string;
+  suggestedLimit: string | null;
+  reasons: TrustReason[];
+  creditLimit: string;
 };
 
 export type CustomerAddressSummary = {
