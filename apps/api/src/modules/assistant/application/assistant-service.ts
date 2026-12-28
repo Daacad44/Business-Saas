@@ -92,12 +92,18 @@ async function checkDailyLimit(actor: AssistantActor) {
  * rules if the model cannot be reached; both use the same read-only tools
  * and the asker's permissions. A suggested action is stored as a proposal.
  */
-export async function ask(actor: AssistantActor, conversationId: string | null, content: string, locale: Locale) {
+export async function ask(
+  actor: AssistantActor,
+  conversationId: string | null,
+  content: string,
+  locale: Locale,
+  channel: "WEB" | "WHATSAPP" = "WEB",
+) {
   await checkDailyLimit(actor);
   const conversation = conversationId
     ? await ownConversation(actor, conversationId)
     : await prisma.aiConversation.create({
-        data: { businessId: actor.tenant.businessId, userId: actor.userId, title: content.slice(0, 80) },
+        data: { businessId: actor.tenant.businessId, userId: actor.userId, title: content.slice(0, 80), channel },
       });
   const history = await prisma.aiMessage.findMany({
     where: { conversationId: conversation.id },

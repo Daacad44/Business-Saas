@@ -1,4 +1,5 @@
 import type { PermissionKey } from "@daljir/types";
+import type { Prisma } from "@prisma/client";
 import type { NextFunction, Request, Response } from "express";
 import { BUSINESS_COOKIE, setBusinessCookie } from "../lib/cookies.js";
 import { scopeFromAssignments } from "../lib/access-scope.js";
@@ -8,6 +9,59 @@ import { prisma } from "../lib/prisma.js";
 import { requestContext } from "../lib/request-context.js";
 import { subscriptionAccess } from "../modules/subscriptions/domain/subscription-policy.js";
 
+/** What a request needs to load about a membership to act in its business. */
+export const tenantMembershipInclude = {
+  role: {
+    include: { permissions: { include: { permission: true } } },
+  },
+  employee: {
+    select: {
+      assignments: {
+        select: {
+          branchId: true,
+          warehouseId: true,
+          branch: { select: { warehouses: { select: { id: true } } } },
+          warehouse: { select: { branchId: true } },
+        },
+      },
+    },
+  },
+  business: {
+    include: {
+      settings: { select: { enabledModules: true } },
+      subscriptions: {
+        where: { endedAt: null },
+        orderBy: { startedAt: "desc" },
+        take: 1,
+        include: { plan: { include: { entitlements: true } } },
+      },
+    },
+  },
+} satisfies Prisma.MembershipInclude;
+
+export type TenantMembership = Prisma.MembershipGetPayload<{ include: typeof tenantMembershipInclude }>;
+
+/**
+ * Permissions, modules and branch/warehouse scope for one membership. The same rules
+ * apply whether the person is on the web or writing on WhatsApp.
+ */
+export function tenantContextFor(membership: TenantMembership) {
+  const permissions = membership.role.permissions.map((item) => item.permission.key as PermissionKey);
+  const subscription = membership.business.subscriptions[0];
+  const modules = activeModules(
+    membership.business.settings?.enabledModules ?? [],
+    subscription?.plan.entitlements.map((row) => row.feature) ?? [],
+  );
+  const readOnly = !subscription || subscriptionAccess(subscription, new Date()) === "READ_ONLY";
+  const unrestricted =
+    membership.role.slug === "owner" || membership.role.slug === "admin" || permissions.includes("settings.manage");
+  const scope = scopeFromAssignments(unrestricted, membership.employee?.assignments);
+  return {
+    tenant: { businessId: membership.businessId, membership, permissions, modules, scope },
+    readOnly,
+  };
+}
+
 export async function requireTenant(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.auth) {
@@ -16,34 +70,7 @@ export async function requireTenant(req: Request, res: Response, next: NextFunct
 
     const memberships = await prisma.membership.findMany({
       where: { userId: req.auth.userId, status: "ACTIVE" },
-      include: {
-        role: {
-          include: { permissions: { include: { permission: true } } },
-        },
-        employee: {
-          select: {
-            assignments: {
-              select: {
-                branchId: true,
-                warehouseId: true,
-                branch: { select: { warehouses: { select: { id: true } } } },
-                warehouse: { select: { branchId: true } },
-              },
-            },
-          },
-        },
-        business: {
-          include: {
-            settings: { select: { enabledModules: true } },
-            subscriptions: {
-              where: { endedAt: null },
-              orderBy: { startedAt: "desc" },
-              take: 1,
-              include: { plan: { include: { entitlements: true } } },
-            },
-          },
-        },
-      },
+      include: tenantMembershipInclude,
     });
 
     if (memberships.length === 0) {
@@ -75,18 +102,11 @@ export async function requireTenant(req: Request, res: Response, next: NextFunct
       setBusinessCookie(res, membership.businessId);
     }
 
-    const permissions = membership.role.permissions.map((item) => item.permission.key as PermissionKey);
-
-    const subscription = membership.business.subscriptions[0];
-    const modules = activeModules(
-      membership.business.settings?.enabledModules ?? [],
-      subscription?.plan.entitlements.map((row) => row.feature) ?? [],
-    );
+    const { tenant, readOnly } = tenantContextFor(membership);
     const requiredModule = moduleForRoute(req.baseUrl);
-    if (requiredModule && !modules.includes(requiredModule)) {
+    if (requiredModule && !tenant.modules.includes(requiredModule)) {
       throw new AppError(403, "MODULE_DISABLED", `The ${requiredModule} module is not enabled for this business`);
     }
-    const readOnly = !subscription || subscriptionAccess(subscription, new Date()) === "READ_ONLY";
     if (readOnly && req.method !== "GET") {
       throw new AppError(
         402,
@@ -95,19 +115,10 @@ export async function requireTenant(req: Request, res: Response, next: NextFunct
       );
     }
 
-    const unrestricted =
-      membership.role.slug === "owner" || membership.role.slug === "admin" || permissions.includes("settings.manage");
-    const scope = scopeFromAssignments(unrestricted, membership.employee?.assignments);
     const context = requestContext();
-    if (context) context.scope = scope;
+    if (context) context.scope = tenant.scope;
 
-    req.tenant = {
-      businessId: membership.businessId,
-      membership,
-      permissions,
-      modules,
-      scope,
-    };
+    req.tenant = tenant;
     next();
   } catch (error) {
     next(error);

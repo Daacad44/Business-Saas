@@ -75,6 +75,7 @@ POST /auth/login
 POST /auth/logout
 POST /auth/refresh
 GET  /auth/me
+PATCH /auth/me                # own fullName and phone (phone "" clears it); returns the session
 GET  /auth/providers           # { google, passwordReset }: which sign-in options are switched on
 GET  /auth/google/start        # ?next=/path&invite=token → 303 to Google (state, nonce, PKCE in a 10-minute cookie)
 GET  /auth/google/callback     # Google returns here → signs in, 303 to WEB_ORIGIN (/onboarding for new people), or /login?error=
@@ -1493,3 +1494,18 @@ a currency on a tender other than cash.
 `ReceiptSnapshot.second`: `{ currency, rate, totalAmount, change, amountDue }`.
 `totalAmount` and `amountDue` are rounded up to the note; `change` is rounded to the
 nearest note. Payments on the receipt may carry `tenderCurrency` and `tenderAmount`.
+
+---
+
+## Assistant on WhatsApp and morning brief (ADR-0016)
+
+`POST /integrations/hooks/whatsapp/:token` (signed by Meta) now also takes `messages`.
+- A text from a member's phone is answered by the assistant on WhatsApp.
+- Other senders get no reply.
+- The response gains `messages` (how many new messages were accepted).
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/assistant/morning-brief` | reports.read | `{ enabled, channel (WHATSAPP\|EMAIL), phone, email, whatsappReady, emailReady, preview }` |
+| PUT | `/assistant/morning-brief` | reports.read | `{ enabled, channel }`; WhatsApp needs a phone on the account (400) |
+| POST | `/assistant/morning-brief/send` | reports.read | Sends today's brief now; 3 an hour; 502 `BRIEF_NOT_SENT` if neither WhatsApp nor email works |

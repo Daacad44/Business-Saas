@@ -23,5 +23,6 @@ authRouter.post("/password/reset", authRateLimit, asyncHandler(resetPassword));
 authRouter.get("/sessions", requireAuth, asyncHandler(listOwnSessions));
 authRouter.delete("/sessions/:id", requireAuth, asyncHandler(revokeOwnSession));
 authRouter.get("/me", requireAuth, asyncHandler(authService.me));
+authRouter.patch("/me", requireAuth, asyncHandler(authService.updateMe));
 authRouter.post("/switch-business", requireAuth, asyncHandler(authService.switchBusiness));
 authRouter.post("/invitations/accept", requireAuth, asyncHandler(authService.acceptInvitation));

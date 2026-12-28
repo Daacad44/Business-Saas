@@ -1,5 +1,9 @@
 import { businessMessagingConfig, resolveIntegrationKey } from "@daljir/database";
-import { createNotificationsService, type DriversConfig } from "@daljir/notifications";
+import {
+  createNotificationsService,
+  resolveDriver as resolveBusinessDriver,
+  type DriversConfig,
+} from "@daljir/notifications";
 import { env } from "../env.js";
 import { logger } from "./logger.js";
 import { prisma } from "./prisma.js";
@@ -66,3 +70,13 @@ function businessDriversFor() {
 
 export const dispatchNotification = notificationsService.dispatchNotification;
 export const resolveDriver = notificationsService.resolveDriver;
+
+/** The business's own WhatsApp or SMS account when it has one, otherwise the platform's. */
+export async function driverForBusiness(businessId: string, channel: "WHATSAPP" | "SMS" | "EMAIL") {
+  if (channel !== "EMAIL") {
+    const lookup = businessDriversFor();
+    const own = lookup ? await lookup(businessId, channel) : null;
+    if (own) return resolveBusinessDriver(channel, own, logger);
+  }
+  return notificationsService.resolveDriver(channel);
+}

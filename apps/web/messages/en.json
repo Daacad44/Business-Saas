@@ -1535,7 +1535,13 @@
     "sessionsBody": "Sign out any device you do not recognise.",
     "unknownDevice": "Unknown device",
     "thisDevice": "This device",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "profile": "Your details",
+    "profileBody": "Your phone number links you to WhatsApp: the assistant answers you there and the morning brief can reach you.",
+    "fullName": "Full name",
+    "phone": "Phone",
+    "saveProfile": "Save",
+    "profileSaved": "Your details were saved"
   },
   "subscription": {
     "title": "Subscription",
@@ -2567,6 +2573,25 @@
       "reorder": "What should I reorder?",
       "findings": "Is there anything unusual?",
       "draftOrder": "Create a purchase order for what I need to reorder"
+    },
+    "brief": {
+      "title": "Morning brief",
+      "body": "Yesterday's sales, profit, stock running low and debts due, every day at 07:00.",
+      "channel": "Send by",
+      "email": "Email",
+      "on": "Morning brief switched on",
+      "off": "Morning brief switched off",
+      "whatsappNote": "WhatsApp reaches you when you have written to the business number in the last 24 hours; otherwise the brief comes by email.",
+      "addPhone": "Add your phone number to use WhatsApp:",
+      "account": "My account",
+      "preview": "See today's brief",
+      "sendNow": "Send me one now",
+      "sentWhatsApp": "Brief sent on WhatsApp",
+      "sentEmail": "Brief sent by email",
+      "whatsappTitle": "Ask on WhatsApp",
+      "whatsappReady": "Write to your business's WhatsApp number from the phone on your account, and the assistant answers there.",
+      "whatsappNotReady": "Connect your business's WhatsApp in Settings, Integrations, to ask the assistant from your phone.",
+      "example": "\"Iibka maanta immisa?\" · \"Yaa deyn igu leh?\" · \"Maxaan dalbadaa?\""
     }
   },
   "shell": {

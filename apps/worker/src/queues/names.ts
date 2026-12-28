@@ -22,3 +22,6 @@ export const WEBHOOKS_SCHEDULER_ID = "webhooks-repeat";
 
 export const ANOMALY_SCAN_JOB_NAME = "anomaly-scan";
 export const ANOMALY_SCAN_SCHEDULER_ID = "anomaly-scan-repeat";
+
+export const MORNING_BRIEF_JOB_NAME = "morning-brief";
+export const MORNING_BRIEF_SCHEDULER_ID = "morning-brief-repeat";

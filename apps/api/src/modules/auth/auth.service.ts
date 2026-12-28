@@ -1,7 +1,13 @@
 import { addEmployeeRecord } from "../employees/index.js";
 import { InvitationStatus } from "@prisma/client";
 import type { Request, Response } from "express";
-import { acceptInvitationSchema, loginSchema, registerSchema, switchBusinessSchema } from "@daljir/validation";
+import {
+  acceptInvitationSchema,
+  loginSchema,
+  registerSchema,
+  switchBusinessSchema,
+  updateProfileSchema,
+} from "@daljir/validation";
 import { writeAudit } from "../../lib/audit.js";
 import {
   ACCESS_COOKIE,
@@ -213,6 +219,39 @@ export async function me(req: Request, res: Response) {
   if (!req.auth) {
     throw unauthorized();
   }
+  const businessId = (req.cookies?.[BUSINESS_COOKIE] as string | undefined) ?? null;
+  return sendData(res, await toSessionPayload(req.auth.userId, businessId));
+}
+
+/** A person changes their own name or phone. */
+export async function updateMe(req: Request, res: Response) {
+  if (!req.auth) {
+    throw unauthorized();
+  }
+  const input = updateProfileSchema.parse(req.body);
+  const before = await prisma.user.findUniqueOrThrow({
+    where: { id: req.auth.userId },
+    select: { fullName: true, phone: true },
+  });
+  await prisma.user.update({
+    where: { id: req.auth.userId },
+    data: {
+      ...(input.fullName !== undefined ? { fullName: input.fullName } : {}),
+      ...(input.phone !== undefined ? { phone: input.phone } : {}),
+    },
+  });
+  await writeAudit({
+    userId: req.auth.userId,
+    action: "user.profile_updated",
+    entityType: "User",
+    entityId: req.auth.userId,
+    before,
+    after: {
+      fullName: input.fullName ?? before.fullName,
+      phone: input.phone === undefined ? before.phone : input.phone,
+    },
+    ipAddress: clientIp(req.ip),
+  });
   const businessId = (req.cookies?.[BUSINESS_COOKIE] as string | undefined) ?? null;
   return sendData(res, await toSessionPayload(req.auth.userId, businessId));
 }

@@ -49,3 +49,20 @@ export const confirmProposal = (id: string) =>
   api<AiProposalSummary>(`/assistant/proposals/${id}/confirm`, json("POST", {}));
 export const rejectProposal = (id: string) =>
   api<AiProposalSummary>(`/assistant/proposals/${id}/reject`, json("POST", {}));
+
+export type BriefChannel = "WHATSAPP" | "EMAIL";
+export type MorningBriefSettings = {
+  enabled: boolean;
+  channel: BriefChannel;
+  phone: string | null;
+  email: string;
+  whatsappReady: boolean;
+  emailReady: boolean;
+  preview: string;
+};
+
+export const getMorningBrief = () => api<MorningBriefSettings>("/assistant/morning-brief");
+export const saveMorningBrief = (input: { enabled: boolean; channel: BriefChannel }) =>
+  api<MorningBriefSettings>("/assistant/morning-brief", { method: "PUT", body: JSON.stringify(input) });
+export const sendMorningBriefNow = () =>
+  api<{ channel: BriefChannel; status: "SENT" }>("/assistant/morning-brief/send", { method: "POST", body: "{}" });

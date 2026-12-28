@@ -20,11 +20,14 @@ import {
   RESERVATION_EXPIRY_JOB_NAME,
   RESERVATION_EXPIRY_SCHEDULER_ID,
   NOTIFICATION_DISPATCH_JOB_NAME,
+  MORNING_BRIEF_JOB_NAME,
+  MORNING_BRIEF_SCHEDULER_ID,
   SCHEDULER_QUEUE_NAME,
 } from "./queues/names.js";
 import { runDebtScan } from "./jobs/debt-scan.job.js";
 import { runNightlyReconciliation, runReservationExpiry } from "./jobs/inventory-maintenance.job.js";
 import { runAnomalyScan } from "./jobs/anomaly-scan.job.js";
+import { runMorningBriefs } from "./jobs/morning-brief.job.js";
 import { runPaymentRequests, runWebhooks } from "./jobs/integrations.job.js";
 import { runLedgerPosting } from "./jobs/ledger-posting.job.js";
 import { processNotificationDispatchJob } from "./jobs/notification-dispatch.job.js";
@@ -98,6 +101,16 @@ async function main() {
       opts: { removeOnComplete: { count: 20 }, removeOnFail: { count: 20 } },
     },
   );
+  // Morning briefs: every 15 minutes, each person gets theirs once from 07:00 business time.
+  await schedulerQueue.upsertJobScheduler(
+    MORNING_BRIEF_SCHEDULER_ID,
+    { every: 15 * 60_000 },
+    {
+      name: MORNING_BRIEF_JOB_NAME,
+      data: {},
+      opts: { removeOnComplete: { count: 20 }, removeOnFail: { count: 20 } },
+    },
+  );
   // Webhook events and deliveries.
   await schedulerQueue.upsertJobScheduler(
     WEBHOOKS_SCHEDULER_ID,
@@ -137,6 +150,7 @@ async function main() {
       if (job.name === PAYMENT_REQUESTS_JOB_NAME) return runPaymentRequests();
       if (job.name === WEBHOOKS_JOB_NAME) return runWebhooks();
       if (job.name === ANOMALY_SCAN_JOB_NAME) return runAnomalyScan();
+      if (job.name === MORNING_BRIEF_JOB_NAME) return runMorningBriefs();
       if (job.name === INVENTORY_RECONCILIATION_JOB_NAME) {
         const result = await runNightlyReconciliation();
         logger.info("Inventory reconciliation finished", { jobId: job.id, ...result });

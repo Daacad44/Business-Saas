@@ -485,6 +485,8 @@ model User {
   exchangeRatesSet ExchangeRate[]  @relation("ExchangeRateSetBy")
 
   @@map("users")
+  morningBriefs     MorningBrief[]    @relation("MorningBriefRecipient")
+  whatsAppInbound   WhatsAppInbound[] @relation("WhatsAppInboundSender")
 }
 
 model Session {
@@ -635,6 +637,8 @@ model Business {
 
   @@index([status])
   @@map("tenants")
+  morningBriefs            MorningBrief[]
+  whatsAppInbound          WhatsAppInbound[]
 }
 
 /// The rate a business sets for its second currency: units of that currency for one unit of the base currency. A new row each time it changes, so old receipts keep their rate.
@@ -729,6 +733,10 @@ model Membership {
   userId     String           @map("user_id") @db.Uuid
   roleId     String           @map("role_id") @db.Uuid
   status     MembershipStatus @default(ACTIVE)
+  /// Morning brief: a summary of yesterday sent at 07:00 business time.
+  morningBrief        Boolean  @default(false) @map("morning_brief")
+  /// "WHATSAPP" or "EMAIL"; WhatsApp falls back to email when it cannot be delivered.
+  morningBriefChannel String   @default("EMAIL") @map("morning_brief_channel") @db.VarChar(16)
   createdAt  DateTime         @default(now()) @map("created_at")
   updatedAt  DateTime         @updatedAt @map("updated_at")
 
@@ -3261,6 +3269,8 @@ model AiConversation {
   businessId String   @map("tenant_id") @db.Uuid
   userId     String   @map("user_id") @db.Uuid
   title      String
+  /// Where the conversation happens: "WEB" or "WHATSAPP".
+  channel    String   @default("WEB") @db.VarChar(16)
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
 
@@ -3368,3 +3378,47 @@ model ImportJob {
   @@map("import_jobs")
 }
 
+
+/// One morning brief per person per business day; the unique key makes sending idempotent.
+model MorningBrief {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  businessId   String   @map("tenant_id") @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  /// The business's local date the brief was sent on (it describes the day before).
+  briefDate    DateTime @map("brief_date") @db.Date
+  channel      String   @db.VarChar(16)
+  status       String   @db.VarChar(16)
+  content      String
+  errorMessage String?  @map("error_message")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user     User     @relation("MorningBriefRecipient", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, userId, briefDate])
+  @@map("morning_briefs")
+}
+
+/// A WhatsApp message a person sent to the business's number, answered by the assistant.
+model WhatsAppInbound {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  businessId        String   @map("tenant_id") @db.Uuid
+  /// WhatsApp's message id: Meta may deliver a webhook more than once.
+  providerMessageId String   @map("provider_message_id")
+  fromPhone         String   @map("from_phone") @db.VarChar(32)
+  userId            String?  @map("user_id") @db.Uuid
+  body              String
+  /// RECEIVED, ANSWERED, IGNORED (not a member, or no permission) or FAILED.
+  status            String   @default("RECEIVED") @db.VarChar(16)
+  reply             String?
+  errorMessage      String?  @map("error_message")
+  createdAt         DateTime @default(now()) @map("created_at")
+  answeredAt        DateTime? @map("answered_at")
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user     User?    @relation("WhatsAppInboundSender", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([businessId, providerMessageId])
+  @@index([businessId, createdAt])
+  @@map("whatsapp_inbound")
+}
