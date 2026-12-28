@@ -31,6 +31,11 @@ posRouter.post("/heartbeat", ...sell, asyncHandler(controller.postHeartbeat));
 posRouter.get("/transactions", ...tills, asyncHandler(controller.listTransactions));
 posRouter.post("/transactions/:id/resolve", ...manage, idempotent, asyncHandler(controller.resolveTransaction));
 
+posRouter.get("/mobile-money", ...sell, asyncHandler(controller.getMobileMoney));
+posRouter.post("/mobile-charges", ...sell, idempotent, asyncHandler(controller.postMobileCharge));
+posRouter.get("/mobile-charges/:id", ...sell, asyncHandler(controller.getMobileCharge));
+posRouter.post("/mobile-charges/:id/cancel", ...sell, asyncHandler(controller.cancelMobileCharge));
+
 posRouter.get("/receipts/:saleId", ...read, asyncHandler(controller.getReceipt));
 posRouter.post("/receipts/:saleId/print", ...read, asyncHandler(controller.printReceipt));
 

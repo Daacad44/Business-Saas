@@ -4,6 +4,7 @@ import type {
   CustomerDebtSummary,
   InvoiceSummary,
   PaymentMethod,
+  PaymentRequestSummary,
   PaymentSummary,
   PosCatalog,
   PosSyncResult,
@@ -33,7 +34,26 @@ export type Tender = {
   reference?: string;
   currency?: string;
   exchangeRate?: number;
+  /** A mobile payment already approved on the customer's phone at this till. */
+  paymentRequestId?: string;
 };
+
+/** Wallets the business's payment provider can prompt for (WaafiPay: EVC Plus, ZAAD, Sahal). */
+export const MOBILE_WALLETS = ["EVC_PLUS", "ZAAD", "SAHAL"] as const;
+export const isMobileWallet = (method: string) => (MOBILE_WALLETS as readonly string[]).includes(method);
+
+export const getMobileMoney = () =>
+  api<{ available: boolean; provider: "WAAFIPAY" | "SANDBOX_PAYMENTS" | null }>("/pos/mobile-money");
+export const createMobileCharge = (body: {
+  sessionId: string;
+  amount: number;
+  method: (typeof MOBILE_WALLETS)[number];
+  payerPhone: string;
+  customerId?: string;
+}) => api<PaymentRequestSummary>("/pos/mobile-charges", { method: "POST", body: JSON.stringify(body) });
+export const getMobileCharge = (id: string) => api<PaymentRequestSummary>(`/pos/mobile-charges/${id}`);
+export const cancelMobileCharge = (id: string) =>
+  api<PaymentRequestSummary>(`/pos/mobile-charges/${id}/cancel`, { method: "POST" });
 
 export type CheckoutLine = {
   productId: string;

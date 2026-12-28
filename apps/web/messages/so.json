@@ -1357,6 +1357,21 @@
       "discount": "Dhimis",
       "history": "Iibkii hore",
       "pay": "Bixi"
+    },
+    "mobile": {
+      "phone": "Lambarka moobilka macmiilka",
+      "phonePlaceholder": "61 234 5678",
+      "send": "U dir telefoonka",
+      "hint": "Macmiilku wuxuu ku oggolaanayaa telefoonkiisa isagoo gelinaya PIN-kiisa.",
+      "offline": "Lacag-bixinta mobile-ku waxay u baahan tahay internet.",
+      "waiting": "Waxaa la sugayaa in {phone} ku oggolaado telefoonkiisa…",
+      "cancel": "Jooji",
+      "cancelled": "Waa la joojiyay. Mar kale ayaad diri kartaa.",
+      "declined": "Lama bixin: {reason}",
+      "paid": "Waa la bixiyay {amount}",
+      "unknown": "Bixiyaha jawaab kama helin. Macmiilka ha hubiyo fariimihiisa ka hor intaadan mar kale isku dayin.",
+      "unknownHelp": "Ka hubi {reference} bogga Lacag-bixinta mobile",
+      "stillWaiting": "Sug inta macmiilku ka oggolaanayo lacag-bixinta mobile-ka, ama jooji."
     }
   },
   "sales": {
@@ -2388,7 +2403,10 @@
     "send": "U dir telefoonka",
     "sentToPhone": "Waa la diray — waxaa la sugayaa macmiilka",
     "amountInvalid": "Geli qadar ka weyn eber.",
-    "waitingNote": "Codsi ayaa furan; mid kale waa la diri karaa marka kan laga jawaabo."
+    "waitingNote": "Codsi ayaa furan; mid kale waa la diri karaa marka kan laga jawaabo.",
+    "walkIn": "Macmiil aan diiwaangashanayn",
+    "notInSale": "Waa lagu bixiyay POS-ka laakiin weli iib laguma darin",
+    "atTill": "POS-ka"
   },
   "intelligence": {
     "insightsTitle": "Aragtiyo",

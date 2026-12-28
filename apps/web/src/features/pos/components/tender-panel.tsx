@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { changeIn, currencySign, formatSecond, toBase, type SecondCurrency } from "@/features/currency/lib/convert";
-import { TENDER_METHODS } from "../api";
-import type { TenderDraft, TenderPreview } from "../lib/tenders";
+import { isMobileWallet, TENDER_METHODS } from "../api";
+import { chargeHolds, type TenderDraft, type TenderPreview } from "../lib/tenders";
+import { MobileCharge } from "./mobile-charge";
 
 /** The methods most tills take, one press each; others are in the split list below. */
 const QUICK_METHODS = ["CASH", "EVC_PLUS", "ZAAD", "SAHAL"] as const;
@@ -49,6 +50,7 @@ export function TenderPanel({
   preview,
   disabled,
   currencies,
+  mobile,
 }: {
   tenders: TenderDraft[];
   onChange: (next: TenderDraft[]) => void;
@@ -57,6 +59,8 @@ export function TenderPanel({
   disabled?: boolean;
   /** Set when the business takes cash in a second currency (shillings) as well. */
   currencies?: { base: string; second: SecondCurrency } | null;
+  /** Set when the business can prompt a customer's phone from this till. */
+  mobile?: { sessionId: string; customerId?: string; online: boolean };
 }) {
   const t = useTranslations("pos.tender");
   const tm = useTranslations("sales.method");
@@ -65,6 +69,8 @@ export function TenderPanel({
 
   const single = tenders.length === 1 ? tenders[0] : null;
   const second = currencies?.second ?? null;
+  // A paid or waiting prompt keeps its tender: switching method would lose track of the money.
+  const locked = tenders.some(chargeHolds);
   return (
     <fieldset className="space-y-2">
       <legend className="mb-1.5 block text-sm font-medium text-ink">{t("title")}</legend>
@@ -76,7 +82,7 @@ export function TenderPanel({
               key={method}
               type="button"
               aria-pressed={active}
-              disabled={disabled}
+              disabled={disabled || locked}
               onClick={() => onChange([newTender(method)])}
               className={cn(
                 "flex h-16 flex-col items-center justify-center gap-1 rounded-xl border text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand",
@@ -94,7 +100,7 @@ export function TenderPanel({
           <button
             type="button"
             aria-pressed={single?.method === "CASH" && single.currency === second.currency}
-            disabled={disabled}
+            disabled={disabled || locked}
             onClick={() => onChange([{ ...newTender("CASH"), currency: second.currency }])}
             className={cn(
               "flex h-16 flex-col items-center justify-center gap-1 rounded-xl border text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand",
@@ -110,73 +116,87 @@ export function TenderPanel({
           </button>
         ) : null}
       </div>
-      {tenders.map((tender, index) => (
-        <div key={tender.id} className="rounded-xl border border-line p-2">
-          <div className="flex gap-2">
-            <select
-              aria-label={t("method", { n: index + 1 })}
-              value={tender.method}
-              disabled={disabled}
-              onChange={(event) => update(tender.id, { method: event.target.value })}
-              className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-paper px-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
-            >
-              {TENDER_METHODS.map((method) => (
-                <option key={method} value={method}>
-                  {tm(method)}
-                </option>
-              ))}
-            </select>
-            {second && tender.method === "CASH" ? (
-              <button
-                type="button"
-                disabled={disabled}
-                aria-label={t("currencyToggle", { n: index + 1 })}
-                onClick={() =>
-                  update(tender.id, { currency: tender.currency ? undefined : second.currency, amount: "" })
-                }
-                className="h-10 rounded-lg border border-line bg-canvas px-2 text-xs font-bold text-ink hover:border-brand"
+      {tenders.map((tender, index) => {
+        const held = chargeHolds(tender);
+        const prompts = Boolean(mobile) && isMobileWallet(tender.method);
+        return (
+          <div key={tender.id} className="rounded-xl border border-line p-2">
+            <div className="flex gap-2">
+              <select
+                aria-label={t("method", { n: index + 1 })}
+                value={tender.method}
+                disabled={disabled || held}
+                onChange={(event) => update(tender.id, { method: event.target.value, currency: undefined })}
+                className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-paper px-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
               >
-                {currencySign(tender.currency ?? currencies!.base)}
-              </button>
+                {TENDER_METHODS.map((method) => (
+                  <option key={method} value={method}>
+                    {tm(method)}
+                  </option>
+                ))}
+              </select>
+              {second && tender.method === "CASH" ? (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-label={t("currencyToggle", { n: index + 1 })}
+                  onClick={() =>
+                    update(tender.id, { currency: tender.currency ? undefined : second.currency, amount: "" })
+                  }
+                  className="h-10 rounded-lg border border-line bg-canvas px-2 text-xs font-bold text-ink hover:border-brand"
+                >
+                  {currencySign(tender.currency ?? currencies!.base)}
+                </button>
+              ) : null}
+              <input
+                aria-label={t("amount", { n: index + 1 })}
+                inputMode="decimal"
+                placeholder={tender.currency ? "0" : "0.00"}
+                value={tender.amount}
+                disabled={disabled || held}
+                onChange={(event) => update(tender.id, { amount: event.target.value })}
+                className="h-10 w-24 rounded-lg border border-line bg-paper px-2 text-right text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={disabled || held || tenders.length === 1}
+                aria-label={t("remove")}
+                onClick={() => onChange(tenders.filter((row) => row.id !== tender.id))}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </div>
+            {tender.currency && second && Number(tender.amount) > 0 ? (
+              <p className="mt-1 text-right text-xs text-muted">
+                ≈ {formatMoney(toBase(tender.amount, second.rate))} · 1 {currencySign(currencies!.base)} ={" "}
+                {formatSecond(second.rate, second.currency)}
+              </p>
             ) : null}
-            <input
-              aria-label={t("amount", { n: index + 1 })}
-              inputMode="decimal"
-              placeholder={tender.currency ? "0" : "0.00"}
-              value={tender.amount}
-              disabled={disabled}
-              onChange={(event) => update(tender.id, { amount: event.target.value })}
-              className="h-10 w-24 rounded-lg border border-line bg-paper px-2 text-right text-sm focus:outline-none focus:ring-2 focus:ring-brand"
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={disabled || tenders.length === 1}
-              aria-label={t("remove")}
-              onClick={() => onChange(tenders.filter((row) => row.id !== tender.id))}
-            >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-            </Button>
+            {prompts && mobile ? (
+              <MobileCharge
+                tender={tender}
+                amount={tender.amount.trim() || (single ? total : "")}
+                sessionId={mobile.sessionId}
+                customerId={mobile.customerId}
+                online={mobile.online}
+                disabled={disabled}
+                onChange={(patch) => update(tender.id, patch)}
+              />
+            ) : tender.method !== "CASH" ? (
+              <input
+                aria-label={t("reference", { n: index + 1 })}
+                placeholder={t("referencePlaceholder")}
+                value={tender.reference}
+                disabled={disabled}
+                onChange={(event) => update(tender.id, { reference: event.target.value })}
+                className="mt-2 h-9 w-full rounded-lg border border-line bg-paper px-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand"
+              />
+            ) : null}
           </div>
-          {tender.currency && second && Number(tender.amount) > 0 ? (
-            <p className="mt-1 text-right text-xs text-muted">
-              ≈ {formatMoney(toBase(tender.amount, second.rate))} · 1 {currencySign(currencies!.base)} ={" "}
-              {formatSecond(second.rate, second.currency)}
-            </p>
-          ) : null}
-          {tender.method !== "CASH" ? (
-            <input
-              aria-label={t("reference", { n: index + 1 })}
-              placeholder={t("referencePlaceholder")}
-              value={tender.reference}
-              disabled={disabled}
-              onChange={(event) => update(tender.id, { reference: event.target.value })}
-              className="mt-2 h-9 w-full rounded-lg border border-line bg-paper px-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand"
-            />
-          ) : null}
-        </div>
-      ))}
+        );
+      })}
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"
@@ -191,7 +211,7 @@ export function TenderPanel({
           type="button"
           size="sm"
           variant="secondary"
-          disabled={disabled}
+          disabled={disabled || locked}
           onClick={() => onChange([newTender("CASH", total)])}
         >
           {t("exactCash")}

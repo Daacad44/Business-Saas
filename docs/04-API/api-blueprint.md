@@ -1475,6 +1475,29 @@ creates or updates the three preset rules (2 days before, due today, overdue) an
 their `debt.due_soon`, `debt.due_today`, `debt.overdue` templates; it returns the same
 shape. Audited as `automation.debt_reminders_setup`.
 
+## Mobile money at the till (ADR-0018)
+
+All need `sales.create` and an open cash drawer of the caller.
+
+- `GET /pos/mobile-money` → `{ available, provider (WAAFIPAY|SANDBOX_PAYMENTS|null) }`
+- `POST /pos/mobile-charges` (idempotent) body `{ sessionId, amount, method
+  (EVC_PLUS|ZAAD|SAHAL|MOBILE_MONEY), payerPhone, customerId? }` → **201**
+  `PaymentRequestSummary` with `purpose: "POS_SALE"`. The prompt is sent at once.
+  Errors: **409** `MOBILE_MONEY_NOT_CONNECTED`, `MOBILE_CHARGE_IN_PROGRESS` (another
+  prompt from this till is still waiting), `SESSION_CLOSED`.
+- `GET /pos/mobile-charges/:id` → the request; the till polls until the status is no longer
+  `PENDING` or `PROCESSING`.
+- `POST /pos/mobile-charges/:id/cancel` → only while `PENDING` (not yet sent).
+
+Checkout and offline sync: a tender may carry `paymentRequestId`. **409**
+`MOBILE_CHARGE_NOT_PAID`, `MOBILE_CHARGE_USED`, `MOBILE_CHARGE_MISMATCH` (other business,
+other till, method or amount differ). The payment's reference becomes the provider's
+transaction id.
+
+`PaymentRequestSummary` gained `purpose`, `saleId` and `saleNumber`. `debtId` and
+`customerId` are now nullable. A `POS_SALE` request that is `SUCCEEDED` with no `saleId`
+was paid but never became a sale.
+
 ## Second currency at the till (ADR-0019)
 
 - `GET /currency` (any member) → `{ baseCurrency, secondCurrency | null, rate | null,

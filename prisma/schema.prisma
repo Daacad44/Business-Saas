@@ -1408,6 +1408,7 @@ model Sale {
   salesReturns    SalesReturn[]
   receipt         Receipt?
   posTransactions PosTransaction[]
+  paymentRequests PaymentRequest[]
 
   @@unique([businessId, saleNumber])
   @@unique([businessId, clientTransactionId])
@@ -1656,6 +1657,7 @@ model CashierSession {
   salesReturns    SalesReturn[]
   receipts        Receipt[]
   posTransactions PosTransaction[]
+  paymentRequests PaymentRequest[]
 
   @@index([businessId, terminalId])
   @@index([businessId, cashierId])
@@ -3085,8 +3087,13 @@ model PaymentRequest {
   id                    String               @id @default(uuid(7)) @db.Uuid
   businessId            String               @map("tenant_id") @db.Uuid
   accountId             String               @map("account_id") @db.Uuid
-  debtId                String               @map("debt_id") @db.Uuid
-  customerId            String               @map("customer_id") @db.Uuid
+  /// DEBT: pays a customer's debt and books it. POS_SALE: paid at the till before the sale is recorded.
+  purpose               String               @default("DEBT") @db.VarChar(16)
+  debtId                String?              @map("debt_id") @db.Uuid
+  customerId            String?              @map("customer_id") @db.Uuid
+  /// For POS_SALE: the till session it was made at, and the sale it paid once checked out.
+  sessionId             String?              @map("session_id") @db.Uuid
+  saleId                String?              @map("sale_id") @db.Uuid
   reference             String
   amount                Decimal              @db.Decimal(18, 2)
   currency              String               @default("USD")
@@ -3107,14 +3114,18 @@ model PaymentRequest {
 
   business Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
   account  IntegrationAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
-  debt     CustomerDebt       @relation(fields: [debtId], references: [id], onDelete: Restrict)
-  customer Customer           @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  debt     CustomerDebt?      @relation(fields: [debtId], references: [id], onDelete: Restrict)
+  customer Customer?          @relation(fields: [customerId], references: [id], onDelete: Restrict)
   payment  Payment?           @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  session  CashierSession?    @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  sale     Sale?              @relation(fields: [saleId], references: [id], onDelete: Restrict)
 
   @@unique([businessId, reference])
   @@index([status, nextAttemptAt])
   @@index([businessId, createdAt])
   @@index([debtId])
+  @@index([saleId])
+  @@index([sessionId])
   @@map("payment_requests")
 }
 

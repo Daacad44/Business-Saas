@@ -55,11 +55,25 @@ export function PaymentRequestsTable({
           {
             id: "customer",
             header: t("customer"),
-            accessor: (row: PaymentRequestSummary) => (
-              <Link className="text-brand underline" href={`/debts/${row.debtId}`}>
-                {row.customerName ?? "—"} · {row.invoiceNumber}
-              </Link>
-            ),
+            accessor: (row: PaymentRequestSummary) =>
+              row.purpose === "POS_SALE" ? (
+                <div>
+                  <span className="text-ink">{row.customerName ?? t("walkIn")}</span>
+                  {row.saleId ? (
+                    <Link className="ml-1 text-brand underline" href={`/sales/${row.saleId}`}>
+                      · {row.saleNumber}
+                    </Link>
+                  ) : row.status === "SUCCEEDED" ? (
+                    <p className="mt-0.5 text-xs font-semibold text-amber-700">{t("notInSale")}</p>
+                  ) : (
+                    <p className="mt-0.5 text-xs text-muted">{t("atTill")}</p>
+                  )}
+                </div>
+              ) : (
+                <Link className="text-brand underline" href={`/debts/${row.debtId}`}>
+                  {row.customerName ?? "—"} · {row.invoiceNumber}
+                </Link>
+              ),
           },
         ]
       : []),

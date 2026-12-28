@@ -1357,6 +1357,21 @@
       "discount": "Discount",
       "history": "Past sales",
       "pay": "Pay"
+    },
+    "mobile": {
+      "phone": "Customer's wallet number",
+      "phonePlaceholder": "61 234 5678",
+      "send": "Send to phone",
+      "hint": "The customer approves on their phone with their PIN.",
+      "offline": "Mobile payments need the internet.",
+      "waiting": "Waiting for {phone} to approve on their phone…",
+      "cancel": "Cancel",
+      "cancelled": "Cancelled. You can send it again.",
+      "declined": "Not paid: {reason}",
+      "paid": "Paid {amount}",
+      "unknown": "No answer from the provider. Ask the customer to check their messages before you try again.",
+      "unknownHelp": "Check {reference} on Mobile payments",
+      "stillWaiting": "Wait for the customer to approve the mobile payment, or cancel it."
     }
   },
   "sales": {
@@ -2388,7 +2403,10 @@
     "send": "Send to phone",
     "sentToPhone": "Sent — waiting for the customer",
     "amountInvalid": "Enter an amount greater than zero.",
-    "waitingNote": "A request is open; another can be sent once it is answered."
+    "waitingNote": "A request is open; another can be sent once it is answered.",
+    "walkIn": "Walk-in customer",
+    "notInSale": "Paid at the till but not in a sale yet",
+    "atTill": "At the till"
   },
   "intelligence": {
     "insightsTitle": "Insights",

@@ -8,6 +8,7 @@ import { tenderFromInput } from "../../currency/domain/currency.js";
 import { recordSale, type RecordSaleLine } from "../../sales/application/sale-recorder.js";
 import { allowedResolutions, conflictTypeOf } from "../domain/pos-policy.js";
 import * as repo from "../infrastructure/pos-repository.js";
+import { claimMobileCharges, linkMobileCharges } from "./mobile-charge-service.js";
 import { recomputeClosedSession, type PosActor } from "./session-service.js";
 
 const isUniqueViolation = (error: unknown) =>
@@ -64,6 +65,11 @@ export async function checkout(actor: PosActor, input: PosCheckoutInput) {
         userId: actor.userId,
         canManage: false,
       });
+      const claimed = await claimMobileCharges(tx, {
+        businessId: actor.businessId,
+        sessionId: session.id,
+        tenders: tenders(input),
+      });
       const result = await recordSale(
         tx,
         {
@@ -82,7 +88,7 @@ export async function checkout(actor: PosActor, input: PosCheckoutInput) {
           discountPercent: input.discountPercent,
           notes: input.notes,
           dueDate: input.dueDate,
-          settle: { mode: "tenders", tenders: tenders(input) },
+          settle: { mode: "tenders", tenders: settleTenders(claimed.tenders) },
           priceCheck: "enforce",
           sessionId: session.id,
           terminalId: session.terminalId,
@@ -90,6 +96,7 @@ export async function checkout(actor: PosActor, input: PosCheckoutInput) {
           withReceipt: true,
         },
       );
+      await linkMobileCharges(tx, claimed.ids, result.sale.id);
       return result.sale.id;
     });
     return { saleId, replayed: false };
@@ -103,7 +110,17 @@ export async function checkout(actor: PosActor, input: PosCheckoutInput) {
 }
 
 function tenders(input: PosCheckoutInput) {
-  return input.tenders.map(tenderFromInput);
+  return input.tenders.map((tender) => ({ ...tenderFromInput(tender), paymentRequestId: tender.paymentRequestId }));
+}
+
+/** What the sale recorder takes: each tender without its mobile-payment link (cash in shillings keeps its rate). */
+function settleTenders(rows: ReturnType<typeof tenders>) {
+  return rows.map((row) => ({
+    method: row.method,
+    amount: row.amount,
+    reference: row.reference,
+    foreign: "foreign" in row ? row.foreign : null,
+  }));
 }
 
 type Attempt = { acceptClientPrices: boolean; allowClosedSession: boolean; resolverId?: string };
@@ -128,6 +145,11 @@ async function recordOffline(
   }
   if (session.terminal.status !== "ACTIVE") throw conflict("This till has been archived");
 
+  const claimed = await claimMobileCharges(tx, {
+    businessId: actor.businessId,
+    sessionId: session.id,
+    tenders: tenders(input),
+  });
   const result = await recordSale(
     tx,
     {
@@ -147,7 +169,7 @@ async function recordOffline(
       discountPercent: input.discountPercent,
       notes: input.notes,
       dueDate: input.dueDate,
-      settle: { mode: "tenders", tenders: tenders(input) },
+      settle: { mode: "tenders", tenders: settleTenders(claimed.tenders) },
       priceCheck: "enforce",
       sessionId: session.id,
       terminalId: session.terminalId,
@@ -157,6 +179,7 @@ async function recordOffline(
       offline: true,
     },
   );
+  await linkMobileCharges(tx, claimed.ids, result.sale.id);
   if (session.status === "CLOSED") await recomputeClosedSession(tx, actor.businessId, session.id);
   return { session, sale: result.sale };
 }

@@ -1467,10 +1467,15 @@ export type PaymentRequestSummary = {
   method: string;
   payerPhone: string;
   provider: IntegrationProvider;
-  debtId: string;
+  /** DEBT pays a customer's debt; POS_SALE was paid at the till for a sale. */
+  purpose: "DEBT" | "POS_SALE";
+  debtId: string | null;
   invoiceNumber: string | null;
-  customerId: string;
+  customerId: string | null;
   customerName: string | null;
+  /** For POS_SALE: the sale it paid, once the till checked out; null means paid but not yet in a sale. */
+  saleId: string | null;
+  saleNumber: string | null;
   attempts: number;
   nextAttemptAt: string;
   providerTransactionId: string | null;
