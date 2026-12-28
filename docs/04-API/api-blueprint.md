@@ -1474,26 +1474,6 @@ creates or updates the three preset rules (2 days before, due today, overdue) an
 their `debt.due_soon`, `debt.due_today`, `debt.overdue` templates; it returns the same
 shape. Audited as `automation.debt_reminders_setup`.
 
-## Second currency at the till (ADR-0019)
-
-- `GET /currency` (any member) → `{ baseCurrency, secondCurrency | null, rate | null,
-  roundingStep | null, rateSetAt, rateSetBy }`
-- `PUT /currency` (`settings.manage` or `pos.manage`) body `{ secondCurrency
-  (SOS|SLSH|USD|KES|ETB|DJF) | null, rate?, roundingStep? }`. A new rate adds a history
-  row. `null` turns it off. 400 `SAME_CURRENCY` when it is the base currency.
-- `GET /currency/rates?limit=` → recent rates `{ id, currency, rate, setBy, createdAt }`
-
-Tenders (POS checkout, offline sync, sales-order fulfilment): a cash tender may carry
-`currency` and `exchangeRate`, with `amount` in that currency. The payment's `amount` is the
-base currency. It also carries `tenderCurrency`, `tenderAmount` and `exchangeRate`.
-
-Errors: **409** `RATE_CHANGED` (details `{ rate }`), `CURRENCY_NOT_ACCEPTED`; **400** for
-a currency on a tender other than cash.
-
-`ReceiptSnapshot.second`: `{ currency, rate, totalAmount, change, amountDue }`.
-`totalAmount` and `amountDue` are rounded up to the note; `change` is rounded to the
-nearest note. Payments on the receipt may carry `tenderCurrency` and `tenderAmount`.
-
 ## Mobile money at the till (ADR-0018)
 
 All need `sales.create` and an open cash drawer of the caller.
@@ -1516,3 +1496,23 @@ transaction id.
 `PaymentRequestSummary` gained `purpose`, `saleId` and `saleNumber`. `debtId` and
 `customerId` are now nullable. A `POS_SALE` request that is `SUCCEEDED` with no `saleId`
 was paid but never became a sale.
+
+## Second currency at the till (ADR-0019)
+
+- `GET /currency` (any member) → `{ baseCurrency, secondCurrency | null, rate | null,
+  roundingStep | null, rateSetAt, rateSetBy }`
+- `PUT /currency` (`settings.manage` or `pos.manage`) body `{ secondCurrency
+  (SOS|SLSH|USD|KES|ETB|DJF) | null, rate?, roundingStep? }`. A new rate adds a history
+  row. `null` turns it off. 400 `SAME_CURRENCY` when it is the base currency.
+- `GET /currency/rates?limit=` → recent rates `{ id, currency, rate, setBy, createdAt }`
+
+Tenders (POS checkout, offline sync, sales-order fulfilment): a cash tender may carry
+`currency` and `exchangeRate`, with `amount` in that currency. The payment's `amount` is the
+base currency. It also carries `tenderCurrency`, `tenderAmount` and `exchangeRate`.
+
+Errors: **409** `RATE_CHANGED` (details `{ rate }`), `CURRENCY_NOT_ACCEPTED`; **400** for
+a currency on a tender other than cash.
+
+`ReceiptSnapshot.second`: `{ currency, rate, totalAmount, change, amountDue }`.
+`totalAmount` and `amountDue` are rounded up to the note; `change` is rounded to the
+nearest note. Payments on the receipt may carry `tenderCurrency` and `tenderAmount`.
