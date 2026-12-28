@@ -42,6 +42,19 @@ export const registerSchema = z.object({
   invitationToken: z.string().min(16).optional(),
 });
 
+/** A person's own name and phone; the phone links them to WhatsApp (assistant, morning brief). */
+export const updateProfileSchema = z.object({
+  fullName: z.string().trim().min(2).max(120).optional(),
+  phone: z
+    .string()
+    .trim()
+    .max(32)
+    .refine((value) => value === "" || /^\+?[\d\s-]{7,31}$/.test(value), "Enter a full phone number")
+    .transform((value) => (value === "" ? null : value))
+    .nullable()
+    .optional(),
+});
+
 export const loginSchema = z.object({
   email: z.string().trim().email().toLowerCase(),
   password: z.string().min(1).max(128),

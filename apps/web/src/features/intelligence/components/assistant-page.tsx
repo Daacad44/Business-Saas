@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/toast";
 import { formatMoney } from "@/lib/format";
 import { userFacingError } from "@/lib/form-resolver";
 import { cn } from "@/lib/utils";
+import { MorningBriefCard } from "./morning-brief-card";
 import {
   useAssistantStatus,
   useConfirmProposal,
@@ -209,6 +210,9 @@ export function AssistantPage() {
             </div>
           ))}
         </nav>
+        <div className="hidden lg:block">
+          <MorningBriefCard />
+        </div>
       </aside>
 
       <section className="flex min-h-[70vh] flex-col rounded-2xl border border-line bg-canvas">
@@ -277,6 +281,10 @@ export function AssistantPage() {
           </Button>
         </form>
       </section>
+      {/* Phones: the conversation comes first, the brief settings below it. */}
+      <div className="lg:hidden">
+        <MorningBriefCard />
+      </div>
     </div>
   );
 }

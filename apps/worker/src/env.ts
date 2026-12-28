@@ -39,6 +39,8 @@ const envSchema = z.object({
   SMTP_PORT: z.coerce.number().optional(),
   SMTP_USER: z.string().min(1).optional(),
   SMTP_PASSWORD: z.string().min(1).optional(),
+  /** The site address, for links in messages (the morning brief). */
+  WEB_ORIGIN: z.string().url().default("http://localhost:3000"),
   SMTP_FROM_EMAIL: z.string().email().optional(),
   RESEND_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM: z.string().min(3).optional(),

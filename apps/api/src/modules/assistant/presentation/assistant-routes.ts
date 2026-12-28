@@ -1,6 +1,7 @@
 import type { AiConversationSummary } from "@daljir/types";
 import { assistantMessageSchema } from "@daljir/validation";
 import { Router, type Request, type Response } from "express";
+import { z } from "zod";
 import { asyncHandler } from "../../../lib/async.js";
 import { clientIp } from "../../../lib/business-setup.js";
 import { badRequest, forbidden } from "../../../lib/errors.js";
@@ -10,6 +11,7 @@ import { idempotent } from "../../../middleware/idempotency.js";
 import { requirePermission, requireTenant } from "../../../middleware/tenant.js";
 import { claudeAvailable } from "../application/claude-engine.js";
 import * as service from "../application/assistant-service.js";
+import * as brief from "../application/morning-brief-service.js";
 
 /** Mounted at /api/v1/assistant. */
 export const assistantRouter = Router();
@@ -95,4 +97,29 @@ assistantRouter.post(
   asyncHandler(async (req, res) =>
     sendData(res, service.proposalDto(await service.rejectProposal(actor(req), id(req)))),
   ),
+);
+
+// Morning brief: yesterday's figures at 07:00 (ADR-0016). Shows sales, so it needs reports.read.
+const briefGuard = [requireAuth, requireTenant, requirePermission("reports.read")];
+const briefSettingsSchema = z.object({ enabled: z.boolean(), channel: z.enum(["WHATSAPP", "EMAIL"]) });
+function person(req: Request) {
+  if (!req.tenant || !req.auth) throw forbidden();
+  return { tenant: req.tenant, userId: req.auth.userId };
+}
+assistantRouter.get(
+  "/morning-brief",
+  ...briefGuard,
+  asyncHandler(async (req, res) => sendData(res, await brief.getBriefSettings(person(req)))),
+);
+assistantRouter.put(
+  "/morning-brief",
+  ...briefGuard,
+  asyncHandler(async (req, res) =>
+    sendData(res, await brief.saveBriefSettings(person(req), briefSettingsSchema.parse(req.body))),
+  ),
+);
+assistantRouter.post(
+  "/morning-brief/send",
+  ...briefGuard,
+  asyncHandler(async (req, res) => sendData(res, await brief.sendBriefNow(person(req)))),
 );

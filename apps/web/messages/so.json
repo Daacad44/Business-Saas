@@ -1535,7 +1535,13 @@
     "sessionsBody": "Ka saar aalad kasta oo aanad garanayn.",
     "unknownDevice": "Aalad aan la garanayn",
     "thisDevice": "Aaladdan",
-    "signOut": "Ka saar"
+    "signOut": "Ka saar",
+    "profile": "Xogtaada",
+    "profileBody": "Lambarka taleefankaagu wuxuu kugu xiraa WhatsApp: kaaliyaha halkaas ayuu kaaga jawaabaa, warbixinta subaxdiina halkaas ayay kugu gaari kartaa.",
+    "fullName": "Magaca buuxa",
+    "phone": "Taleefan",
+    "saveProfile": "Kaydi",
+    "profileSaved": "Xogtaada waa la kaydiyay"
   },
   "subscription": {
     "title": "Rukunka",
@@ -2567,6 +2573,25 @@
       "reorder": "Maxaan dalbadaa?",
       "findings": "Ma jiraan wax aan caadi ahayn?",
       "draftOrder": "Samee dalab iibsi oo ah waxa aan u baahanahay in aan dalbado"
+    },
+    "brief": {
+      "title": "Warbixinta subaxdii",
+      "body": "Iibka shalay, faa'iidada, alaabta dhammaanaysa iyo deynta dhacaysa, maalin kasta 7:00 subaxnimo.",
+      "channel": "Ku dir",
+      "email": "Email",
+      "on": "Warbixinta subaxdii waa la shiday",
+      "off": "Warbixinta subaxdii waa la demiyay",
+      "whatsappNote": "WhatsApp wuu ku gaarayaa haddii aad lambarka ganacsiga u qortay 24-kii saac ee u dambeeyay; haddii kale warbixintu email ayay ku imaanaysaa.",
+      "addPhone": "Ku dar lambarka taleefankaaga si aad WhatsApp u isticmaasho:",
+      "account": "Akoonkayga",
+      "preview": "Eeg warbixinta maanta",
+      "sendNow": "Hadda ii soo dir mid",
+      "sentWhatsApp": "Warbixinta WhatsApp ayaa lagu diray",
+      "sentEmail": "Warbixinta email ayaa lagu diray",
+      "whatsappTitle": "Ku weydii WhatsApp",
+      "whatsappReady": "Lambarka WhatsApp-ka ganacsigaaga ugu qor taleefanka akoonkaaga ku jira, kaaliyahana halkaas ayuu kaaga jawaabayaa.",
+      "whatsappNotReady": "Ku xir WhatsApp-ka ganacsigaaga Dejinta, Isku-xirka, si aad kaaliyaha uga weydiiso taleefankaaga.",
+      "example": "\"Iibka maanta immisa?\" · \"Yaa deyn igu leh?\" · \"Maxaan dalbadaa?\""
     }
   },
   "shell": {

@@ -6,6 +6,7 @@ import { integrationKey } from "../../../lib/integrations.js";
 import { logger } from "../../../lib/logger.js";
 import { prisma } from "../../../lib/prisma.js";
 import { sendData } from "../../../lib/response.js";
+import { receiveInboundMessages } from "../../assistant/application/whatsapp-assistant.js";
 
 async function whatsAppAccount(token: unknown) {
   if (typeof token !== "string" || token.length < 16) throw notFound();
@@ -29,7 +30,10 @@ export async function verifyWhatsApp(req: Request, res: Response) {
 }
 
 type StatusUpdate = { id?: string; status?: string; errors?: Array<{ title?: string; message?: string }> };
-type WhatsAppHook = { entry?: Array<{ changes?: Array<{ value?: { statuses?: StatusUpdate[] } }> }> };
+type InboundMessage = { id?: string; from?: string; type?: string; text?: { body?: string } };
+type WhatsAppHook = {
+  entry?: Array<{ changes?: Array<{ value?: { statuses?: StatusUpdate[]; messages?: InboundMessage[] } }> }>;
+};
 
 /**
  * Delivery receipts from WhatsApp. The body must be signed with the app
@@ -73,5 +77,13 @@ export async function receiveWhatsApp(req: Request, res: Response) {
     }
   }
   if (updated) logger.info("WhatsApp delivery receipts applied", { businessId: account.businessId, updated });
-  return sendData(res, { received: true, updated });
+
+  // Messages people sent to the business's number: members get the assistant (ADR-0016).
+  const texts = (body.entry ?? [])
+    .flatMap((entry) => entry.changes ?? [])
+    .flatMap((change) => change.value?.messages ?? [])
+    .filter((message) => message.type === "text" && message.id && message.from && message.text?.body)
+    .map((message) => ({ id: message.id!, from: message.from!, text: message.text!.body! }));
+  const accepted = texts.length ? await receiveInboundMessages(account.businessId, texts) : 0;
+  return sendData(res, { received: true, updated, messages: accepted });
 }
